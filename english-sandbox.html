@@ -2026,6 +2026,88 @@ document.addEventListener('mouseup', (ev)=>{
   btn.onclick = ()=>{ applyGrHighlight(idx, field, s, e, libName); _dismissGrHlBtn(); };
   document.body.appendChild(btn);
 });
+// ── 選取英文單字／短語 → 送到 WordVault 收件匣（只寫收件匣，WordVault 開啟時自己收進單字庫）──
+const WV_INBOX_KEY = 'wordvault_inbox_v1';
+function _wvCleanSel(txt){
+  let t = String(txt||'').replace(/[\u2018\u2019]/g, "'").trim();
+  t = t.replace(/^[^A-Za-z]+/, '').replace(/[^A-Za-z]+$/, '').replace(/\s+/g, ' ');
+  if(!t || t.length>60) return '';
+  if(!/^[A-Za-z][A-Za-z'\- ]*$/.test(t)) return '';
+  if(t.split(' ').length>6) return '';
+  return t;
+}
+function _dismissWvBtn(){
+  const old = document.getElementById('wv-send-float-btn');
+  if(old) old.remove();
+}
+function showWvToast(msg){
+  let t = document.getElementById('wv-toast');
+  if(!t){
+    t = document.createElement('div'); t.id = 'wv-toast';
+    t.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:90vw;background:var(--en,#3d6a52);color:#fff;font-size:13px;line-height:1.5;padding:9px 16px;border-radius:14px;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s;word-break:break-word;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.opacity = '1';
+  clearTimeout(t._tid); t._tid = setTimeout(function(){ t.style.opacity = '0'; }, 3500);
+}
+function sendToWordVault(word){
+  let words = [], inbox = [];
+  try { words = JSON.parse(localStorage.getItem('wordvault_v1') || '[]'); } catch(e) { words = []; }
+  if(!Array.isArray(words)) words = [];
+  try { inbox = JSON.parse(localStorage.getItem(WV_INBOX_KEY) || '[]'); } catch(e) { inbox = []; }
+  if(!Array.isArray(inbox)) inbox = [];
+  const lw = word.toLowerCase();
+  if(words.some(w => w && typeof w.word==='string' && w.word.toLowerCase()===lw)){
+    showWvToast('已在 WordVault：' + word); return;
+  }
+  inbox.push({ word: word, resource: 'English Sandbox', ts: Date.now() });
+  if(inbox.length>200) inbox = inbox.slice(inbox.length-200);
+  try { localStorage.setItem(WV_INBOX_KEY, JSON.stringify(inbox)); }
+  catch(e) { showErrToast('送到 WordVault 失敗（無法寫入儲存空間）'); return; }
+  showWvToast('已送到 WordVault：' + word + '（下次打開 WordVault 時加入）');
+}
+function _wvCheckSelection(){
+  _dismissWvBtn();
+  const sel = window.getSelection();
+  if(!sel || sel.isCollapsed || sel.rangeCount===0) return;
+  const range = sel.getRangeAt(0);
+  let el = range.commonAncestorContainer;
+  el = el.nodeType===3 ? el.parentElement : el;
+  if(!el) return;
+  if(el.closest && el.closest('input,textarea,[contenteditable="true"],[contenteditable=""],[data-field],#wv-send-float-btn')) return;
+  const word = _wvCleanSel(sel.toString());
+  if(!word) return;
+  const rect = range.getBoundingClientRect();
+  if(!rect || (rect.width===0 && rect.height===0)) return;
+  const btn = document.createElement('button');
+  btn.id = 'wv-send-float-btn';
+  btn.type = 'button';
+  btn.textContent = '＋WordVault';
+  btn.style.cssText = 'position:fixed;z-index:9998;border:none;border-radius:999px;background:var(--en,#3d6a52);color:#fff;font-size:13px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);';
+  document.body.appendChild(btn);
+  const bw = btn.offsetWidth, bh = btn.offsetHeight;
+  btn.style.left = Math.min(Math.max(4, rect.left), window.innerWidth - bw - 4) + 'px';
+  btn.style.top = Math.min(Math.max(4, rect.bottom + 10), window.innerHeight - bh - 4) + 'px';
+  btn.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+  btn.addEventListener('click', function(ev){ ev.stopPropagation(); sendToWordVault(word); _dismissWvBtn(); });
+}
+document.addEventListener('mouseup', function(ev){
+  if(ev.target && ev.target.id==='wv-send-float-btn') return;
+  setTimeout(_wvCheckSelection, 0); // 等瀏覽器更新選取狀態
+});
+(function(){
+  let _t = null;
+  document.addEventListener('selectionchange', function(){
+    clearTimeout(_t);
+    const sel = window.getSelection();
+    if(!sel || sel.isCollapsed){ _t = setTimeout(_dismissWvBtn, 100); return; }
+    _t = setTimeout(_wvCheckSelection, 400);
+  });
+  document.addEventListener('scroll', _dismissWvBtn, true);
+  document.addEventListener('mousedown', function(ev){
+    if(ev.target && ev.target.id!=='wv-send-float-btn') _dismissWvBtn();
+  });
+})();
 // 10-29：orig／fixed 原本把前引號放在 [data-field] 區塊內，存下的區間整體多算 1；
 // 引號移出區塊後，舊資料一次性往前挪 1 格（起點最小 0，挪完為空區間就丟掉），
 // 每筆標 hlv:2 代表已是新座標，之後不再挪；新收藏建立時即帶 hlv:2
