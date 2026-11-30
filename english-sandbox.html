@@ -59,6 +59,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .tts-btn{background:var(--en-tint2);border:1px solid rgba(61,106,82,.25);border-radius:8px;color:var(--en);padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .18s}
 .tts-btn:hover{background:var(--en-tint)}
 .tts-btn.speaking{background:var(--en);color:#fff}
+.role-line{font-size:12px;color:var(--en);background:rgba(61,106,82,.07);border-radius:6px;padding:5px 10px;margin:0 0 10px;font-weight:500;line-height:1.5}
 .sit-tag{font-size:11px;color:var(--faint);background:rgba(40,38,32,.05);border-radius:6px;padding:3px 8px;font-weight:500}
 .regen-btn{background:none;border:1px solid var(--bstr);border-radius:7px;padding:5px 11px;font-size:11.5px;color:var(--faint);cursor:pointer;font-family:inherit;transition:all .18s}
 .regen-btn:hover{border-color:rgba(61,106,82,.35);color:var(--en)}
@@ -406,6 +407,7 @@ input[type=password]:focus{border-color:rgba(176,96,50,.4);background:#fff}
       <span>他們這樣說 — They said…</span>
       <button class="regen-btn" onclick="regenOpener()">↻ 換一句</button>
     </div>
+    <div class="role-line" id="opener-role"></div>
     <div class="opener-en" id="opener-text"></div>
     <div class="opener-footer">
       <button class="tts-btn" id="tts-btn" onclick="speakOpener()">🔊 再聽一次</button>
@@ -817,6 +819,32 @@ const SITS = {
   rain: { label: '☔ 騎樓躲雨', en: 'taking shelter from a sudden rain shower under a shop awning, chatting with a stranger also waiting for the rain to stop — they are strangers, so keep it light and impersonal, with no personal questions' },
 };
 
+// 11-30：畫面上標明角色（使用者：主管一對一看不出自己是主管還是對方是主管）。
+// [對方＝先開口的人, 你＝接話的人]；須與 SITS 的 en 角色描述一致，新增情境要同步加。
+const SIT_ROLES = {
+  coffee: ['同事', '同事'], meeting: ['同事', '同事'], event: ['初次見面的業界人士', '與會者'],
+  elevator: ['同事或認識的人', '同事'], firstday: ['資深同事', '第一天上班的新人'],
+  weekend: ['同事', '同事'], remote: ['已在線上的同事', '同事'], interview: ['面試官', '應徵者'],
+  party: ['不太熟的同事', '同事'], reception: ['來訪的客戶', '負責接待的公司員工'],
+  airport: ['同事或同班旅客', '出差中的你'], printer: ['同事', '同事'], parking: ['同事', '同事'],
+  latenight: ['一起加班的同事', '同事'], birthday: ['同事', '同事'], breakroom: ['同事', '同事'],
+  checkin: ['好一陣子沒聊的同事', '同事'], mailroom: ['同事', '同事'],
+  clientlobby: ['客戶公司的員工', '來訪開會的你'], taxi: ['客戶', '與客戶共乘的你'],
+  oneonone: ['你的主管', '部屬'], crossdept: ['初次合作的他部門同事', '同事'],
+  training: ['他組同事', '同事'], dinner: ['鄰座同事', '同事'], commute: ['同事', '同事'],
+  souvenir: ['分伴手禮的同事', '同事'], lunchline: ['同事', '同事'], yearend: ['同桌的他部門同事', '同事'],
+  grocery: ['排隊的陌生人', '顧客'], neighbor: ['鄰居', '住戶'], hobbyclass: ['同班學員', '學員'],
+  flight: ['鄰座陌生人', '乘客'], park: ['熟人', '散步的你'], restaurant: ['一起等位的陌生人', '等位的客人'],
+  dogwalk: ['遛狗的鄰居', '遛狗的你'], coffeeshop: ['排隊的陌生人', '顧客'], gym: ['健身房常客', '健身的你'],
+  market: ['攤位老闆', '逛攤的客人'], salon: ['髮型設計師', '客人'], houseparty: ['初次見面的客人', '客人'],
+  wedding: ['剛認識的同桌賓客', '賓客'], busstop: ['等車的陌生人', '等車的你'], concert: ['排隊的歌迷', '歌迷'],
+  hotel: ['櫃台人員', '入住的旅客'], hiking: ['休息中的山友', '登山的你'], rain: ['一起躲雨的陌生人', '躲雨的你'],
+};
+function sitRoleText(key){
+  const r = SIT_ROLES[key];
+  return r ? `對方（先開口）：${r[0]}　｜　你（接話）：${r[1]}` : '';
+}
+
 // ── State ──
 let curSit = null;
 let curOpener = '';
@@ -1054,6 +1082,9 @@ Rules:
     if(!curOpener) throw new Error('AI 回應為空，請點「換一句」重試');
     document.getElementById('opener-text').textContent = curOpener;
     document.getElementById('opener-sit-tag').textContent = sit.label;
+    const roleEl = document.getElementById('opener-role');
+    roleEl.textContent = sitRoleText(curSit);
+    roleEl.style.display = roleEl.textContent ? '' : 'none';
     usedOpeners.push(curOpener);
     if(usedOpeners.length > 24) usedOpeners.shift();
     $hide('loading-opener'); $show('opener-card');
