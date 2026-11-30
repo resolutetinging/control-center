@@ -59,7 +59,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .tts-btn{background:var(--en-tint2);border:1px solid rgba(61,106,82,.25);border-radius:8px;color:var(--en);padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .18s}
 .tts-btn:hover{background:var(--en-tint)}
 .tts-btn.speaking{background:var(--en);color:#fff}
-.role-line{font-size:12px;color:var(--en);background:rgba(61,106,82,.07);border-radius:6px;padding:5px 10px;margin:0 0 10px;font-weight:500;line-height:1.5}
+.role-line{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.role-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:999px;font-size:12px;line-height:1.5;font-weight:500;border:1px solid var(--bstr);background:var(--bg2);color:var(--sub);max-width:100%;overflow-wrap:anywhere}
+.role-pill b{font-weight:600}
+.role-pill.me{border-color:var(--en);background:var(--en-tint2);color:var(--en)}
 .sit-tag{font-size:11px;color:var(--faint);background:rgba(40,38,32,.05);border-radius:6px;padding:3px 8px;font-weight:500}
 .regen-btn{background:none;border:1px solid var(--bstr);border-radius:7px;padding:5px 11px;font-size:11.5px;color:var(--faint);cursor:pointer;font-family:inherit;transition:all .18s}
 .regen-btn:hover{border-color:rgba(61,106,82,.35);color:var(--en)}
@@ -840,9 +843,21 @@ const SIT_ROLES = {
   wedding: ['剛認識的同桌賓客', '賓客'], busstop: ['等車的陌生人', '等車的你'], concert: ['排隊的歌迷', '歌迷'],
   hotel: ['櫃台人員', '入住的旅客'], hiking: ['休息中的山友', '登山的你'], rain: ['一起躲雨的陌生人', '躲雨的你'],
 };
-function sitRoleText(key){
+// 11-30：改成兩顆 pill（問題方／答題方），以 DOM 建立不走 innerHTML
+function renderSitRoles(el, key){
+  el.textContent = '';
   const r = SIT_ROLES[key];
-  return r ? `對方（先開口）：${r[0]}　｜　你（接話）：${r[1]}` : '';
+  if(!r){ el.style.display = 'none'; return; }
+  [['問題方', r[0], ''], ['答題方（你）', r[1], ' me']].forEach(([lbl, who, cls])=>{
+    const pill = document.createElement('span');
+    pill.className = 'role-pill' + cls;
+    pill.append(lbl + '：');
+    const b = document.createElement('b');
+    b.textContent = who;
+    pill.append(b);
+    el.append(pill);
+  });
+  el.style.display = '';
 }
 
 // ── State ──
@@ -1082,9 +1097,7 @@ Rules:
     if(!curOpener) throw new Error('AI 回應為空，請點「換一句」重試');
     document.getElementById('opener-text').textContent = curOpener;
     document.getElementById('opener-sit-tag').textContent = sit.label;
-    const roleEl = document.getElementById('opener-role');
-    roleEl.textContent = sitRoleText(curSit);
-    roleEl.style.display = roleEl.textContent ? '' : 'none';
+    renderSitRoles(document.getElementById('opener-role'), curSit);
     usedOpeners.push(curOpener);
     if(usedOpeners.length > 24) usedOpeners.shift();
     $hide('loading-opener'); $show('opener-card');
