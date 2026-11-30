@@ -1,10 +1,16 @@
 {
-  "checked_at": "2026-11-29T08:08:35Z",
-  "items": [],
+  "checked_at": "2026-11-30T09:16:13Z",
+  "items": [
+    {
+      "name": "AI Tracker 中美科技戰週查證",
+      "status": "stale",
+      "href": "https://github.com/resolutetinging/aitracker/actions/workflows/weekly-techwar-update.yml",
+      "detail": "最近成功 8 天前，預期每週"
+    }
+  ],
   "ok": [
     "AI Tracker 每日更新",
     "AI Tracker NVIDIA 週查證",
-    "AI Tracker 中美科技戰週查證",
     "AI Tracker 產業導入月查證",
     "AI Tracker 全球指標月更",
     "再生能源週查證",
