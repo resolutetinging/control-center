@@ -2074,7 +2074,8 @@ function _wvCheckSelection(){
   let el = range.commonAncestorContainer;
   el = el.nodeType===3 ? el.parentElement : el;
   if(!el) return;
-  if(el.closest && el.closest('input,textarea,[contenteditable="true"],[contenteditable=""],[data-field],#wv-send-float-btn')) return;
+  // 12-01：收藏組合／文法追蹤的 [data-field] 文字塊也可送 WordVault（螢光筆按鈕在選取上方、本按鈕在下方，不重疊）
+  if(el.closest && el.closest('input,textarea,[contenteditable="true"],[contenteditable=""],#wv-send-float-btn,#gr-hl-float-btn')) return;
   const word = _wvCleanSel(sel.toString());
   if(!word) return;
   const rect = range.getBoundingClientRect();
