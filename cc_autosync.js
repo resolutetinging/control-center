@@ -42,7 +42,7 @@
     // Daily Optimizer（任務庫與設定）
     'tina_tasks_v3', 'tina_tasks_v2', 'tina_tasks',
     'optimizer_custom_locs', 'optimizer_custom_feels', 'optimizer_custom_cafs',
-    'optimizer_jobsearch_mode',
+    'optimizer_jobsearch_mode', 'optimizer_fixed_events',
     // SAS Hub / Sleep Dashboard
     'sas_sleep_latest', 'sas_combat', 'sas_combat_weighted', 'sas_combat_single',
     'sas_endurance', 'sas_dta', 'sas_pipe_review', 'sas_settings',
