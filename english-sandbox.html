@@ -2067,21 +2067,26 @@ function sendToWordVault(word){
   showWvToast('已送到 WordVault：' + word + '（下次打開 WordVault 時加入）');
 }
 function _wvCheckSelection(){
-  _dismissWvBtn();
   const sel = window.getSelection();
-  if(!sel || sel.isCollapsed || sel.rangeCount===0) return;
+  if(!sel || sel.isCollapsed || sel.rangeCount===0){ _dismissWvBtn(); return; }
   const range = sel.getRangeAt(0);
   let el = range.commonAncestorContainer;
   el = el.nodeType===3 ? el.parentElement : el;
-  if(!el) return;
+  if(!el){ _dismissWvBtn(); return; }
   // 12-01：收藏組合／文法追蹤的 [data-field] 文字塊也可送 WordVault（螢光筆按鈕在選取上方、本按鈕在下方，不重疊）
-  if(el.closest && el.closest('input,textarea,[contenteditable="true"],[contenteditable=""],#wv-send-float-btn,#gr-hl-float-btn')) return;
+  if(el.closest && el.closest('input,textarea,[contenteditable="true"],[contenteditable=""],#wv-send-float-btn,#gr-hl-float-btn')){ _dismissWvBtn(); return; }
   const word = _wvCleanSel(sel.toString());
-  if(!word) return;
+  if(!word){ _dismissWvBtn(); return; }
+  // 12-01：mouseup 與 selectionchange（400ms 去抖動）都會呼叫本函式；按鈕已在且選字相同就不重建，
+  // 否則使用者按住滑鼠期間按鈕被換成新元素，click 不觸發（使用者回報「按不到」）
+  const cur = document.getElementById('wv-send-float-btn');
+  if(cur && cur.dataset.word===word) return;
+  _dismissWvBtn();
   const rect = range.getBoundingClientRect();
   if(!rect || (rect.width===0 && rect.height===0)) return;
   const btn = document.createElement('button');
   btn.id = 'wv-send-float-btn';
+  btn.dataset.word = word;
   btn.type = 'button';
   btn.textContent = '＋WordVault';
   btn.style.cssText = 'position:fixed;z-index:9998;border:none;border-radius:999px;background:var(--en,#3d6a52);color:#fff;font-size:13px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);';
