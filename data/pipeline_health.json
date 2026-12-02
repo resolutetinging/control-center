@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-01T16:51:42Z",
+  "checked_at": "2026-12-02T22:15:06Z",
   "items": [
     {
       "name": "AI Tracker 中美科技戰週查證",
       "status": "stale",
       "href": "https://github.com/resolutetinging/aitracker/actions/workflows/weekly-techwar-update.yml",
-      "detail": "最近成功 9 天前，預期每週"
+      "detail": "最近成功 11 天前，預期每週"
     }
   ],
   "ok": [
