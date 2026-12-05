@@ -732,7 +732,7 @@ $('bgU').onclick=function(){if(!CH||!CH.cut)return;if(CH.cut.close)CH.cut.close(
 function showLen(){
   var tl=TL(),tot=Math.round(tl.T),mm=Math.floor(tot/60),ss=tot%60;
   $('len').textContent='影片長度約 '+(mm?mm+' 分 ':'')+ss+' 秒（開場 4 秒＋'+tl.N+' 張×'+tl.D+' 秒＋結尾 '+Math.round(tl.END)+' 秒）';
-  var ls=wishLines();$('wishN').textContent=ls.length?ls.map(function(l,i){return '第 '+(i+1)+' 行 '+Array.from(l).length+' / 40 字';}).join('，'):'沒有問候文字時結尾只顯示空白膠囊';
+  var ls=wishLines();$('wishN').textContent=ls.length?ls.map(function(l,i){return '第 '+(i+1)+' 行 '+Array.from(l).length+' / 40 字';}).join('，'):'沒有問候文字時結尾只顯示空白卡片';
 }
 function changed(){showLen();sync();dirty();}
 function setRatio(){SET.r='9:16';sizePreview();}
