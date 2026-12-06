@@ -122,7 +122,7 @@ input[type=number]:focus,textarea:focus{outline:none;border-color:#a89a88;box-sh
 <div>
 <div class="row"><button class="btn" type="button" id="bPg">選擇底圖</button><button class="btn" type="button" id="bPgX">移除底圖</button><button class="btn" type="button" id="pgA" disabled>調整顯示範圍</button></div>
 <div class="row small" style="margin-top:6px"><span>透明度</span><input type="range" id="pgOp" min="10" max="100" step="5" value="20" aria-label="底圖透明度" style="width:120px;margin:0"><span id="pgOpv">20%</span></div>
-<div class="small" style="margin-top:4px">用目前照片：播放照片時背景是當前照片淡化；上傳底圖：整段動畫都用這張圖當背景，素描插圖會隱藏</div>
+<div class="small" style="margin-top:4px">用目前照片：播放照片時背景是當前照片淡化；上傳底圖：整段動畫都用這張圖當背景</div>
 </div>
 </div>
 <input type="file" id="fPg" accept="image/*" hidden>
@@ -134,7 +134,7 @@ input[type=number]:focus,textarea:focus{outline:none;border-color:#a89a88;box-sh
 <div>
 <div class="row"><button class="btn" type="button" id="bOb">選擇開場底圖</button><button class="btn" type="button" id="bObX">移除</button><button class="btn" type="button" id="obA" disabled>調整顯示範圍</button></div>
 <div class="row small" style="margin-top:6px"><span>透明度</span><input type="range" id="obOp" min="10" max="100" step="5" value="20" aria-label="開場底圖透明度" style="width:120px;margin:0"><span id="obOpv">20%</span></div>
-<div class="small" style="margin-top:4px">素色牆：奶茶灰牆＋素描插圖；同頁面底圖：沿用上面的設定與透明度；另外上傳：開場另用一張圖</div>
+<div class="small" style="margin-top:4px">素色牆：用選定的牆色；同頁面底圖：沿用上面的設定與透明度；另外上傳：開場另用一張圖</div>
 </div>
 </div>
 <input type="file" id="fOb" accept="image/*" hidden>
@@ -1082,7 +1082,7 @@ $('bPg').onclick=function(){$('fPg').click();};
 $('fPg').onchange=async function(){
   var f=this.files&&this.files[0];this.value='';if(!f)return;
   if(!/^image\//.test(f.type||'')){msg('m5','請選擇圖片檔',true);return;}
-  try{var b=await loadBmp(f,1920);if(BGS.b)BGS.b.close();BGS.f=f;BGS.b=b;LOOKBG={mode:'cover',x:50,y:50,zoom:1};setPgMode('upload');msg('m5','已設定底圖（素描插圖會隱藏）');}
+  try{var b=await loadBmp(f,1920);if(BGS.b)BGS.b.close();BGS.f=f;BGS.b=b;LOOKBG={mode:'cover',x:50,y:50,zoom:1};setPgMode('upload');msg('m5','已設定底圖');}
   catch(e){msg('m5','這個檔案無法讀取（例如 HEIC），請改用 JPG 或 PNG',true);}
   drawPgThumb();changed();
 };
