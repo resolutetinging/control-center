@@ -1231,6 +1231,19 @@ function collectDataGaps(){
     const last=trend.length?trend[trend.length-1].date:null;
     if(last&&dayDiff(last,TODAY)>=2)gaps.push({icon:'🌙',text:'睡眠資料停在 '+mdOf(last),href:links.sleep});
   }catch{}
+  // 12-08：最新一晚（今天或昨天）睡眠體感未評分；僅 CC 首頁，SAS Hub 橫幅未納入
+  try{
+    const sl2=JSON.parse(localStorage.getItem('sas_sleep_latest')||'{}')||{};
+    const tr2=sl2.trend180||sl2.trend30||sl2.trend14||sl2.trend7||[];
+    const L=tr2.length?tr2[tr2.length-1].date:null;
+    if(typeof L==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(L)&&dayDiff(L,TODAY)<=1){
+      let nights={};
+      try{const fv=JSON.parse(localStorage.getItem('sleep_feel_v1')||'{}');if(fv&&fv.nights&&typeof fv.nights==='object')nights=fv.nights;}catch{}
+      const ent=Object.prototype.hasOwnProperty.call(nights,L)?nights[L]:null;
+      const sc=ent&&ent.score;
+      if(!(Number.isInteger(sc)&&sc>=1&&sc<=5))gaps.push({icon:'😴',text:mdOf(L)+' 的睡眠體感還沒評分',href:links.sleep});
+    }
+  }catch{}
   try{
     const d=JSON.parse(localStorage.getItem(RF_KEY)||'{}')||{};
     const hasWater=(d.entries||[]).some(e=>e&&e.type==='water'&&e.timestamp&&_localDateKey(new Date(e.timestamp))===yKey);
