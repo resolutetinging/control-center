@@ -79,6 +79,8 @@
     'nexus_pb', 'nexus_ptm',
     // 每月安全回顧提醒（Dev Dashboard，08-18新增）
     'cc_review_git_history_ack',
+    // 房間（room.html，12-09 新增）：寵物選擇／解鎖日期／高水位；色調與使用紀錄 cc_room_device_v1 裝置專屬刻意不排入
+    'cc_room_v1',
   ]);
 
   // 動態 key 前綴白名單（每日覆盤 / AI Tracker 筆記 / Guard 靜默）
