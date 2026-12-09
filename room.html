@@ -236,10 +236,11 @@ function readLearned(){ // 同 cc_tooltip.js case 'career'：未 dropped、第�
 }
 function readOasis(){ var s=lsJSON('oasis_saved'); return Array.isArray(s)?Math.min(s.length,9999):0; }
 function readWorship(){ var wl=lsJSON('worship_last'); if(!isObj(wl)||!okDate(wl.date)) return null; var d=dayDiff(wl.date,TODAY); return (d>=0&&d<=36500)?d:null; }
+var OPT_FROM=12; // 中午 12:00 前不判 Optimizer 偏差（早上任務還沒做是正常的；使用者 12-09 定）
 var NIGHT_FROM=19, NIGHT_TO=6; // 19:00–05:59 窗外算夜晚（窗戶＝Renewable，依目前時間）
 function readAll(){
   var sl=readSleep(), op=readOptimizer(), rf=readRefuel(), fin=readFinance(), h=NOW.getHours();
-  return { real:true, night:(h>=NIGHT_FROM||h<NIGHT_TO), clock:String(h).padStart(2,'0')+':'+String(NOW.getMinutes()).padStart(2,'0'),
+  return { real:true, hour:h, night:(h>=NIGHT_FROM||h<NIGHT_TO), clock:String(h).padStart(2,'0')+':'+String(NOW.getMinutes()).padStart(2,'0'),
     sleepMin:sl.min, bed:sl.bed, combat:readCombat(), mood:readMood(), done:op.done, total:op.total, rest:op.rest,
     coffee:rf.coffee, water:rf.water, news:readNews(), perDay:fin?fin.perDay:null, base:fin?fin.base:null,
     inbox:readInbox(), learned:readLearned(), oasis:readOasis(), worshipDays:readWorship() };
@@ -254,7 +255,7 @@ function badSignals(s){
   return {
     sleep: s.sleepMin!=null && s.sleepMin<360,
     combat: s.combat!=null && s.combat<40,
-    optimizer: s.total>0 && !s.rest && s.done/s.total<0.5,
+    optimizer: s.total>0 && !s.rest && s.done/s.total<0.5 && (s.hour==null || s.hour>=OPT_FROM),
     coffee: s.coffee>=4,
     mood: s.mood!=null && s.mood<5,
     inbox: s.inbox>=6,
@@ -807,7 +808,7 @@ var MESS = [
      box(0.7,0.4,0.14,C.rust,3.0,1.2,-1.93,g,{rz:0.1});
      box(0.35,0.5,0.1,C.tan,3.38,0.92,-1.9,g,{rz:-0.25});
    }},
- { sig:'Optimizer 完成率 < 50%（done/total）', test:function(s){return badSignals(s).optimizer;},
+ { sig:'Optimizer 完成率 < 50%（done/total，中午 12 點後才判）', test:function(s){return badSignals(s).optimizer;},
    build:function(g){ // 幾張紙散在地上、翻倒的書
      [[1.6,-1.7,0.4],[2.1,-1.2,-0.7],[0.6,-2.4,1.2],[-0.3,-1.4,0.2]].forEach(function(p,i){
        box(0.34,0.012,0.44,i%2?C.paper2:C.paperW,p[0],0.03+i*0.003,p[1],g,{ry:p[2]}); });
