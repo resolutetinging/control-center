@@ -622,7 +622,7 @@ var ITEMS = [
  }},
  {id:'optimizer', app:'⚡ Optimizer', name:'書桌電腦', target:'Optimizer v3（daily-optimizer）',
   line:function(s){ if(s.rest) return '今天休假中，書桌維持整齊'; if(!s.total) return '今天還沒有覆盤任務，書桌維持普通';
-    return '今日完成 '+s.done+'／'+s.total+(s.done/s.total<0.5?'，抽屜塞滿紙':'');},
+    return '今日完成 '+s.done+'／'+s.total+(badSignals(s).optimizer?'，抽屜塞滿紙':'');},
   build:function(g,s){
     g.position.set(3.2,0,-3.25);
     box(2.5,0.1,1.1,C.wood,0,1.0,0,g);
@@ -632,7 +632,7 @@ var ITEMS = [
     box(0.14,0.03,0.03,C.ink,0.85,0.74,0.54,g,{cast:false}); box(0.14,0.03,0.03,C.ink,0.85,0.32,0.54,g,{cast:false});
     box(0.1,0.35,0.1,C.metal,-0.2,1.22,-0.25,g); box(0.4,0.03,0.25,C.metal,-0.2,1.06,-0.25,g);
     box(1.2,0.75,0.07,C.ink,-0.2,1.72,-0.27,g);
-    var has=s.total>0&&!s.rest, pct=has?Math.min(1,s.done/s.total):0, ok=!has||pct>=0.5;
+    var has=s.total>0&&!s.rest, pct=has?Math.min(1,s.done/s.total):0, ok=!badSignals(s).optimizer; // 同 badSignals：中午 12 點前不塞紙
     var scr=s.rest?'休假中':has?(s.done+' / '+s.total):'— / —';
     var tex=canvasTex(300,180,function(c,w,h){
       c.fillStyle=C.scrBg; c.fillRect(0,0,w,h);
