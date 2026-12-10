@@ -1292,13 +1292,13 @@ function decoPlant(x,z,sc,kind){
 }
 var winCv=null, winTex=null, winGroup=null, balCv=null, balTex=null;
 function beanGeo(){ // 豆袋：球體頂點位移（後方 -x 較高、前上方凹陷、底部壓平、皺褶）
-  var g=new T.SphereGeometry(0.62,24,16), P=g.attributes.position;
+  var g=new T.SphereGeometry(0.62,24,16); g.rotateZ(Math.PI/2); var P=g.attributes.position; // 極點轉到側面，頂部不會出現放射狀接縫
   for(var i=0;i<P.count;i++){ var x=P.getX(i), y=P.getY(i)*0.62, z=P.getZ(i), a=Math.atan2(z,x), back=Math.max(0,-x/0.62);
-    if(y>0) y*=0.72+0.85*back*back;                       // 後方鼓起當靠背
+    if(y>0) y=y*0.85+0.42*back*Math.sqrt(y/0.38+0.05);       // 後方鼓起當靠背（水滴的尖端朝上後方）
     if(y<-0.12) y=-0.12+(y+0.12)*0.15;                     // 底部攤平
-    var dd=Math.hypot(x-0.12,z); if(y>0 && dd<0.4) y-=0.17*Math.pow(1-dd/0.4,2)*(1-back); // 坐出來的凹陷
+    var dd=Math.hypot(x-0.1,z); if(y>0 && dd<0.42) y-=0.13*Math.pow(1-dd/0.42,2)*(1-back); // 坐出來的凹陷
     var w=1+0.04*Math.sin(a*7+y*9)+0.025*Math.sin(a*13+1.3)+0.03*Math.sin(y*14+a*3); // 布料皺褶
-    P.setXYZ(i, x*w*(1+0.1*back)+0.03*Math.sin(z*6), y+0.012*Math.sin(a*9), z*w*(1+0.06*Math.sin(a*2+0.7))); }
+    P.setXYZ(i, x*w*(1+0.1*back)+0.03*Math.sin(z*6)-0.12*back*Math.max(0,y), y+0.012*Math.sin(a*9), z*w*(1+0.06*Math.sin(a*2+0.7))); }
   g.computeVertexNormals(); return g;
 }
 function buildApartment(){
@@ -1983,7 +1983,7 @@ function openReadPanel(){
     rpEl('rpForm').addEventListener('submit', readSubmit);
     rpEl('rpCancel').addEventListener('click', function(){ readResetForm(); readMsg(''); });
     rpEl('rpClose').addEventListener('click', closeReadPanel);
-    rpEl('readPanel').addEventListener('keydown', function(e){ if(e.key==='Escape'){ e.stopPropagation(); closeReadPanel(); } }); }
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && rpEl('readPanel').classList.contains('show')){ e.stopPropagation(); closeReadPanel(); } }); } // 焦點在面板外（例如剛刪掉的按鈕）也能用 Esc 關
   readResetForm(); readMsg(''); renderReads(); rpEl('readPanel').classList.add('show'); rpEl('rpTitle').focus();
 }
 function closeReadPanel(){ var el=rpEl('readPanel'); if(!el || !el.classList.contains('show')) return; el.classList.remove('show'); if(!readIsFlat()){ try{ canvas.focus(); }catch(e){} } }
@@ -2011,7 +2011,7 @@ function readDelete(id, btn){
   if(readDelArm!==id){ readDelArm=id; btn.textContent='確定刪除？'; return; } // 按兩次才刪，不用 confirm()
   var r=roomLoad(); r.reads=r.reads.filter(function(b){ return b.id!==id; });
   if(!lsSet(ROOM_KEY,r)) return readMsg('儲存失敗');
-  if(readEditId===id) readResetForm(); readDelArm=null; renderReads(); readMsg('已刪除'); readChanged();
+  if(readEditId===id) readResetForm(); readDelArm=null; renderReads(); readMsg('已刪除'); readChanged(); rpEl('rpTitle').focus();
 }
 function readChanged(){ if(readIsFlat()) return; try{ buildAll(); kick(); }catch(e){} } // 書堆跟著「在讀」數量變
 function renderReads(){
