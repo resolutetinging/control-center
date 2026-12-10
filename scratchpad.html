@@ -58,6 +58,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .done-it:last-child{border-bottom:none}
 .done-dot{width:6px;height:6px;border-radius:50%;background:var(--ac);opacity:.5;flex-shrink:0}
 
+/* ── 分頁（v1.5：Inbox／讀過的書） ── */
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab-btn{font-size:12px;font-weight:700;padding:7px 14px;border-radius:9px;border:.5px solid var(--bstr);background:var(--bg2);color:var(--sub);cursor:pointer;font-family:inherit;transition:all .15s}
+.tab-btn.on{background:var(--ac-tint2);color:var(--ac);border-color:var(--ac-tint2)}
+/* ── 讀過的書 ── */
+.bk-f label{display:block;font-size:11px;color:var(--sub);margin-top:8px}
+.bk-f label:first-child{margin-top:0}
+.bk-f input,.bk-f select,.bk-f textarea{display:block;width:100%;margin-top:3px;padding:8px 11px;border:.5px solid var(--bstr);border-radius:9px;background:#fff;font-size:13px;font-family:inherit;color:var(--ink);outline:none}
+.bk-f input:focus,.bk-f select:focus,.bk-f textarea:focus{border-color:var(--ac)}
+.bk-f textarea{resize:vertical;line-height:1.5}
+.bk-row2{display:flex;gap:8px}.bk-row2 label{flex:1}
+.bk-acts{display:flex;gap:6px;margin-top:10px;align-items:center}
+.bk-msg{font-size:11px;color:var(--ac);margin-left:4px}
+.bk-grp{font-size:11px;font-weight:700;color:var(--sub);margin:12px 0 2px}
+.bk-grp:first-child{margin-top:0}
+.bk{padding:9px 2px;border-bottom:.5px solid var(--border);display:flex;gap:8px;align-items:flex-start}
+.bk:last-child{border-bottom:none}
+.bk-main{flex:1;min-width:0;word-break:break-word}
+.bk-t{font-size:13px;font-weight:600;color:var(--ink)}
+.bk-m{font-size:10.5px;color:var(--faint);margin-top:2px}
+.bk-n{font-size:12px;color:var(--sub);white-space:pre-wrap;margin-top:3px;line-height:1.5}
 .foot{text-align:center;font-size:10.5px;color:var(--faint);margin-top:6px}
 
 /* hover tooltip（inbox item：完整內容＋建立日期） */
@@ -82,6 +103,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 
 <div class="wrap">
 
+  <div class="tabs" role="tablist">
+    <button class="tab-btn on" id="tab-btn-inbox" role="tab" onclick="showTab('inbox')">🗂 Inbox</button>
+    <button class="tab-btn" id="tab-btn-books" role="tab" onclick="showTab('books')">📚 讀過的書</button>
+  </div>
+
+  <div id="tab-inbox">
   <!-- 快速輸入 -->
   <div class="panel">
     <div class="in-row">
@@ -104,6 +131,33 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
     <div class="panel-lbl">已轉入 Optimizer・發想收件 <span style="letter-spacing:0;font-weight:400;text-transform:none">（唯讀，完成/清理請在 Optimizer 操作）</span></div>
     <div id="opt-list"></div>
   </div>
+  </div>
+
+  <!-- 讀過的書（v1.5；存在 cc_scratch_v1.books，跟著 Scratchpad 同步） -->
+  <div id="tab-books" hidden>
+    <div class="panel">
+      <div class="panel-lbl"><span id="bk-form-lbl">新增一本書</span></div>
+      <form class="bk-f" id="bk-form" autocomplete="off" novalidate onsubmit="event.preventDefault();bookSubmit();">
+        <label>書名<input id="bk-title" maxlength="100"></label>
+        <label>作者<input id="bk-author" maxlength="60"></label>
+        <div class="bk-row2">
+          <label>狀態<select id="bk-status"><option value="reading">在讀</option><option value="want">想讀</option><option value="done">讀完</option></select></label>
+          <label>日期<input id="bk-date" type="date"></label>
+        </div>
+        <label>短筆記<textarea id="bk-note" rows="2" maxlength="300"></textarea></label>
+        <div class="bk-acts">
+          <button type="submit" class="act-btn to-opt" id="bk-save">新增</button>
+          <button type="button" class="act-btn" id="bk-cancel" hidden onclick="bookReset();bookMsg('');">取消編輯</button>
+          <span class="bk-msg" id="bk-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="in-hint">最多 300 本；書名 100 字、作者 60 字、筆記 300 字。</div>
+    </div>
+    <div class="panel">
+      <div class="panel-lbl">書單 <span id="bk-count" style="letter-spacing:0;font-weight:400;text-transform:none"></span></div>
+      <div id="bk-list"></div>
+    </div>
+  </div>
 
   <div class="foot" id="usage"></div>
 </div>
@@ -120,7 +174,8 @@ let curType='note';
 
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{"items":[]}');return Array.isArray(d.items)?d:{items:[]};}catch(e){return{items:[]};}}
+// load 回傳整個物件（含 books 等其他欄位），save 原樣寫回，收件匣操作不會弄丟 books；items 壞掉時只重設 items
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{"items":[]}');if(!d||typeof d!=='object'||Array.isArray(d))return{items:[]};if(!Array.isArray(d.items))d.items=[];return d;}catch(e){return{items:[]};}}
 function save(d){localStorage.setItem(KEY,JSON.stringify(d));}
 
 // 空間治理：純文字鐵律——剝 HTML 標籤與 data: URI，單則上限 2000 字
@@ -307,7 +362,114 @@ function moveTip(e){
   });
 })();
 
+// ── 讀過的書（v1.5）：cc_scratch_v1.books，讀出逐筆驗證，不合格丟掉 ──
+const BOOK_ST=[['reading','在讀'],['want','想讀'],['done','讀完']];
+const BOOK_MAX=300, BOOK_LIM={title:100,author:60,note:300}, BOOK_ID_RE=/^b[0-9a-z]{8,24}$/;
+let bookEditId=null, bookDelArm=null;
+// 去控制字元（筆記保留換行）與 U+2028／2029；超過上限回 null（整筆丟掉，不偷偷截斷）
+function bookStr(v,max,keepNl){
+  if(typeof v!=='string')return null;
+  v=v.replace(keepNl?/[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029]/g:/[\u0000-\u001f\u007f\u2028\u2029]/g,' ').trim();
+  return v.length<=max?v:null;
+}
+function localDay(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function bookDateOk(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00');return !isNaN(d)&&localDay(d)===v;}
+function bookStOk(v){return BOOK_ST.some(x=>x[0]===v);}
+function cleanBooks(a){
+  const out=[], seen=Object.create(null);
+  if(!Array.isArray(a))return out;
+  for(let i=0;i<a.length&&i<2000&&out.length<BOOK_MAX;i++){
+    const e=a[i]; if(!e||typeof e!=='object'||Array.isArray(e))continue;
+    const id=(typeof e.id==='string'&&BOOK_ID_RE.test(e.id))?e.id:null; if(!id||seen[id])continue;
+    const t=bookStr(e.title,BOOK_LIM.title); if(!t)continue;
+    const au=(e.author===undefined||e.author==='')?'':bookStr(e.author,BOOK_LIM.author); if(au===null)continue;
+    if(!bookStOk(e.status))continue;
+    const dt=(e.date===undefined||e.date==='')?'':(bookDateOk(e.date)?e.date:null); if(dt===null)continue;
+    const n=(e.note===undefined||e.note==='')?'':bookStr(e.note,BOOK_LIM.note,true); if(n===null)continue;
+    seen[id]=1; out.push({id,title:t,author:au,status:e.status,date:dt,note:n});
+  }
+  return out;
+}
+function newBookId(){return 'b'+Date.now().toString(36)+('000000'+Math.floor(Math.random()*2176782336).toString(36)).slice(-6);}
+function bookMsg(t){$('bk-msg').textContent=t||'';return false;}
+function bookReset(){
+  bookEditId=null;bookDelArm=null;
+  $('bk-title').value='';$('bk-author').value='';$('bk-status').value='reading';$('bk-date').value=localDay(new Date());$('bk-note').value='';
+  $('bk-save').textContent='新增';$('bk-cancel').hidden=true;$('bk-form-lbl').textContent='新增一本書';
+}
+function bookSubmit(){
+  const t=bookStr($('bk-title').value,BOOK_LIM.title), au=bookStr($('bk-author').value,BOOK_LIM.author),
+        st=$('bk-status').value, dt=$('bk-date').value.trim(), n=bookStr($('bk-note').value,BOOK_LIM.note,true);
+  if(!t)return bookMsg('請填書名（100 字以內）');
+  if(au===null)return bookMsg('作者最多 60 字');
+  if(n===null)return bookMsg('筆記最多 300 字');
+  if(!bookStOk(st))return bookMsg('狀態不正確');
+  if(dt&&!bookDateOk(dt))return bookMsg('日期要是存在的日期（YYYY-MM-DD）');
+  const d=load(); d.books=cleanBooks(d.books); const edit=bookEditId; // 先重讀再改，避免蓋掉同步剛下載的新值
+  if(edit){
+    const it=d.books.find(b=>b.id===edit);
+    if(!it){bookReset();renderBooks();return bookMsg('這本書已被刪除或同步改動，請重新編輯');}
+    Object.assign(it,{title:t,author:au,status:st,date:dt,note:n});
+  }else{
+    if(d.books.length>=BOOK_MAX)return bookMsg('已達 '+BOOK_MAX+' 本上限，請先刪除幾本');
+    let id=newBookId(); while(d.books.some(b=>b.id===id))id=newBookId();
+    d.books.unshift({id,title:t,author:au,status:st,date:dt,note:n});
+  }
+  try{save(d);}catch(e){return bookMsg('儲存失敗（瀏覽器空間不足？）');}
+  bookReset();renderBooks();updateUsage();bookMsg(edit?'已更新':'已新增');
+}
+function bookEdit(id){
+  const it=cleanBooks(load().books).find(b=>b.id===id); if(!it)return;
+  bookEditId=id;
+  $('bk-title').value=it.title;$('bk-author').value=it.author;$('bk-status').value=it.status;$('bk-date').value=it.date;$('bk-note').value=it.note;
+  $('bk-save').textContent='儲存';$('bk-cancel').hidden=false;$('bk-form-lbl').textContent='編輯中：'+it.title.slice(0,20);
+  bookMsg('');$('bk-title').focus();
+}
+function bookDelete(id,btn){
+  if(bookDelArm!==id){bookDelArm=id;btn.textContent='確定刪除？';return;} // 按兩次才刪
+  const d=load(); d.books=cleanBooks(d.books).filter(b=>b.id!==id);
+  try{save(d);}catch(e){return bookMsg('儲存失敗');}
+  if(bookEditId===id)bookReset(); bookDelArm=null; renderBooks();updateUsage();bookMsg('已刪除');
+}
+function renderBooks(){
+  const list=cleanBooks(load().books), c={reading:0,want:0,done:0};
+  list.forEach(b=>c[b.status]++);
+  $('bk-count').textContent=list.length?`（${list.length} 本・在讀 ${c.reading}・想讀 ${c.want}・讀完 ${c.done}）`:'';
+  if(!list.length){$('bk-list').innerHTML='<div class="empty">還沒有書，填上書名按「新增」</div>';return;}
+  $('bk-list').innerHTML=BOOK_ST.map(([sid,sname])=>{
+    const items=list.filter(b=>b.status===sid).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    if(!items.length)return'';
+    return`<div class="bk-grp">${esc(sname)}（${items.length}）</div>`+items.map(b=>`<div class="bk">
+      <div class="bk-main"><div class="bk-t">${esc(b.title)}</div>
+        <div class="bk-m">${esc([b.author,b.date].filter(Boolean).join('・')||'—')}</div>
+        ${b.note?`<div class="bk-n">${esc(b.note)}</div>`:''}</div>
+      <div class="it-acts"><button class="act-btn" data-act="edit" data-id="${esc(b.id)}">編輯</button><button class="act-btn del" data-act="del" data-id="${esc(b.id)}">刪除</button></div>
+    </div>`).join('');
+  }).join('');
+}
+$('bk-list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b)return;
+  if(b.dataset.act==='edit')bookEdit(b.dataset.id); else bookDelete(b.dataset.id,b);
+});
+function updateUsage(){
+  const bytes=(localStorage.getItem(KEY)||'').length*2;
+  $('usage').textContent=`cc_scratch_v1 佔用 ${(bytes/1024).toFixed(1)} KB`;
+}
+// 分頁：Inbox（預設，行為不變）／讀過的書；網址 #books 直接開讀書分頁
+function showTab(name){
+  const bk=name==='books';
+  $('tab-inbox').hidden=bk; $('tab-books').hidden=!bk;
+  $('tab-btn-inbox').classList.toggle('on',!bk); $('tab-btn-books').classList.toggle('on',bk);
+  $('tab-btn-inbox').setAttribute('aria-selected',!bk); $('tab-btn-books').setAttribute('aria-selected',bk);
+  if(bk){renderBooks();}
+  const h=bk?'#books':'';
+  if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h);
+}
+window.addEventListener('hashchange',()=>showTab(location.hash==='#books'?'books':'inbox'));
+
 render();
+bookReset();
+if(location.hash==='#books')showTab('books');
 </script>
 <script src="cc_autosync.js"></script>
 <script src="cc_track.js" data-cc-key="scratch" data-cc-label="Scratchpad"></script>

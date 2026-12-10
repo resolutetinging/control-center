@@ -86,21 +86,6 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #photoPanel small{display:block;font-size:10.5px;color:var(--faint);margin-top:10px;line-height:1.5}
 #quotePanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92vw);max-height:80vh;overflow:auto;background:var(--card);border:1px solid var(--bstr);border-radius:16px;padding:14px;z-index:35;display:none;box-shadow:0 12px 36px rgba(40,38,32,.22)}
 #quotePanel.show{display:block}
-#readPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,94vw);max-height:84vh;overflow:auto;background:var(--card);border:1px solid var(--bstr);border-radius:16px;padding:14px;z-index:36;display:none;box-shadow:0 12px 36px rgba(40,38,32,.22);color:var(--ink)}
-#readPanel.show{display:block}
-#readPanel h3{font-size:13px;font-weight:600;margin-bottom:8px}
-#readPanel h3 small{font-weight:400;font-size:10.5px;color:var(--faint);margin-left:8px}
-#readPanel label{display:block;font-size:11px;color:var(--sub);margin-top:6px}
-#readPanel input,#readPanel select,#readPanel textarea{display:block;width:100%;margin-top:2px;font:inherit;font-size:12.5px;color:var(--ink);background:var(--bg2);border:1px solid var(--bstr);border-radius:8px;padding:5px 7px}
-#readPanel textarea{resize:vertical}
-#readPanel .rprow{display:flex;gap:8px}#readPanel .rprow label{flex:1}
-#rpMsg{display:block;font-size:11px;color:var(--deep);min-height:14px;margin-top:4px}
-#rpList h4{font-size:11.5px;font-weight:600;margin:10px 0 2px;color:var(--sub)}
-#rpList .rb{padding:6px 2px;border-bottom:1px solid var(--border);font-size:12.5px;overflow-wrap:anywhere}
-#rpList .rb small{display:block;font-size:10.5px;color:var(--faint)}
-#rpList .rb p{font-size:11.5px;color:var(--sub);white-space:pre-wrap;margin-top:2px}
-#rpList .rb .pprow{margin-top:4px}#rpList .rb .tb{font-size:11px;padding:2px 8px}
-#readPanel>small{display:block;font-size:10.5px;color:var(--faint);margin-top:10px;line-height:1.5}
 #quotePanel h3{font-size:13px;font-weight:600;margin-bottom:8px}
 #qpList{display:block;font-size:12.5px;line-height:1.6;color:var(--ink)}
 #qpList .q{display:block;padding:7px 2px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
@@ -120,7 +105,7 @@ body.dark .back:hover{background:rgba(255,255,255,.12)}
 body.dark #toast{background:var(--card);color:var(--ink)}
 body.dark #list .gob{background:var(--bg2)}
 body.dark #go,body.dark .tb.pri,body.dark #flat .card button{color:#111417}
-body.dark #tip,body.dark .panel,body.dark #photoPanel,body.dark #quotePanel,body.dark #readPanel{box-shadow:0 8px 28px rgba(0,0,0,.45)}
+body.dark #tip,body.dark .panel,body.dark #photoPanel,body.dark #quotePanel{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 @media (prefers-reduced-motion: reduce){.heart{animation:none}body,#tip,#toast{transition:none}}
 @media (max-width:600px){
   h1 small{display:none}
@@ -157,20 +142,6 @@ body.dark #tip,body.dark .panel,body.dark #photoPanel,body.dark #quotePanel,body
   <div id="qpList"></div>
   <div class="pprow"><button id="qpMore" class="tb" type="button">換一批</button><button id="qpPhoto" class="tb" type="button">本機照片</button><button id="qpGo" class="tb pri" type="button">前往 Oasis</button><button id="qpClose" class="tb" type="button">關閉</button></div>
   <small>金句隨機取自 Oasis 收藏，只讀不改；照片只存在這台裝置。</small>
-</div>
-<div id="readPanel" role="dialog" aria-label="讀書紀錄">
-  <h3>讀書紀錄<small id="rpCount"></small></h3>
-  <form id="rpForm" autocomplete="off" novalidate>
-    <label>書名<input id="rpTitle" maxlength="100"></label>
-    <label>作者<input id="rpAuthor" maxlength="60"></label>
-    <div class="rprow"><label>狀態<select id="rpStatus"><option value="reading">在讀</option><option value="want">想讀</option><option value="done">讀完</option></select></label>
-      <label>日期<input id="rpDate" type="date"></label></div>
-    <label>短筆記<textarea id="rpNote" maxlength="300" rows="2"></textarea></label>
-    <div class="pprow"><button id="rpSave" class="tb pri" type="submit">新增</button><button id="rpCancel" class="tb" type="button" hidden>取消編輯</button><button id="rpClose" class="tb" type="button">關閉</button></div>
-    <small id="rpMsg" role="status"></small>
-  </form>
-  <div id="rpList"></div>
-  <small>存在 cc_room_v1（跟著首頁同步）；最多 300 本，書名 100 字、作者 60 字、筆記 300 字。</small>
 </div>
 <div class="corner">
   <button class="ib" id="bReset" type="button" aria-label="回正（回到預設視角）" title="回正">&#8635;</button>
@@ -347,6 +318,7 @@ var DEFAULT_LINKS={
   'worship':   './worship.html',
   'english':   './english-sandbox.html',
   'scratch':   './scratchpad.html',
+  'reading':   './scratchpad.html#books', // v1.4 閱讀躺椅：Scratchpad 的讀過的書分頁（房間自有，首頁 Dock 沒有這項）
   'career':    './career-matrix.html',
   'finance':   './finance-planner.html'
 };
@@ -370,7 +342,7 @@ function ccSafeUrl(u){
 // 物品 id → 首頁 Dock 的連結 id；overview 是首頁內的總覽，回首頁；door 上鎖
 var ITEM_LINK={sleep:'sleep', sas:'sas-hub', mental:'mental', renewable:'renewable', refueler:'refueler', optimizer:'optimizer',
   scratch:'scratch', aitracker:'aitracker', finance:'finance', mentaltool:'mentaltool', wordvault:'wordvault', career:'career',
-  podcast:'podcast', oasis:'oasis', stock:'stock', english:'english'};
+  podcast:'podcast', oasis:'oasis', stock:'stock', english:'english', reading:'reading'};
 var HOME_URL='./index.html';
 
 // ════════ 房間自己的 key ════════
@@ -395,7 +367,7 @@ function wxFc(f){ // 今日預報 {d:日期, c:代碼, hi, lo, p}；全部不合
   if(o.hi!==null && o.lo!==null && o.hi<o.lo){ o.hi=null; o.lo=null; } // 最高低於最低：兩個都不採用
   return (o.c===null&&o.hi===null&&o.lo===null&&o.p===null) ? null : o;
 }
-// ── v1.4 讀書紀錄（陽台躺椅）：存 cc_room_v1.reads（跟著現有白名單同步，不新增 key） ──
+// ── v1.4 讀書紀錄在 Scratchpad「讀過的書」分頁（cc_scratch_v1.books）；房間只唯讀計數，驗證規則與 scratchpad.html cleanBooks 相同 ──
 var READ_ST=[{id:'reading',name:'在讀'},{id:'want',name:'想讀'},{id:'done',name:'讀完'}];
 var READ_MAX=300, READ_LIM={title:100, author:60, note:300}, READ_ID_RE=/^b[0-9a-z]{8,24}$/;
 // 字串清洗：去控制字元（筆記保留換行）、去頭尾空白；超過上限回 null（整筆丟掉，不偷偷截斷）
@@ -416,15 +388,14 @@ function cleanReads(a){
     seen[id]=1; out.push({id:id, title:t, author:au, status:e.status, date:d, note:n}); }
   return out;
 }
-function readCounts(list){ var c={reading:0, want:0, done:0}; (list||roomLoad().reads).forEach(function(b){ c[b.status]++; }); return c; }
+function readCounts(){ var c={reading:0, want:0, done:0}, sc=lsJSON('cc_scratch_v1'); if(isObj(sc)) cleanReads(sc.books).forEach(function(b){ c[b.status]++; }); return c; }
 function breedOk(type,b){ return (BREEDS[type]||[]).some(function(x){ return x.id===b; }); }
 function cleanRoom(o){
-  var r={v:1, pet:{type:'cat', breed:'black'}, unlocked:{}, max:{learned:0, oasis:0, sleepGood:0}, toastSeen:[], reads:[]};
+  var r={v:1, pet:{type:'cat', breed:'black'}, unlocked:{}, max:{learned:0, oasis:0, sleepGood:0}, toastSeen:[]};
   if(!isObj(o)) return r;
   if(isObj(o.pet) && (o.pet.type==='cat'||o.pet.type==='dog')){ r.pet.type=o.pet.type; r.pet.breed=breedOk(o.pet.type,o.pet.breed)?o.pet.breed:BREEDS[o.pet.type][0].id; }
   if(isObj(o.unlocked)) UNLOCK_IDS.forEach(function(id){ if(okDate(o.unlocked[id])) r.unlocked[id]=o.unlocked[id]; });
   if(isObj(o.max)) ['learned','oasis','sleepGood'].forEach(function(k){ var n=numIn(o.max[k],0,99999); if(n!==null) r.max[k]=Math.floor(n); });
-  r.reads=cleanReads(o.reads); // v1.4 讀書紀錄（逐筆驗證，不合格丟掉）
   if(Array.isArray(o.toastSeen)) r.toastSeen=o.toastSeen.filter(function(id){ return UNLOCK_IDS.indexOf(id)>=0; }).filter(function(id,i,a){ return a.indexOf(id)===i; });
   return r;
 }
@@ -501,7 +472,7 @@ var GLASS={x:1.5, z0:-D/2, z1:CZ0, h:3.0, t:0.06};
 // v1.3 陽台：客廳長條往前（剖面開口那側）推出去 3.0（v1.4 延伸到書房前緣）；室內與陽台之間是整排落地窗，客廳段中間拉開一扇（寬 1.6，寵物可通過）
 var BAL={x0:TW.x, x1:W/2, z0:D/2, z1:D/2+3.0}; // v1.4 從客廳前緣延伸到書房前緣
 var LOWW={h:1.0, t:0.12, bed:[-5.6,-4.3], study:[-0.1,GLASS.x]}; // 走廊側矮牆（高 1.0，不擋剖面）；臥室、書房各留一個門口
-var LG={x:6.5, z:D/2+1.7}; // 陽台閱讀躺椅（v1.4 變成第 19 件物品：讀書紀錄）
+var LG={x:6.5, z:D/2+1.7}; // 陽台閱讀躺椅（v1.4 第 19 件物品：前往 Scratchpad 讀過的書）
 var BDOOR={x0:BAL.x0, x1:W/2, z:D/2, h:GLASS.h, gaps:[[-2.6,-1.0],[4.0,5.6]]}; // v1.4 落地窗兩處拉開（書房前、客廳前，各寬 1.6），寵物從走廊或客廳都能出去
 function bdoorSegs(){ var sg=[], x=BDOOR.x0; BDOOR.gaps.forEach(function(g){ sg.push([x,g[0]]); x=g[1]; }); sg.push([x,BDOOR.x1]); return sg; }   // 書房｜客廳：透明玻璃牆（看得到另一邊；點擊與寵物路徑當成牆）
 // ── 小工具 ──
@@ -919,8 +890,8 @@ var ITEMS = [
       c.strokeStyle=C.stockLine; c.lineWidth=4; c.beginPath(); [10,90,40,100,70,60,100,80,130,50,160,70,190,40,230,55].reduce(function(a,v,i,arr){ if(i%2===0){ if(i===0)c.moveTo(v,arr[i+1]); else c.lineTo(v,arr[i+1]); } return a; },0); c.stroke(); });
     texPlane(1.14,0.76,tex,-0.035,0,0,g,{ry:-Math.PI/2});
  }},
- {id:'reading', app:'📚 讀書紀錄', name:'閱讀躺椅', target:'房間內的讀書紀錄面板（不前往其他頁面）', panel:true,
-  line:function(){ var c=readCounts(); return '在讀 '+c.reading+' 本・想讀 '+c.want+'・讀完 '+c.done+'（打開讀書紀錄）'; },
+ {id:'reading', app:'📚 讀過的書', name:'閱讀躺椅',
+  line:function(){ var c=readCounts(); return '在讀 '+c.reading+' 本／讀完 '+c.done+' 本'; },
   build:function(g){
     g.position.set(LG.x,0,LG.z); // 陽台：看書的躺椅＋小邊桌（攤開的書、杯子）＋落地燈＋書堆（在讀幾本就疊幾本，最多 3）
     box(1.75,0.08,0.66,C.woodD,0,0.3,0,g); [[-0.78,-0.28],[-0.78,0.28],[0.78,-0.28],[0.78,0.28]].forEach(function(l){ box(0.06,0.3,0.06,C.woodD,l[0],0.15,l[1],g); });
@@ -1011,7 +982,7 @@ function showFlat(reason){
     var b=document.createElement('b'); b.textContent=it.name; c.appendChild(b);
     var a=document.createElement('span'); a.className='app'; a.textContent=it.app; c.appendChild(a);
     var l=document.createElement('span'); l.className='ln'; l.textContent=it.line(DATA); c.appendChild(l);
-    var btn=document.createElement('button'); btn.type='button'; btn.textContent=it.locked?'看說明':it.panel?'打開':'前往';
+    var btn=document.createElement('button'); btn.type='button'; btn.textContent=it.locked?'看說明':'前往';
     btn.addEventListener('click', function(){ go(it.id); }); c.appendChild(btn);
     g.appendChild(c);
   });
@@ -1317,7 +1288,7 @@ function buildApartment(){
   var m1=box(1.1,0.02,0.75,C.tan,7.8,0.012,4.1,decor,{cast:false}); m1.userData.walk=true;
   // 裝飾植物：臥室、書房、客廳各一（只有臥室窗邊那盆是 Mental 物品）
   decoPlant(-4.2,-5.0,1.0,'tall'); decoPlant(1.0,-5.05,0.85,'bush'); decoPlant(8.0,-5.0,0.95,'tall'); decoPlant(BAL.x0+0.5,BAL.z1-0.45,0.85,'bush'); decoPlant(1.0,BAL.z1-0.45,0.95,'tall');
-  // v1.4 陽台躺椅、小邊桌、書堆、落地燈改成第 19 件物品「閱讀躺椅（讀書紀錄）」，見 ITEMS reading
+  // v1.4 陽台躺椅、小邊桌、書堆、落地燈改成第 19 件物品「閱讀躺椅」（前往 Scratchpad 讀過的書），見 ITEMS reading
   // 陽台地面天氣層（雨天水滴漣漪、霧；由 drawWx() 一起重畫，只在活動時間內動）
   balCv=document.createElement('canvas'); balCv.width=512; balCv.height=128;
   balTex=new T.CanvasTexture(balCv); balTex.colorSpace=T.SRGBColorSpace;
@@ -1526,7 +1497,7 @@ function updateTip(){
   tipL.textContent=it.line(s);
   if(id==='oasis') fillQuotes(tipL, quotePick, '收藏 '+s.oasisShow+' 則', true);
   tipEl.querySelector('.row small').textContent = id==='oasis' ? '再點一次看更多金句' : '或再點一次物品';
-  document.getElementById('go').textContent = it.locked ? '看說明' : it.panel ? '打開' : '前往';
+  document.getElementById('go').textContent = it.locked ? '看說明' : '前往';
   tipEl.classList.add('show'); tipEl.classList.toggle('sel', !!selected && selected===id);
   placeTip();
 }
@@ -1557,7 +1528,6 @@ function showToast(title,detail){
 function logClick(id){ if(ITEM_IDS.indexOf(id)<0) return; devSave(function(r){ r.clicks[id]=Math.min(1e7,(r.clicks[id]||0)+1); }); }
 function go(id){
   var it=itemById(id); if(!it) return;
-  if(it.panel){ logClick(id); if(window.__room) window.__room.lastGo={id:id,url:null,panel:true}; openReadPanel(); return; } // v1.4 閱讀躺椅：打開房間內的讀書紀錄面板
   if(it.locked){ showToast('這扇門還鎖著','之後開放：通往小島'); if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
   var url;
   if(id==='overview') url=HOME_URL;
@@ -1624,7 +1594,7 @@ canvas.addEventListener('wheel', noteInteract, {passive:true});
 canvas.addEventListener('keydown', function(e){
   noteInteract();
   if(e.key==='ArrowLeft'){ rot(-1); e.preventDefault(); } else if(e.key==='ArrowRight'){ rot(1); e.preventDefault(); }
-  else if(e.key==='Escape'){ setSelected(null); closePhotoPanel(); closeQuotePanel(); closeReadPanel(); }
+  else if(e.key==='Escape'){ setSelected(null); closePhotoPanel(); closeQuotePanel(); }
 });
 
 // ── 清單（鍵盤與低視力備援；可用 Tab 走過每件物品，Enter 選取或前往） ──
@@ -1637,7 +1607,7 @@ function buildList(){
     var sp=document.createElement('span'); sp.textContent=it.line(s); b.appendChild(sp);
     b.setAttribute('aria-label', it.name+'，'+it.app+'：'+it.line(s)+'（按下在房間裡標示）');
     b.addEventListener('click', function(){ if(it.id==='oasis'){ openQuotePanel(); return; } setSelected(it.id); markList(); });
-    var g=document.createElement('button'); g.type='button'; g.className='gob'; g.textContent=it.locked?'說明':it.panel?'打開':'前往';
+    var g=document.createElement('button'); g.type='button'; g.className='gob'; g.textContent=it.locked?'說明':'前往';
     g.setAttribute('aria-label', (it.locked?'看說明：':'前往：')+it.app);
     g.addEventListener('click', function(){ go(it.id); });
     row.appendChild(b); row.appendChild(g); body.appendChild(row);
@@ -1970,70 +1940,6 @@ document.getElementById('qpMore').addEventListener('click', function(){ fillQuot
 document.getElementById('qpPhoto').addEventListener('click', function(){ closeQuotePanel(); openPhotoPanel(null); });
 document.getElementById('qpGo').addEventListener('click', function(){ closeQuotePanel(); go('oasis'); });
 document.getElementById('qpClose').addEventListener('click', closeQuotePanel);
-
-// ════════ v1.4 讀書紀錄面板（點閱讀躺椅打開；平面版也可用，故只用函式宣告、事件第一次打開時才綁） ════════
-var readEditId=null, readBound=false, readDelArm=null;
-function rpEl(id){ return document.getElementById(id); }
-function readIsFlat(){ return !!(window.__room && window.__room.flat); }
-function readMsg(t){ rpEl('rpMsg').textContent=t||''; return false; }
-function newReadId(){ return 'b'+Date.now().toString(36)+('000000'+Math.floor(Math.random()*2176782336).toString(36)).slice(-6); }
-function openReadPanel(){
-  if(!readIsFlat()){ try{ setSelected(null); closePhotoPanel(); closeQuotePanel(); }catch(e){} }
-  if(!readBound){ readBound=true;
-    rpEl('rpForm').addEventListener('submit', readSubmit);
-    rpEl('rpCancel').addEventListener('click', function(){ readResetForm(); readMsg(''); });
-    rpEl('rpClose').addEventListener('click', closeReadPanel);
-    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && rpEl('readPanel').classList.contains('show')){ e.stopPropagation(); closeReadPanel(); } }); } // 焦點在面板外（例如剛刪掉的按鈕）也能用 Esc 關
-  readResetForm(); readMsg(''); renderReads(); rpEl('readPanel').classList.add('show'); rpEl('rpTitle').focus();
-}
-function closeReadPanel(){ var el=rpEl('readPanel'); if(!el || !el.classList.contains('show')) return; el.classList.remove('show'); if(!readIsFlat()){ try{ canvas.focus(); }catch(e){} } }
-function readResetForm(){ readEditId=null; readDelArm=null; rpEl('rpTitle').value=''; rpEl('rpAuthor').value=''; rpEl('rpStatus').value='reading'; rpEl('rpDate').value=TODAY; rpEl('rpNote').value='';
-  rpEl('rpSave').textContent='新增'; rpEl('rpCancel').hidden=true; }
-function readSubmit(e){
-  e.preventDefault();
-  var t=readClean(rpEl('rpTitle').value,READ_LIM.title), au=readClean(rpEl('rpAuthor').value,READ_LIM.author), st=rpEl('rpStatus').value, d=rpEl('rpDate').value.trim(), n=readClean(rpEl('rpNote').value,READ_LIM.note,true);
-  if(!t) return readMsg('請填書名（100 字以內）');
-  if(au===null) return readMsg('作者最多 60 字');
-  if(n===null) return readMsg('筆記最多 300 字');
-  if(!readStOk(st)) return readMsg('狀態不正確');
-  if(d && !realDate(d)) return readMsg('日期要是存在的日期（YYYY-MM-DD）');
-  var r=roomLoad(), edit=readEditId; // 先重讀再改，避免蓋掉同步剛下載的新值
-  if(edit){ var it=null; r.reads.forEach(function(b){ if(b.id===edit) it=b; }); if(!it){ readResetForm(); renderReads(); return readMsg('這本書已被刪除或同步改動，請重新編輯'); }
-    it.title=t; it.author=au; it.status=st; it.date=d; it.note=n; }
-  else { if(r.reads.length>=READ_MAX) return readMsg('已達 '+READ_MAX+' 本上限，請先刪除幾本'); r.reads.unshift({id:newReadId(), title:t, author:au, status:st, date:d, note:n}); }
-  if(!lsSet(ROOM_KEY,r)) return readMsg('儲存失敗（瀏覽器空間不足？）');
-  readResetForm(); renderReads(); readMsg(edit?'已更新':'已新增'); readChanged();
-}
-function readEdit(id){ var it=null; roomLoad().reads.forEach(function(b){ if(b.id===id) it=b; }); if(!it) return;
-  readEditId=id; rpEl('rpTitle').value=it.title; rpEl('rpAuthor').value=it.author; rpEl('rpStatus').value=it.status; rpEl('rpDate').value=it.date; rpEl('rpNote').value=it.note;
-  rpEl('rpSave').textContent='儲存'; rpEl('rpCancel').hidden=false; readMsg('編輯中：'+it.title.slice(0,20)); rpEl('rpTitle').focus(); }
-function readDelete(id, btn){
-  if(readDelArm!==id){ readDelArm=id; btn.textContent='確定刪除？'; return; } // 按兩次才刪，不用 confirm()
-  var r=roomLoad(); r.reads=r.reads.filter(function(b){ return b.id!==id; });
-  if(!lsSet(ROOM_KEY,r)) return readMsg('儲存失敗');
-  if(readEditId===id) readResetForm(); readDelArm=null; renderReads(); readMsg('已刪除'); readChanged(); rpEl('rpTitle').focus();
-}
-function readChanged(){ if(readIsFlat()) return; try{ buildAll(); kick(); }catch(e){} } // 書堆跟著「在讀」數量變
-function renderReads(){
-  var list=roomLoad().reads, c=readCounts(list), box0=rpEl('rpList'); box0.textContent='';
-  rpEl('rpCount').textContent='共 '+list.length+' 本・在讀 '+c.reading+'・想讀 '+c.want+'・讀完 '+c.done;
-  if(!list.length){ var em=document.createElement('small'); em.textContent='還沒有書。填上書名按「新增」，在讀的書會疊在躺椅旁。'; box0.appendChild(em); return; }
-  READ_ST.forEach(function(st){
-    var items=list.filter(function(b){ return b.status===st.id; }); if(!items.length) return;
-    items.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
-    var h=document.createElement('h4'); h.textContent=st.name+'（'+items.length+'）'; box0.appendChild(h);
-    items.forEach(function(b){
-      var row=document.createElement('div'); row.className='rb';
-      var tt=document.createElement('b'); tt.textContent=b.title; row.appendChild(tt);
-      var meta=document.createElement('small'); meta.textContent=[b.author, b.date].filter(Boolean).join('・')||'—'; row.appendChild(meta);
-      if(b.note){ var pn=document.createElement('p'); pn.textContent=b.note; row.appendChild(pn); }
-      var bt=document.createElement('div'); bt.className='pprow';
-      var ed=document.createElement('button'); ed.type='button'; ed.className='tb'; ed.textContent='編輯'; ed.addEventListener('click', function(){ readEdit(b.id); });
-      var dl=document.createElement('button'); dl.type='button'; dl.className='tb'; dl.textContent='刪除'; dl.addEventListener('click', function(){ readDelete(b.id, dl); });
-      bt.appendChild(ed); bt.appendChild(dl); row.appendChild(bt); box0.appendChild(row);
-    });
-  });
-}
 
 // ════════ 窗外天氣（v1.2，房間第一個外連）：Open-Meteo 免費 API（不需金鑰），只取 weather_code／is_day ════════
 // 節流：每個地點一小時最多抓一次（記錄嘗試時間 a，失敗也算）；結果快取在 cc_room_device_v1.wx[地點]（裝置專屬、不同步）
