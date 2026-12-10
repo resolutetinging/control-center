@@ -94,6 +94,18 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #tip .q{display:block;color:var(--ink);margin-top:5px;overflow-wrap:anywhere}
 .heart{position:fixed;z-index:25;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;animation:heartUp 1.3s ease-out forwards}
 @keyframes heartUp{0%{opacity:0;transform:translateY(6px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-40px) scale(1)}}
+#paper{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;mix-blend-mode:multiply;background-size:320px 320px}
+#cv{z-index:0}
+body.paper #paper{opacity:.55}
+body.dark.paper #paper{mix-blend-mode:soft-light;opacity:.5}
+/* 灰黑色調：深色 UI（文字對比 ≥ 4.5） */
+body.dark{--border:rgba(255,255,255,.1);--bstr:rgba(255,255,255,.2)}
+body.dark .seg button.on{background:#575a5f;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+body.dark .back:hover{background:rgba(255,255,255,.12)}
+body.dark #toast{background:var(--card);color:var(--ink)}
+body.dark #list .gob{background:var(--bg2)}
+body.dark #go,body.dark .tb.pri,body.dark #flat .card button{color:#111417}
+body.dark #tip,body.dark .panel,body.dark #photoPanel,body.dark #quotePanel{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 @media (prefers-reduced-motion: reduce){.heart{animation:none}body,#tip,#toast{transition:none}}
 @media (max-width:600px){
   h1 small{display:none}
@@ -104,12 +116,14 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 }
 </style>
 </head><body>
+<div id="paper" aria-hidden="true"></div>
 <canvas id="cv" tabindex="0" aria-label="3D 房間：拖曳轉動，滾輪或雙指縮放，點物品看今日狀態；鍵盤請用右下角清單"></canvas>
 <div class="top">
   <a class="back" href="./index.html" aria-label="回 Control Center 首頁" title="回首頁">&#8592;</a>
   <h1>房間<small id="sub"></small></h1>
   <span class="sp"></span>
-  <div class="seg" role="group" aria-label="色調"><button id="thLinen" type="button">麻灰</button><button id="thCream" type="button">奶油</button><button id="thCool" type="button">冷斂</button></div>
+  <div class="seg" role="group" aria-label="色調"><button id="thLinen" type="button">麻灰</button><button id="thCream" type="button">奶油</button><button id="thCool" type="button">冷斂</button><button id="thGraphite" type="button">灰黑</button></div>
+  <div class="seg" role="group" aria-label="繪製風格"><button id="stPixel" type="button">像素</button><button id="stPaper" type="button">手繪插圖</button></div>
   <div class="seg" role="group" aria-label="寵物"><button id="petCat" type="button">貓</button><button id="petDog" type="button">狗</button></div>
   <div class="seg" role="group" aria-label="品種"><button id="breed0" type="button"></button><button id="breed1" type="button"></button><button id="breed2" type="button"></button></div>
   <div class="seg" role="group" aria-label="窗外天氣地點" id="locSeg"></div>
@@ -338,7 +352,8 @@ var ROOM_KEY='cc_room_v1', DEV_KEY='cc_room_device_v1';
 var WX_LOCS=[{id:'taipei',name:'台北',lat:25.0375,lon:121.5637},{id:'taoyuan',name:'桃園',lat:24.9936,lon:121.3010}];
 // 品種白名單（cleanRoom 讀出驗證用；未知值退回該種類第一個）：v1.3 加玳瑁貓、薩摩耶
 var BREEDS={cat:[{id:'black',name:'黑貓'},{id:'calico',name:'三花'},{id:'tortie',name:'玳瑁'}], dog:[{id:'shiba',name:'柴犬'},{id:'golden',name:'黃金獵犬'},{id:'samoyed',name:'薩摩耶'}]};
-var THEME_IDS=['linen','cream','cool'];
+var THEME_IDS=['linen','cream','cool','graphite'];
+var STYLE_IDS=['pixel','paper']; // 繪製風格：像素（v1.2 以前的樣子）／手繪插圖（分階光影＋描邊＋紙張紋理）
 var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle'];
 // ITEM_IDS 保留 'worship'：12-09 使用者要求移除祈福小架，但舊的點擊次數紀錄不刪（只讀不再增加）
 var ITEM_IDS=['sleep','sas','mental','renewable','overview','refueler','optimizer','scratch','aitracker','finance','mentaltool','wordvault','career','podcast','oasis','worship','door','stock','english'];
@@ -362,9 +377,10 @@ function cleanRoom(o){
   return r;
 }
 function cleanDev(o){
-  var r={v:1, theme:'linen', visits:[], clicks:{}, wxLoc:WX_LOCS[0].id, wx:{}};
+  var r={v:1, theme:'linen', style:'pixel', visits:[], clicks:{}, wxLoc:WX_LOCS[0].id, wx:{}};
   if(!isObj(o)) return r;
   if(THEME_IDS.indexOf(o.theme)>=0) r.theme=o.theme;
+  if(STYLE_IDS.indexOf(o.style)>=0) r.style=o.style; // v1.3：繪製風格（不在白名單就用預設 pixel）
   if(WX_LOCS.some(function(l){ return l.id===o.wxLoc; })) r.wxLoc=o.wxLoc; // 不在清單內就退回預設（台北）
   if(isObj(o.wx)) WX_LOCS.forEach(function(l){ var e=o.wx[l.id]; if(!isObj(e)) return; var a=numIn(e.a,0,Date.now()+6e4); if(a===null) return;
     var x={a:a}, t=numIn(e.t,0,Date.now()+6e4); if(t!==null && wxCode(e.code)!==null && (e.day===0||e.day===1)){ x.t=t; x.code=e.code; x.day=e.day; }
@@ -457,23 +473,24 @@ var THEMES = {
             bad:{sky:'#a0aec0', ground:'#4d4a46', sun:'#a8b8cf'} },
     ui:{ bg:'#e5e3e0', bg2:'#eae8e6', card:'#f2f0ee', ink:'#262521', sub:'#52504d', faint:'#787573', deep:'#6a7a88',
       panel:'rgba(244,241,236,.9)', g0:'#efecea', g2:'#d9d6d2', n0:'#d6d3cf', n1:'#c5c2be', n2:'#b5b1ac' } },
+  // v1.3 奶油改莫蘭迪：每個顏色混灰、降飽和；牆／地板／家具亮度拉近（最亮不用純白、最暗不近黑）；陰影變淡變柔（light.k）
   cream:{ name:'奶油',
-    pal:{ wall:'#f1ede4', wallB:'#ece8de', base:'#e6e0d3', plinth:'#c2b6a6', plinthTop:'#bfb3a0',
-      floor:['#bfb3a0','#bab09d','#c3b8a5','#b5ab98'], floorLine:'rgba(110,92,72,.16)',
-      wood:'#cfc2af', woodD:'#cbbeac', woodL:'#e0d6c6',
-      ink:'#464038', paper:'#faf8f3', paperW:'#fdfcf8', paper2:'#f2eee6', newsA:'#f0ece4', newsB:'#e5dfd3', newsInk:'#a2998c',
-      blue:'#dccfbb', blueL:'#e9e1d2', green:'#b3bba2', greenL:'#cdd3be', tan:'#d3c1ab', gold:'#c0a666', rust:'#bb9078', cream:'#f1ece1', olive:'#9e9c80',
-      leaf:'#8a9e83', leafL:'#abbca2', leafDry:'#9e9c80', flower:'#d4b97a', stem:'#848b6c', soil:'#726458',
-      metal:'#857f77', metalL:'#9d968e', metalD:'#5a554f', glass:'#e4eaec', water:'#99b3c0', coffee:'#604c3d', keyboard:'#e9e5dd',
-      shadeOn:'#e0cdaa', shadeOff:'#c1b9a9', bulbOn:'#f8f3e3', bulbOff:'#a29c91',
-      piggy:'#cea989', piggyD:'#be9978', corkFrame:'#a18a71', cork:'#cfbda3',
-      notes:['#e2d2a2','#c1cdb1','#beced5','#e3c7aa'], cards:['#fdfcf8','#f1ece1','#e3e7e7','#e6e9db','#efe8da','#fdfcf8'],
-      rug:'#e6e0d2', rugIn:'#eeeadf', candle:'#f6f1e8',
+    pal:{ wall:'#e2ddd4', wallB:'#dbd6cd', base:'#d5cfc5', plinth:'#aea597', plinthTop:'#b5ad9f',
+      floor:['#c2b9ad','#beb5a9','#c6bdb1','#bab1a5'], floorLine:'rgba(110,96,80,.10)',
+      wood:'#c3b8a9', woodD:'#b0a596', woodL:'#d4cbbf',
+      ink:'#5c5750', paper:'#ebe7e0', paperW:'#efece6', paper2:'#e2ded6', newsA:'#e6e2da', newsB:'#dbd6cc', newsInk:'#9d968c',
+      blue:'#cbc6bb', blueL:'#dad5cb', green:'#acb0a2', greenL:'#c3c6b9', tan:'#c6b8a8', gold:'#b7a47a', rust:'#ad9485', cream:'#e5e0d7', olive:'#9c9b89',
+      leaf:'#909b8b', leafL:'#a8b1a1', leafDry:'#9c9b89', flower:'#c7b48c', stem:'#8a8f7a', soil:'#7f746a',
+      metal:'#8c8780', metalL:'#a29e97', metalD:'#6e6962', glass:'#dde2e3', water:'#a3b2b8', coffee:'#74655a', keyboard:'#e0dcd4',
+      shadeOn:'#dccdb4', shadeOff:'#c0b9ad', bulbOn:'#f1ece2', bulbOff:'#a49e94',
+      piggy:'#c4ab95', piggyD:'#b49b85', corkFrame:'#a19382', cork:'#c7baa7',
+      notes:['#d6caa6','#bcc5b1','#bcc8cc','#d6c3ad'], cards:['#efece6','#e5e0d7','#dfe2e1','#e1e3d8','#e7e1d6','#efece6'],
+      rug:'#ddd7cd', rugIn:'#e4dfd6', candle:'#efebe4',
       catA:'#8f8378', catB:'#6f655c', catC:'#efe8dd', dogA:'#d9c4a2', dogB:'#a88f74', dogC:'#f3ece0' },
-    light:{ good:{sky:'#faf8f2', ground:'#c2b8a8', sun:'#faf6ef', lampHi:'#f0dcbf', lampLo:'#dfcfb3'},
-            bad:{sky:'#a7b1c2', ground:'#55504a', sun:'#aebbd0'} },
-    ui:{ bg:'#eee9e2', bg2:'#f2eee8', card:'#f9f6f2', ink:'#2c2924', sub:'#5a554e', faint:'#7f7a73', deep:'#72808c',
-      panel:'rgba(251,247,240,.9)', g0:'#f7f4ef', g2:'#e2dcd2', n0:'#d9d4cd', n1:'#c9c4bc', n2:'#b9b3aa' } },
+    light:{ good:{sky:'#f0ede7', ground:'#c2baae', sun:'#f2eee7', lampHi:'#ecdcc4', lampLo:'#ddd0ba'},
+            bad:{sky:'#a9b2c0', ground:'#615c56', sun:'#b0bccf'}, k:{sun:0.62, hemi:1.18, amb:1.3, shadowR:4} },
+    ui:{ bg:'#ebe7e0', bg2:'#efebe5', card:'#f5f2ed', ink:'#3a3732', sub:'#5f5a53', faint:'#7d7871', deep:'#74828e',
+      panel:'rgba(246,243,238,.9)', g0:'#f2efea', g2:'#dfdad2', n0:'#d9d4cd', n1:'#c9c4bc', n2:'#b9b3aa' } },
   cool:{ name:'冷斂',
     pal:{ wall:'#e1e5e8', wallB:'#d9dee2', base:'#cdd2d6', plinth:'#6c737a', plinthTop:'#838a91',
       floor:['#b3b1ab','#aba9a3','#b9b7b1','#a6a49e'], floorLine:'rgba(52,58,64,.22)',
@@ -490,16 +507,38 @@ var THEMES = {
     light:{ good:{sky:'#f3f6f9', ground:'#8f969c', sun:'#f2f5f8', lampHi:'#ffe2b8', lampLo:'#e0caa6'},
             bad:{sky:'#94a4bb', ground:'#45484c', sun:'#9eb0c9'} },
     ui:{ bg:'#e3e6e8', bg2:'#e9ebed', card:'#f3f4f5', ink:'#22262a', sub:'#4c5257', faint:'#737a80', deep:'#5a7186',
-      panel:'rgba(243,244,245,.9)', g0:'#eef0f2', g2:'#d4d8dc', n0:'#cfd3d7', n1:'#bfc4c9', n2:'#adb3b9' } }
+      panel:'rgba(243,244,245,.9)', g0:'#eef0f2', g2:'#d4d8dc', n0:'#cfd3d7', n1:'#bfc4c9', n2:'#adb3b9' } },
+  // v1.3 灰黑：深炭灰／石墨／煙灰，低彩度深色公寓；家具與牆用不同深淺做層次；少量暖色光源＋木質／黃銅點綴
+  graphite:{ name:'灰黑', dark:true,
+    pal:{ wall:'#45474b', wallB:'#3d3f43', base:'#33353a', plinth:'#1e1f22', plinthTop:'#292a2d',
+      floor:['#5a5855','#55534f','#5e5c58','#52504c'], floorLine:'rgba(0,0,0,.3)',
+      wood:'#76604c', woodD:'#2c2927', woodL:'#937a5c',
+      ink:'#1b1c1e', paper:'#c4c2bd', paperW:'#d3d1cc', paper2:'#adaba6', newsA:'#bab8b3', newsB:'#a3a19c', newsInk:'#5f5e5a',
+      blue:'#5a6670', blueL:'#76818b', green:'#58665f', greenL:'#73807a', tan:'#6c6359', gold:'#c79f4e', rust:'#94604a', cream:'#73716b', olive:'#626555',
+      leaf:'#557366', leafL:'#718f82', leafDry:'#626555', flower:'#cfa95c', stem:'#4b5449', soil:'#29251f',
+      metal:'#62666b', metalL:'#80848a', metalD:'#26282b', glass:'#9ab0ba', water:'#6189a3', coffee:'#3d2d23', keyboard:'#505256',
+      shadeOn:'#e0bb76', shadeOff:'#5a5853', bulbOn:'#ffe6b8', bulbOff:'#4f4d49',
+      piggy:'#ad8461', piggyD:'#906c4d', corkFrame:'#463d36', cork:'#85725d',
+      notes:['#c0a96c','#86998a','#8297a6','#b9987a'], cards:['#d3d1cc','#aeaaa2','#a1abb1','#a9b0a5','#b3ab9c','#d3d1cc'],
+      rug:'#504e4b', rugIn:'#5f5d58', candle:'#ddd8cf',
+      catA:'#736b63', catB:'#554e47', catC:'#a8a199', dogA:'#ad9b80', dogB:'#7f6e5b', dogC:'#c2b9ab', glow:'#8a6a32',
+      studyA:'#4f4b47', studyB:'#5a5550' }, // 書房地板用煙灰木紋（木色只留小面積點綴）
+    light:{ good:{sky:'#dcdad6', ground:'#4d4945', sun:'#f0e6d4', lampHi:'#ffc77a', lampLo:'#f0b26a'},
+            bad:{sky:'#808a98', ground:'#2c2c2e', sun:'#8894a8'}, k:{hemi:1.12, amb:1.4, sun:0.92, bad:1.8, lamp:1.25} },
+    ui:{ bg:'#242528', bg2:'#2c2d30', card:'#303235', ink:'#efede9', sub:'#cbc8c2', faint:'#a5a29c', deep:'#84a0b8',
+      panel:'rgba(48,50,53,.93)', g0:'#3a3c40', g2:'#1d1e20', n0:'#2c2d30', n1:'#222325', n2:'#18191a' } }
 };
-var THEME_ORDER = ['linen','cream','cool'];
+var THEME_ORDER = ['linen','cream','cool','graphite'];
 // 色調：網址 ?theme= 只當次覆蓋；平常讀裝置專屬 cc_room_device_v1.theme（比照 cc_wp_v1 桌布：各裝置各自設定）
 var themeKey = (THEMES[q.get('theme')] && THEME_IDS.indexOf(q.get('theme'))>=0) ? q.get('theme') : devLoad().theme;
 var C = {};
+var styleKey = (STYLE_IDS.indexOf(q.get('style'))>=0) ? q.get('style') : devLoad().style; // ?style= 只當次覆蓋
 function loadTheme(){
   var t=THEMES[themeKey], k;
   C={}; for(k in SHARED) C[k]=SHARED[k]; for(k in t.pal) C[k]=t.pal[k]; C.light=t.light;
   var st=document.documentElement.style; for(k in t.ui) st.setProperty('--'+k, t.ui[k]);
+  document.body.classList.toggle('dark', !!t.dark);
+  document.body.classList.toggle('paper', styleKey==='paper');
 }
 loadTheme();
 function mat(c,o){ var m=new T.MeshLambertMaterial({color:c}); if(o){for(var k in o) m[k]=o[k];} return m; }
@@ -947,6 +986,7 @@ var shell = new T.Group(); scene.add(shell);
 var walls = [];
 var floorMesh = null;
 function buildShell(){
+shell.userData.styled=null;
 while(shell.children.length){ var c0=shell.children[0]; shell.remove(c0); disposeTree(c0); }
 walls.length=0;
 box(W+0.9, 0.7, D+0.9, C.plinth, 0, -0.37, 0, shell, {cast:false});
@@ -979,7 +1019,7 @@ makeWall(0.2, H, D, W/2+0.1, H/2, 0, C.wall, function(c){return c.x > W/2-0.2;})
 // v1.3 分區（三條前後長條）：臥室鋪毯、書房深色木地板、客廳淺色木地板
 var carpetTex = canvasTex(256,256,function(g,w,h){ g.fillStyle=C.cream; g.fillRect(0,0,w,h); g.fillStyle='rgba(80,64,48,.06)';
   for(var i=0;i<900;i++){ g.fillRect((i*73)%w,(i*151)%h,2,2); } });
-var studyTex = canvasTex(256,256,function(g,w,h){ var n=8, pw=w/n; for(var i=0;i<n;i++){ g.fillStyle=i%2?C.wood:C.woodL; g.fillRect(i*pw,0,pw,h); g.fillStyle='rgba(60,48,36,.18)'; g.fillRect(i*pw,0,pw,h);
+var studyTex = canvasTex(256,256,function(g,w,h){ var n=8, pw=w/n; for(var i=0;i<n;i++){ g.fillStyle=i%2?(C.studyA||C.wood):(C.studyB||C.woodL); g.fillRect(i*pw,0,pw,h); g.fillStyle='rgba(60,48,36,.18)'; g.fillRect(i*pw,0,pw,h);
   g.fillStyle='rgba(30,24,18,.2)'; g.fillRect(i*pw,0,2,h); g.fillRect(i*pw,(i*97)%h,pw,2); } });
 var fz=[[TW.x+W/2, D, (-W/2+TW.x)/2, 0, carpetTex],[GLASS.x-TW.x, D, (TW.x+GLASS.x)/2, 0, studyTex]];
 fz.forEach(function(f){ var m=mesh(new T.BoxGeometry(f[0],0.02,f[1]), new T.MeshLambertMaterial({map:f[4]}), f[2], 0.006, f[3], shell, {cast:false}); m.userData.walk=true; });
@@ -1020,6 +1060,89 @@ function tallBlocks(c){
     var t=(TW.x-c.x)/(p.x-c.x), y=c.y+t*(p.y-c.y), z=c.z+t*(p.z-c.z);
     if(y>0.05 && y<TW.h && z>TW.z0 && z<TW.z1){ TW_WHY=p; return true; } }
   return false;
+}
+// ════════ 繪製風格（v1.3）：像素＝原樣；手繪插圖＝分階光影（Lambert 打光量化）＋描邊（反向外殼）＋水彩配色＋紙張紋理 ════════
+// 打包檔沒有 MeshToonMaterial：改在 Lambert 著色器的直射光加總後做分階（onBeforeCompile），不需額外 draw call
+var TOON_U={value:2.0};
+function toonify(m){
+  m.onBeforeCompile=function(sh){ sh.uniforms.uToonMax=TOON_U;
+    sh.fragmentShader='uniform float uToonMax;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',
+      '#include <lights_fragment_end>\n{ vec3 dd=reflectedLight.directDiffuse; vec3 bd=max(BRDF_Lambert(diffuseColor.rgb),vec3(1e-4)); vec3 irr=dd/bd; float i=max(max(irr.r,irr.g),irr.b);\n'
+      +'  if(i>1e-4){ float r=i/uToonMax; float q= r<0.14?0.1 : r<0.62?0.5 : r<1.0?1.0 : r; reflectedLight.directDiffuse=dd*(q*uToonMax/i); } }'); };
+  m.customProgramCacheKey=function(){ return 'toon1'; };
+  m.needsUpdate=true;
+}
+// 水彩配色：降飽和、往紙色提亮一點（灰黑只降飽和）
+function wcColor(c){ var h={}; c.getHSL(h); var dk=!!THEMES[themeKey].dark; c.setHSL(h.h, h.s*(dk?0.82:0.8), dk?h.l:Math.min(0.93, h.l*0.9+0.085)); }
+var paperTexReady=false;
+function paperTexture(){ // 紙張紋理（程式產生，不連外）：細顆粒＋纖維
+  if(paperTexReady) return; paperTexReady=true;
+  var cv=document.createElement('canvas'); cv.width=cv.height=320; var g=cv.getContext('2d');
+  g.fillStyle='#fbf8f2'; g.fillRect(0,0,320,320);
+  for(var i=0;i<5200;i++){ var v=200+((i*73)%45); g.fillStyle='rgba('+v+','+(v-4)+','+(v-12)+',0.35)'; g.fillRect((i*131)%320,(i*197+(i>>5))%320,1+(i%2),1); }
+  g.strokeStyle='rgba(150,140,125,.12)'; g.lineWidth=1;
+  for(var j=0;j<70;j++){ var x=(j*89)%320, y=(j*151)%320; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+12,y+((j%5)-2)*4,x+24+(j%9),y+((j%7)-3)*3); g.stroke(); }
+  document.getElementById('paper').style.backgroundImage='url('+cv.toDataURL('image/png')+')';
+}
+var OUTLINE_T=0.034; // 描邊粗細（世界單位）
+function outlineColor(){ return THEMES[themeKey].dark ? '#8f8c86' : '#5d554b'; } // 深色底改淺色描邊、降低存在感
+function noOutline(m){ return !m.isMesh || m.userData.outline || m.userData.walk || m.userData.glass || !m.material || m.material.type!=='MeshLambertMaterial' || m.material.transparent || m.material.colorWrite===false; }
+// 靜態根節點：所有子孫零件各自按包圍盒中心放大（每軸補上固定描邊粗細），合併成一個背面描邊 mesh（每個根節點只多 1 個 draw call）
+function addStaticOutline(root, skip){
+  root.updateMatrixWorld(true);
+  var inv=root.matrixWorld.clone().invert(), list=[], v=new T.Vector3(), sc=new T.Vector3(), n=0;
+  root.traverse(function(m){ if(noOutline(m) || (skip && skip(m))) return; list.push(m); });
+  if(!list.length) return;
+  var arrs=[];
+  list.forEach(function(m){
+    var g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); if(!g.boundingBox) g.computeBoundingBox();
+    var bb=g.boundingBox, c=new T.Vector3(); bb.getCenter(c); var sz=new T.Vector3(); bb.getSize(sz);
+    var mw=m.matrixWorld.clone(), rel=inv.clone().multiply(mw); var e=mw.elements;
+    sc.set(Math.hypot(e[0],e[1],e[2]), Math.hypot(e[4],e[5],e[6]), Math.hypot(e[8],e[9],e[10]));
+    if(Math.max(sz.x*sc.x, sz.y*sc.y, sz.z*sc.z) < 0.06){ g.dispose(); return; } // 太小的零件不描邊
+    var fx=1+2*OUTLINE_T/Math.max(sz.x*sc.x,1e-3), fy=1+2*OUTLINE_T/Math.max(sz.y*sc.y,1e-3), fz=1+2*OUTLINE_T/Math.max(sz.z*sc.z,1e-3);
+    var P=g.attributes.position.array, out=new Float32Array(P.length);
+    for(var i=0;i<P.length;i+=3){ v.set(c.x+(P[i]-c.x)*fx, c.y+(P[i+1]-c.y)*fy, c.z+(P[i+2]-c.z)*fz).applyMatrix4(rel); out[i]=v.x; out[i+1]=v.y; out[i+2]=v.z; }
+    arrs.push(out); n+=out.length; g.dispose();
+  });
+  if(!n) return;
+  var all=new Float32Array(n), o=0; arrs.forEach(function(a){ all.set(a,o); o+=a.length; });
+  var BA=list[0].geometry.attributes.position.constructor, bg=new T.BoxGeometry(1,1,1);
+  bg.setIndex(null); bg.deleteAttribute('uv'); bg.deleteAttribute('normal'); bg.clearGroups(); bg.setAttribute('position', new BA(all,3)); bg.computeBoundingSphere();
+  var om=new T.Mesh(bg, new T.MeshBasicMaterial({color:outlineColor(), side:1})); // side 1＝背面
+  om.userData.outline=true; om.castShadow=false; om.receiveShadow=false; om.raycast=function(){}; root.add(om);
+}
+// 會動的零件（寵物）：每個零件加一個共用幾何、放大 9% 的背面外殼當子節點
+function addLiveOutline(root){
+  var list=[]; root.traverse(function(m){ if(!noOutline(m)) list.push(m); });
+  var om=new T.MeshBasicMaterial({color:outlineColor(), side:1});
+  list.forEach(function(m){ if(!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); var e=m.matrixWorld.elements;
+    if(m.geometry.boundingSphere.radius*Math.hypot(e[0],e[1],e[2]) < 0.035) return; // 眼睛、高光等小零件不描邊
+    var o=new T.Mesh(m.geometry, om); o.scale.setScalar(1.09); o.userData.outline=true; o.castShadow=false; o.raycast=function(){}; m.add(o); });
+}
+// 套用目前風格到一個根節點（只套一次）
+function styleRoot(root){
+  if(!root || root.userData.styled===styleKey+themeKey) return;
+  root.userData.styled=styleKey+themeKey;
+  if(styleKey!=='paper') return;
+  root.updateMatrixWorld(true);
+  root.traverse(function(m){ if(m.isMesh && m.material && m.material.type==='MeshLambertMaterial' && !m.material.userData.toon){ m.material.userData.toon=1; if(!m.material.map) wcColor(m.material.color); toonify(m.material); } });
+  if(root===pet.root || root===yarn) addLiveOutline(root);
+  else if(root===itemRoot) root.children.forEach(function(g){ addStaticOutline(g); });
+  else if(root===messRoot) root.children.forEach(function(g){ addStaticOutline(g); });
+  else if(root===shell) addStaticOutline(shell, function(m){ var p=m; while(p){ for(var i=0;i<walls.length;i++) if(walls[i].group===p) return true; p=p.parent; } return false; });
+  else addStaticOutline(root);
+}
+function styleButtons(){
+  [['stPixel','pixel'],['stPaper','paper']].forEach(function(x){ var b=document.getElementById(x[0]), on=styleKey===x[1]; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+}
+function setStyle(k){
+  if(k===styleKey || STYLE_IDS.indexOf(k)<0) return; styleKey=k;
+  devSave(function(r){ r.style=k; });
+  if(q.get('style')){ var u=new URL(location.href); u.searchParams.delete('style'); history.replaceState(null,'',u); }
+  if(k==='paper') paperTexture();
+  if(pet.root){ scene.remove(pet.root); disposeTree(pet.root); pet.root=null; } // 寵物材質也要重建
+  loadTheme(); buildShell(); buildDecor(); buildAll(); // 重建材質（不重新整理頁面）
 }
 // 同材質顏色的靜態小零件合併成一個 mesh（減少 draw call）；只合併 root 的直接子節點、非地毯、無貼圖、不透明的 Lambert
 function mergeStatic(root){
@@ -1082,6 +1205,7 @@ function buildApartment(){
   drawWx();
 }
 function buildDecor(){
+decor.userData.styled=null;
 while(decor.children.length){ var c0=decor.children[0]; decor.remove(c0); disposeTree(c0); }
 var rug1=cyl(1.75,1.75,0.025,16,C.rug,RUG_C.x,0.015,RUG_C.z,decor,{cast:false}); rug1.scale.set(1,1,0.75); rug1.userData.walk=true;
 if(GROW.rug){ // 收集物：編織地毯（Optimizer 全部完成累積 5 天）＝同心編織紋貼圖
@@ -1111,6 +1235,7 @@ var groups = {};
 function disposeTree(o){ o.traverse(function(n){ if(n.geometry) n.geometry.dispose(); if(n.material){ if(n.material.map) n.material.map.dispose(); n.material.dispose(); } }); }
 function buildAll(){
   var s = DATA;
+  itemRoot.userData.styled=null; messRoot.userData.styled=null;
   while(itemRoot.children.length){ var c=itemRoot.children[0]; itemRoot.remove(c); disposeTree(c); }
   groups = {};
   ITEMS.forEach(function(it){
@@ -1123,12 +1248,14 @@ function buildAll(){
   buildMess(s);
   // 燈光：差的一天（badSignals ≥ BAD_MIN）整體暗、偏灰；好的一天的夜晚改成暖燈為主；白天全亮
   var bad = stateKey==='bad', night = !!s.night;
-  var L=C.light[bad?'bad':'good'];
-  hemi.intensity = bad?0.42:night?0.8:1.25; hemi.color.set(L.sky); hemi.groundColor.set(L.ground);
-  amb.intensity = bad?0.12:night?0.2:0.3;
-  sun.intensity = bad?0.35:night?0.7:2.1; sun.color.set(L.sun);
+  var L=C.light[bad?'bad':'good'], K=C.light.k||{}, kb=bad?(K.bad||1):1; // 色調燈光倍率（奶油：陽光弱、環境光強＝陰影淡；灰黑：差的一天不整片黑）
+  hemi.intensity = (bad?0.42:night?0.8:1.25)*(K.hemi||1)*kb; hemi.color.set(L.sky); hemi.groundColor.set(L.ground);
+  amb.intensity = (bad?0.12:night?0.2:0.3)*(K.amb||1)*kb;
+  sun.intensity = (bad?0.35:night?0.7:2.1)*(K.sun||1); sun.color.set(L.sun);
+  sun.shadow.radius = K.shadowR||1;
+  TOON_U.value = Math.max(0.25, sun.intensity);
   var cp = s.combat==null ? 60 : s.combat;
-  lampLight.intensity = 3 + cp*0.14; lampLight.color.set(cp>=60?C.light.good.lampHi:C.light.good.lampLo);
+  lampLight.intensity = (3 + cp*0.14)*(K.lamp||1); lampLight.color.set(cp>=60?C.light.good.lampHi:C.light.good.lampLo);
   document.body.classList.toggle('night', bad||night);
   THEME_ORDER.forEach(function(k){ var b=document.getElementById('th'+k.charAt(0).toUpperCase()+k.slice(1)); b.classList.toggle('on', k===themeKey); b.setAttribute('aria-pressed', k===themeKey); });
   renderer.shadowMap.needsUpdate = true;
@@ -1136,6 +1263,8 @@ function buildAll(){
   hovered=null; setSelected(null);
   sunPatch.visible = !bad && !night;
   petSync();
+  [shell, decor, itemRoot, messRoot].forEach(styleRoot);
+  styleButtons();
   kick();
 }
 // ── 相機控制（OrbitControls：拖曳轉動、縮放、限制俯仰） ──
@@ -1413,9 +1542,12 @@ function setTheme(k){
   if(k===themeKey || !THEMES[k]) return; themeKey=k;
   devSave(function(r){ r.theme=k; });
   if(q.get('theme')){ var u=new URL(location.href); u.searchParams.delete('theme'); history.replaceState(null,'',u); }
+  if(pet.root){ scene.remove(pet.root); disposeTree(pet.root); pet.root=null; } // 寵物描邊顏色跟著色調
   loadTheme(); buildShell(); buildDecor(); buildAll();
 }
 THEME_ORDER.forEach(function(k){ document.getElementById('th'+k.charAt(0).toUpperCase()+k.slice(1)).addEventListener('click', function(){ setTheme(k); }); });
+document.getElementById('stPixel').addEventListener('click', function(){ setStyle('pixel'); });
+document.getElementById('stPaper').addEventListener('click', function(){ setStyle('paper'); });
 // ── 依需求重繪：沒有互動或動畫時停下迴圈 ──
 var running=false, idle=0, last=0, frames=0, mainFrames=0, ctxLost=false;
 // 只畫一格（例如明信片換照片時）：主迴圈或寵物迴圈在跑就交給它們畫
@@ -2018,6 +2150,7 @@ function buildPet(){
   // 換品種後碰撞半徑變了：目前位置若卡進家具就挪到最近空地
   if(pet.pos.y<0.05 && blockedAt(pet.pos.x,pet.pos.z)){ var nf=nearestFree(pet.pos.x,pet.pos.z); if(nf) pet.pos.set(nf.x,0,nf.z); }
   if(pet.spot && pet.spot.cat && !cat){ var sp0=resolveSpot(PET_SPOTS[stateKey][0]); pet.spot=sp0; pet.pos.set(sp0.x,sp0.y,sp0.z); }
+  styleRoot(root);
   petApply(); petButtons();
 }
 function petButtons(){
@@ -2162,7 +2295,7 @@ function makeYarn(x,z){
   clearYarn(); yarn=new T.Group();
   ell(0.11,'#7c9bb3',0,0.11,0,1,1,1,yarn,14);
   for(var i=0;i<3;i++) mesh(new T.TorusGeometry(0.105,0.008,4,20),'#5f7f98',0,0.11,0,yarn,{cast:false,rx:i*1.05,ry:i*0.6});
-  yarn.position.set(x,0,z); scene.add(yarn);
+  yarn.position.set(x,0,z); scene.add(yarn); styleRoot(yarn);
 }
 function clearYarn(){ if(yarn){ scene.remove(yarn); disposeTree(yarn); yarn=null; } }
 function resetPlayPose(P){ P.rollX=0;P.crouch=0;P.hop=0;P.lean=0;P.headYaw=0;P.tailYaw=0;P.paddle=0;P.gait=0;P.wagFast=0;P.tailUp=-1;P.swipe=0;P.bow=0; }
@@ -2428,12 +2561,13 @@ window.__room = {ok:true, setView:function(azDeg,polDeg,dist){ setView(azDeg*Mat
       var xs=pts.map(function(p){return p[0];}), ys=pts.map(function(p){return p[1];}); return {x:Math.min.apply(0,xs), y:Math.min.apply(0,ys), w:Math.max.apply(0,xs)-Math.min.apply(0,xs), h:Math.max.apply(0,ys)-Math.min.apply(0,ys)}; } },
   items:function(){ return ITEMS.map(function(i){ return i.id; }); }, quoteOpen:function(){ return quoteOpen; },
   photos:{ count:function(){ return photoList.length; }, mode:function(){ return photoMode; }, swaps:function(){ return photoSwaps; }, slots:function(){ return slotCanvas.map(function(c){ return !!c; }); }, canDir:canDir },
-  state:function(){ return stateKey; }, theme:function(){ return themeKey; }, setTheme:function(k){ setTheme(k); }, ids:ITEMS.map(function(i){return i.id;}), lastGo:null };
+  state:function(){ return stateKey; }, theme:function(){ return themeKey; }, setTheme:function(k){ setTheme(k); }, style:function(){ return styleKey; }, setStyle:function(k){ setStyle(k); }, ids:ITEMS.map(function(i){return i.id;}), lastGo:null };
 
 // ════════ 啟動 ════════
 resize();
 (function(){ var dv=defView(); camera.position.copy(sph(dv.az,dv.pol,fitDist())); })(); controls.update();
 canvas.style.cursor='grab';
+if(styleKey==='paper') paperTexture();
 buildShell(); buildDecor();
 buildAll();
 wxButtons(); wxApply(); wxEnsure();
