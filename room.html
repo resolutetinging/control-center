@@ -2265,12 +2265,12 @@ var petBreed = (petType===roomPrefs.type) ? roomPrefs.breed : BREEDS[petType][0]
 if(breedOk(petType,q.get('breed'))) petBreed=q.get('breed');
 // 休息點（y＝落腳高度）；cat:true＝只有貓會跳上去（狗體型大，不上坐墊與床）
 // v1.5 寵物休息點清單（唯一來源）：good／bad＝自己會去的點（cat:true 只有貓會自己去）；
-// area＝家具外框（拖曳放手落在外框外擴 PET_SNAP 內就吸附到這個點、躺下），drop＝'all' 貓狗都可放、'cat' 只有貓放得進（小位置）；沒有 area 的是地板點，不吸附
-var PET_SNAP=0.3;
+// area＝家具外框（拖曳放手落在外框外擴 PET_SNAP 內就吸附到這個點、躺下），drop＝'all' 貓狗都可放、'cat' 只有貓放得進（小位置）、'small' 貓與柴犬（大型犬黃金獵犬／薩摩耶身長超出懶骨頭，不吸附）；沒有 area 的是地板點，不吸附
+var PET_SNAP=0.3, BIG_DOG={golden:1,samoyed:1};
 var REST={
   petbed:{id:'petbed',name:'寵物窩',x:PETBED.x,y:0.07,z:PETBED.z,ry:Math.PI*0.8,curl:1,area:[PETBED.x-PETBED.rx,PETBED.z-PETBED.rz,PETBED.x+PETBED.rx,PETBED.z+PETBED.rz],drop:'all'},
-  bean:{id:'bean',name:'懶骨頭',x:BEANS[0].x-0.05,y:0.34,z:BEANS[0].z,ry:Math.PI/2,cat:true,curl:1,area:[BEANS[0].x-0.6,BEANS[0].z-0.55,BEANS[0].x+0.6,BEANS[0].z+0.55],drop:'all'},
-  bean2:{id:'bean2',name:'懶骨頭',x:BEANS[1].x,y:0.34,z:BEANS[1].z+0.05,ry:0,cat:true,curl:1,area:[BEANS[1].x-0.55,BEANS[1].z-0.6,BEANS[1].x+0.55,BEANS[1].z+0.6],drop:'all'},
+  bean:{id:'bean',name:'懶骨頭',x:BEANS[0].x-0.05,y:0.34,z:BEANS[0].z,ry:Math.PI/2,cat:true,curl:1,area:[BEANS[0].x-0.6,BEANS[0].z-0.55,BEANS[0].x+0.6,BEANS[0].z+0.55],drop:'small'},
+  bean2:{id:'bean2',name:'懶骨頭',x:BEANS[1].x,y:0.34,z:BEANS[1].z+0.05,ry:0,cat:true,curl:1,area:[BEANS[1].x-0.55,BEANS[1].z-0.6,BEANS[1].x+0.55,BEANS[1].z+0.6],drop:'small'},
   cushion:{id:'cushion',name:'坐墊',x:-6.75,y:0.26,z:1.7,ry:0.3,cat:true,curl:1,area:[-7.3,1.15,-6.2,2.25],drop:'cat'},
   bedfoot:{id:'bedfoot',name:'床尾',x:BEDR.x,y:0.8,z:-2.95,ry:0,cat:true,area:[BEDR.x-1,-5.4,BEDR.x+1,-2.4],drop:'all'},
   sofa:{id:'sofa',name:'寬沙發',x:SOFA.x-0.08,y:0.52,z:SOFA.z+0.2,ry:Math.PI/2,area:[SOFA.x-0.45,SOFA.z-1.15,SOFA.x+0.45,SOFA.z+1.15],drop:'all'},
@@ -2652,7 +2652,7 @@ function petDragTo(cx,cy){
 }
 // 拖曳放手：落在休息點（家具外框外擴 PET_SNAP）就吸附躺上去；否則放回最近可站立點
 function restAt(x,z){ var cat=petType==='cat', best=null, bd=1e9;
-  Object.keys(REST).forEach(function(k){ var r=REST[k], a=r.area; if(!a || (r.drop==='cat' && !cat)) return;
+  Object.keys(REST).forEach(function(k){ var r=REST[k], a=r.area; if(!a || (r.drop==='cat' && !cat) || (r.drop==='small' && BIG_DOG[petBreed])) return;
     if(x<a[0]-PET_SNAP||x>a[2]+PET_SNAP||z<a[1]-PET_SNAP||z>a[3]+PET_SNAP) return;
     var dx=Math.max(a[0]-x,0,x-a[2]), dz=Math.max(a[1]-z,0,z-a[3]), d=dx*dx+dz*dz+((x-(a[0]+a[2])/2)*(x-(a[0]+a[2])/2)+(z-(a[1]+a[3])/2)*(z-(a[1]+a[3])/2))*0.01;
     if(d<bd){ bd=d; best=r; } });
@@ -2754,9 +2754,31 @@ function angDiff(a,b){ var x=b-a; while(x>Math.PI)x-=Math.PI*2; while(x<-Math.PI
 function lerp(a,b,k){ return a+(b-a)*k; }
 function ease01(k){ k=Math.max(0,Math.min(1,k)); return k*k*(3-2*k); }
 function breathing(){ return pet.st==='nap' && pet.react<=0 && petActive(); }
+// v1.5 活動時間硬性截止：時間一到，不論走路、玩耍、伸懶腰、跳上跳下做到哪，就地收尾成趴下的靜止姿勢（之後只補畫 1 格、寵物迴圈停止）。
+// 正在跳上高處（最後一段跳躍中）→ 直接落在目標坐面；本來就在高處（起身、伸懶腰中）→ 留在原坐面；正在跳下 → 落在跳躍段終點格；其他 → 留在當下位置（地面，若在家具內才移到最近、不隔牆的可站立點）
+function petExpired(){ return performance.now()-lastInteract>=PET_BREATHE_MS; }
+function petHalt(){
+  var st=pet.st; pet.react=0;
+  if(st==='nap'||st==='drag'||st==='pose') return;
+  if(pet.play){ pet.play=null; clearYarn(); }
+  resetPlayPose(pet.pose);
+  var x=pet.pos.x, y=pet.pos.y, z=pet.pos.z, sp=null, ph=st;
+  if(st==='walk') ph = (pet.hopB>0 && pet.cum && (pet.cum[pet.cum.length-1]-pet.walked)<pet.hopB) ? 'hopUp' : (pet.hopA>0 && pet.walked<pet.hopA) ? 'hopDown' : 'walk';
+  if(st==='walk' && pet.to && pet.to.y>0.05 && pet.hopB>0 && pet.cum && (pet.cum[pet.cum.length-1]-pet.walked)<pet.hopB) sp=pet.to;
+  else if(st!=='walk' && st!=='play' && pet.spot && pet.spot.y>0.05 && y>0.05) sp=pet.spot;
+  if(!sp && st==='walk' && pet.hopA>0 && pet.walked<pet.hopA && pet.path && pet.path[1]){ x=pet.path[1].x; z=pet.path[1].z; } // 正在從高處跳下：落在跳躍段終點（已確認可站立、不隔牆的格子）
+  if(sp){ petPlaceAt(sp.x,sp.y,sp.z); pet.spot=sp; pet.curlTo=(sp.curl||stateKey==='bad')?1:0; }
+  else { petPlaceAt(x,0,z); pet.spot={id:'halt',name:'停下',x:pet.pos.x,y:0,z:pet.pos.z,ry:pet.ry}; pet.curlTo=stateKey==='bad'?1:0; }
+  pet.path=null; pet.replans=0;
+  var P=pet.pose; P.lie=1; P.bow=0; P.gait=0; P.gallop=0; P.curl=pet.curlTo;
+  pet.st='nap'; pet.stT=0; pet.restDrawn=false; pet.napEnd=performance.now();
+  (pet.haltLog=pet.haltLog||[]).push({ph:ph,from:[+x.toFixed(2),+y.toFixed(2),+z.toFixed(2)],to:[+pet.pos.x.toFixed(2),+pet.pos.y.toFixed(2),+pet.pos.z.toFixed(2)],blocked:pet.pos.y<=0.05 && blockedAt(pet.pos.x,pet.pos.z),wall:segHitsWall({x:x,z:z},pet.pos)}); // 測試用紀錄
+  clearTimeout(petTimer); petTimer=null;
+}
 function petUpdate(now){
   if(!pet.root) return;
   var dt=Math.min(0.1,(now-pet.last)/1000); pet.last=now; if(dt<=0) return;
+  if(petExpired() && pet.st!=='nap') petHalt(); // 硬性截止（見 petHalt）
   pet.t+=dt; pet.stT+=dt; var P=pet.pose, st=pet.st, k;
   if(pet.react>0){ pet.react=Math.max(0,pet.react-dt); }
   P.gait=0; P.gallop=0;
@@ -2904,7 +2926,7 @@ function petReact(){
   h.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.8 6.6 4.8c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.6 4.2 7C19.5 16.4 12 21 12 21z" fill="#c48a6c" stroke="#fff" stroke-width="1.2"/></svg>';
   h.style.left=((v.x+1)/2*window.innerWidth)+'px'; h.style.top=((1-v.y)/2*window.innerHeight)+'px';
   document.body.appendChild(h); setTimeout(function(){ h.remove(); },1350);
-  if(stateKey!=='bad' && !reduceMotion && pet.st!=='play' && Math.random()<0.7){ var pp=pet; setTimeout(function(){ if(pp.st==='nap'||pp.st==='settle') petPlay(); }, 900); }
+  if(stateKey!=='bad' && !reduceMotion && pet.st!=='play' && Math.random()<0.7){ var pp=pet; setTimeout(function(){ if((pp.st==='nap'||pp.st==='settle') && !petExpired()) petPlay(); }, 900); }
   clearTimeout(petTimer); petTimer=null; petSchedule();
 }
 function savePet(){ if(TEST_STATE) return; roomSave(function(r){ r.pet={type:petType, breed:petBreed}; }); }
@@ -2965,7 +2987,8 @@ window.__room = {ok:true, fit:function(){ var r=canvas.getBoundingClientRect(), 
     play:function(t){ noteInteract(); return petPlay(t); },
     pose:function(x,z,ry,lie){ clearTimeout(petTimer); petTimer=null; pet.play=null; clearYarn(); pet.st='pose'; petPlaceAt(x,0,z,true); pet.ry=ry; pet.pose.lie=lie; pet.pose.curl=0; pet.pose.headUp=0; pet.t=0; petApply(); renderOnce(); }, tris:function(){ var n=0; pet.root.traverse(function(m){ if(m.isMesh&&m.geometry.index) n+=m.geometry.index.count/3; }); return n; }, R:function(){ return petR(); },
     hitSize:function(){ var b=pet.hit.geometry.parameters; return [b.width*PET_SCALE,b.height*PET_SCALE,b.depth*PET_SCALE]; },
-    goTo:function(x,z){ petGoTo(x,z); }, obst:function(){ return {obst:PET_OBST, walls:PET_WALLS, floor:PET_FLOOR, spots:PET_SPOTS}; },
+    goTo:function(x,z){ petGoTo(x,z); }, walkSpot:function(id){ pet.replans=0; startWalk(resolveSpot(REST[id]),PET_SPEED); }, halts:function(){ return pet.haltLog||[]; }, expire:function(){ lastInteract=performance.now()-PET_BREATHE_MS; }, // 測試用：讓活動時間立刻截止
+    since:function(){ return performance.now()-lastInteract; }, obst:function(){ return {obst:PET_OBST, walls:PET_WALLS, floor:PET_FLOOR, spots:PET_SPOTS}; },
     sim:function(sec,opt){ opt=opt||{}; var log=[], t=pet.last, n=Math.round(sec/0.04); // 測試：加速模擬（每格 40ms），回傳每格位置
       for(var i=0;i<n;i++){ lastInteract=performance.now(); if(pet.st==='nap' && pet.react<=0 && !opt.noAuto) pet.napEnd=0; t+=40; petUpdate(t);
         log.push([+pet.pos.x.toFixed(3),+pet.pos.y.toFixed(3),+pet.pos.z.toFixed(3),pet.st,pet.play?pet.play.type:'']); } clearTimeout(petTimer); petTimer=null; return log; },
