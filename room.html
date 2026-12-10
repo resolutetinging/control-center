@@ -34,6 +34,9 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #tip .ln{color:var(--sub);display:block;line-height:1.5}
 #tip .row{display:none;margin-top:7px;align-items:center;gap:8px}
 #tip.sel .row{display:flex}
+#tip.nogo .row{display:none}
+#tip.nogo{min-width:176px}
+#tip .fc{display:block;color:var(--ink);margin-top:3px;line-height:1.5}
 #tip .row small{font-size:10.5px;color:var(--faint)}
 #go{border:0;background:var(--deep);color:#fff;font:inherit;font-size:12px;padding:5px 12px;border-radius:100px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 40px);transform:translateX(-50%) translateY(8px);background:#fff;border:1px solid var(--bstr);border-radius:14px;padding:11px 16px;font-size:12.5px;box-shadow:0 8px 28px rgba(40,38,32,.18);opacity:0;transition:.2s;z-index:30;max-width:92vw;text-align:center;pointer-events:none;line-height:1.55}
@@ -108,7 +111,7 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
   <span class="sp"></span>
   <div class="seg" role="group" aria-label="色調"><button id="thLinen" type="button">麻灰</button><button id="thCream" type="button">奶油</button><button id="thCool" type="button">冷斂</button></div>
   <div class="seg" role="group" aria-label="寵物"><button id="petCat" type="button">貓</button><button id="petDog" type="button">狗</button></div>
-  <div class="seg" role="group" aria-label="品種"><button id="breed0" type="button"></button><button id="breed1" type="button"></button></div>
+  <div class="seg" role="group" aria-label="品種"><button id="breed0" type="button"></button><button id="breed1" type="button"></button><button id="breed2" type="button"></button></div>
   <div class="seg" role="group" aria-label="窗外天氣地點" id="locSeg"></div>
 </div>
 <div id="photoPanel" role="dialog" aria-label="明信片照片">
@@ -333,11 +336,21 @@ var HOME_URL='./index.html';
 var ROOM_KEY='cc_room_v1', DEV_KEY='cc_room_device_v1';
 // 天氣地點（v1.2）：要加城市只改這個陣列（id 只用英數字）；第一個是預設
 var WX_LOCS=[{id:'taipei',name:'台北',lat:25.0375,lon:121.5637},{id:'taoyuan',name:'桃園',lat:24.9936,lon:121.3010}];
-var BREEDS={cat:[{id:'black',name:'黑貓'},{id:'calico',name:'三花'}], dog:[{id:'shiba',name:'柴犬'},{id:'golden',name:'黃金獵犬'}]};
+// 品種白名單（cleanRoom 讀出驗證用；未知值退回該種類第一個）：v1.3 加玳瑁貓、薩摩耶
+var BREEDS={cat:[{id:'black',name:'黑貓'},{id:'calico',name:'三花'},{id:'tortie',name:'玳瑁'}], dog:[{id:'shiba',name:'柴犬'},{id:'golden',name:'黃金獵犬'},{id:'samoyed',name:'薩摩耶'}]};
 var THEME_IDS=['linen','cream','cool'];
 var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle'];
 // ITEM_IDS 保留 'worship'：12-09 使用者要求移除祈福小架，但舊的點擊次數紀錄不刪（只讀不再增加）
 var ITEM_IDS=['sleep','sas','mental','renewable','overview','refueler','optimizer','scratch','aitracker','finance','mentaltool','wordvault','career','podcast','oasis','worship','door','stock','english'];
+// 天氣欄位驗證（快取讀出與 API 回應共用）：天氣代碼 0–99 整數、氣溫 -40～60 ℃、降雨機率 0–100 %；不合格回 null（畫面顯示「—」）
+function wxCode(v){ return (typeof v==='number' && isFinite(v) && Math.floor(v)===v && v>=0 && v<=99) ? v : null; }
+function wxTemp(v){ return (typeof v==='number' && isFinite(v) && v>=-40 && v<=60) ? Math.round(v*10)/10 : null; }
+function wxPop(v){ return (typeof v==='number' && isFinite(v) && v>=0 && v<=100) ? Math.round(v) : null; }
+function wxFc(f){ // 今日預報 {d:日期, c:代碼, hi, lo, p}；全部不合格回 null
+  if(!isObj(f)) return null; var o={d:okDate(f.d)?f.d:null, c:wxCode(f.c), hi:wxTemp(f.hi), lo:wxTemp(f.lo), p:wxPop(f.p)};
+  if(o.hi!==null && o.lo!==null && o.hi<o.lo){ o.hi=null; o.lo=null; } // 最高低於最低：兩個都不採用
+  return (o.c===null&&o.hi===null&&o.lo===null&&o.p===null) ? null : o;
+}
 function breedOk(type,b){ return (BREEDS[type]||[]).some(function(x){ return x.id===b; }); }
 function cleanRoom(o){
   var r={v:1, pet:{type:'cat', breed:'black'}, unlocked:{}, max:{learned:0, oasis:0, sleepGood:0}, toastSeen:[]};
@@ -354,7 +367,8 @@ function cleanDev(o){
   if(THEME_IDS.indexOf(o.theme)>=0) r.theme=o.theme;
   if(WX_LOCS.some(function(l){ return l.id===o.wxLoc; })) r.wxLoc=o.wxLoc; // 不在清單內就退回預設（台北）
   if(isObj(o.wx)) WX_LOCS.forEach(function(l){ var e=o.wx[l.id]; if(!isObj(e)) return; var a=numIn(e.a,0,Date.now()+6e4); if(a===null) return;
-    var x={a:a}, t=numIn(e.t,0,Date.now()+6e4); if(t!==null && typeof e.code==='number' && Math.floor(e.code)===e.code && e.code>=0 && e.code<=99 && (e.day===0||e.day===1)){ x.t=t; x.code=e.code; x.day=e.day; }
+    var x={a:a}, t=numIn(e.t,0,Date.now()+6e4); if(t!==null && wxCode(e.code)!==null && (e.day===0||e.day===1)){ x.t=t; x.code=e.code; x.day=e.day; }
+    if(t!==null && isObj(e.fc)){ var f=wxFc(e.fc); if(f) { x.t=t; x.fc=f; } }
     r.wx[l.id]=x; });
   if(Array.isArray(o.visits)) r.visits=o.visits.filter(okDate).filter(function(d,i,a){ return a.indexOf(d)===i; }).sort().slice(-400);
   if(isObj(o.clicks)) ITEM_IDS.forEach(function(id){ var n=numIn(o.clicks[id],0,1e7); if(n!==null) r.clicks[id]=Math.floor(n); });
@@ -1038,7 +1052,7 @@ function decoPlant(x,z,sc,kind){
   g.updateMatrixWorld(true);
   while(g.children.length){ var c=g.children[0]; c.applyMatrix4(g.matrix); decor.add(c); } decor.remove(g); // 攤平到 decor 才能合併
 }
-var winCv=null, winTex=null;
+var winCv=null, winTex=null, winGroup=null;
 function buildApartment(){
   // L 型廚房：後牆檯面（左端冰箱＝Renewable、檯面上手沖用具＝Refueler、氣炸鍋）＋右端往前伸的中島（吧台椅在外側）
   box(2.45,0.88,0.7,C.base,3.875,0.44,-4.15,decor); box(2.5,0.05,0.74,C.woodL,3.875,0.9,-4.15,decor);
@@ -1057,7 +1071,7 @@ function buildApartment(){
   // 裝飾植物：臥室、書房、客廳各一（只有臥室窗邊那盆是 Mental 物品）
   decoPlant(-3.2,-4.0,1.0,'tall'); decoPlant(1.25,-4.05,0.85,'bush'); decoPlant(6.45,-4.0,0.95,'tall'); decoPlant(4.8,4.05,0.85,'bush');
   // 窗戶（客廳，拉大）：貼圖畫布由天氣模組 drawWx() 重畫
-  var g=new T.Group(); g.position.set(WIN.x,WIN.y,-D/2+0.02); decor.add(g);
+  var g=new T.Group(); g.position.set(WIN.x,WIN.y,-D/2+0.02); g.userData.id='window'; decor.add(g); winGroup=g; // 滑過（手機點一下）顯示今日預報；不前往任何頁面
   winCv=document.createElement('canvas'); winCv.width=448; winCv.height=280;
   winTex=new T.CanvasTexture(winCv); winTex.colorSpace=T.SRGBColorSpace;
   texPlane(WIN.w,WIN.h,winTex,0,0,0.01,g);
@@ -1227,7 +1241,9 @@ function setHover(id){ if(id===hovered) return; if(id==='oasis' && selected!=='o
 function setSelected(id){ if(id==='oasis' && selected!=='oasis' && hovered!=='oasis') quotePick=pickQuotes(3); selected=id; refreshGlow(); updateTip(); }
 function updateTip(){
   var id=selected||hovered;
-  if(!id){ tipEl.classList.remove('show','sel'); return; }
+  if(!id){ tipEl.classList.remove('show','sel','nogo'); return; }
+  if(id==='window'){ fillForecast(); tipEl.classList.add('show','nogo'); tipEl.classList.toggle('sel', selected==='window'); placeTip(); return; }
+  tipEl.classList.remove('nogo');
   var it=itemById(id), s=DATA;
   tipN.innerHTML=''; tipN.appendChild(document.createTextNode(it.name)); var sp=document.createElement('span'); sp.className='app'; sp.textContent=it.app; tipN.appendChild(sp);
   tipL.textContent=it.line(s);
@@ -1240,7 +1256,7 @@ function updateTip(){
 var tmpV=new T.Vector3();
 function placeTip(){
   var id=selected||hovered; if(!id) return;
-  var g=groups[id];
+  var g=id==='window'?winGroup:groups[id]; if(!g) return;
   // 以物品包圍盒頂端中心定位
   var min=new T.Vector3(1e9,1e9,1e9), max=new T.Vector3(-1e9,-1e9,-1e9);
   g.updateMatrixWorld(true);
@@ -1314,6 +1330,7 @@ canvas.addEventListener('pointerup', function(e){
   if(!id && e.pointerType!=='mouse'){ var nid=pickNear(e.clientX,e.clientY); if(nid){ id=nid; h={id:nid, floor:false, point:null}; } } // 手指點偏一點也算
   else if(!id && e.pointerType==='mouse' && hovered){ id=hovered; h={id:hovered, floor:false, point:null}; } // 按下瞬間鏡頭慣性微動、游標在物品邊緣：以滑過中的物品為準
   if(id==='oasis'){ if(selected==='oasis'){ openQuotePanel(); return; } setSelected('oasis'); return; } // v1.2：先看金句，再點一次展開
+  if(id==='window'){ if(e.pointerType!=='mouse') setSelected('window'); return; } // 窗戶：滑鼠滑過就顯示；手機點一下顯示、點別處關閉；不前往
   if(!id){ setSelected(null); if(e.pointerType!=='mouse') setHover(null); if(h.floor&&h.point) petGoTo(h.point.x,h.point.z); return; }
   if(selected===id){ go(id); return; }
   setSelected(id);
@@ -1688,17 +1705,39 @@ function wxSave(fn){ var r=devLoad(); fn(r); lsSet(DEV_KEY,r); return r; } // �
 function wxKind(c){ if(c<=1) return 'clear'; if(c<=3) return 'cloud'; if(c===45||c===48) return 'fog'; if(c>=95) return 'storm';
   if((c>=51&&c<=67)||(c>=71&&c<=77)||(c>=80&&c<=86)) return 'rain'; return 'cloud'; }
 var WX_NAME={clear:'晴', cloud:'多雲', rain:'雨', storm:'雷雨', fog:'霧'};
+// WMO 天氣代碼 → 中文天氣狀況（提示框用）
+function wxText(c){ if(c===null||c===undefined) return '—';
+  var t={0:'晴',1:'晴時多雲',2:'多雲',3:'陰',45:'霧',48:'霧',51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',56:'凍毛毛雨',57:'凍毛毛雨',61:'小雨',63:'中雨',65:'大雨',66:'凍雨',67:'凍雨',
+    71:'小雪',73:'中雪',75:'大雪',77:'霰',80:'陣雨',81:'較強陣雨',82:'豪雨',85:'陣雪',86:'陣雪',95:'雷雨',96:'雷雨伴冰雹',99:'雷雨伴冰雹'}[c];
+  return t || WX_NAME[wxKind(c)]; }
+// 窗戶提示框：今天的天氣預報（不前往任何頁面）；不合格或缺少的欄位顯示「—」
+function fillForecast(){
+  var loc=wxLoc(), e=devLoad().wx[loc.id], f=e&&e.fc&&(!e.fc.d||e.fc.d===TODAY)?e.fc:null;
+  tipN.textContent=''; tipN.appendChild(document.createTextNode('窗外天氣')); var sp=document.createElement('span'); sp.className='app'; sp.textContent=loc.name+'・今天'; tipN.appendChild(sp);
+  tipL.textContent='';
+  var deg=function(v){ return v===null||v===undefined ? '—' : (Math.round(v)+'°'); };
+  var rows=['天氣：'+(f?wxText(f.c):'—'), '最高 '+deg(f&&f.hi)+'／最低 '+deg(f&&f.lo), '降雨機率 '+(f&&f.p!==null&&f.p!==undefined?f.p+'%':'—')];
+  rows.forEach(function(t){ var d=document.createElement('span'); d.className='fc'; d.textContent=t; tipL.appendChild(d); });
+  var n=document.createElement('small'); n.className='fc'; n.style.color='var(--faint)';
+  n.textContent = !e||!e.t ? '還沒有天氣資料，窗外依時間顯示日夜' : !f ? '這筆快取沒有今日預報，下次更新後會出現' : ('更新於 '+new Date(e.t).toTimeString().slice(0,5));
+  tipL.appendChild(n);
+}
 // 回應格式驗證：只取 current.weather_code（0–99 整數）與 current.is_day（0／1），其他一律丟掉
+// v1.3：多取 daily（今日天氣代碼、最高／最低溫、最大降雨機率），各欄獨立驗證；current 不合格時只存預報
 function wxParse(j){
-  if(!isObj(j) || !isObj(j.current)) return null;
-  var c=j.current.weather_code, d=j.current.is_day;
-  if(typeof c!=='number' || !isFinite(c) || Math.floor(c)!==c || c<0 || c>99) return null;
-  if(d!==0 && d!==1) return null;
-  return {code:c, day:d};
+  if(!isObj(j)) return null;
+  var out={}, cur=isObj(j.current)?j.current:null;
+  if(cur && wxCode(cur.weather_code)!==null && (cur.is_day===0||cur.is_day===1)){ out.code=cur.weather_code; out.day=cur.is_day; }
+  var dl=isObj(j.daily)?j.daily:null;
+  if(dl){ var g=function(k){ return Array.isArray(dl[k]) ? dl[k][0] : undefined; };
+    var f=wxFc({d:g('time'), c:g('weather_code'), hi:g('temperature_2m_max'), lo:g('temperature_2m_min'), p:g('precipitation_probability_max')});
+    if(f && f.d && f.d!==TODAY) f=null; // 不是今天的預報不採用
+    if(f) out.fc=f; }
+  return (out.code!==undefined || out.fc) ? out : null;
 }
 function wxApply(){
   var e=devLoad().wx[wxLoc().id], now=Date.now(), clockDay=!DATA.night;
-  if(e && e.code!=null && now-e.t<WX_STALE){ wxState={kind:wxKind(e.code), day: now-e.t<WX_DAY_STALE ? e.day===1 : clockDay, src:'api'}; }
+  if(e && e.code!=null && e.t!=null && now-e.t<WX_STALE){ wxState={kind:wxKind(e.code), day: now-e.t<WX_DAY_STALE ? e.day===1 : clockDay, src:'api'}; }
   else wxState={kind:'clear', day:clockDay, src:'clock'};
   drawWx(); renderOnce();
 }
@@ -1709,11 +1748,12 @@ function wxEnsure(){
   wxBusy[loc.id]=true;
   wxSave(function(r){ var o=r.wx[loc.id]||{}; o.a=now; r.wx[loc.id]=o; });
   var ctl=window.AbortController ? new AbortController() : null, tm=setTimeout(function(){ if(ctl) ctl.abort(); }, 8000);
-  var url=WX_API+'?latitude='+loc.lat.toFixed(4)+'&longitude='+loc.lon.toFixed(4)+'&current=weather_code,is_day&timezone=auto';
+  var url=WX_API+'?latitude='+loc.lat.toFixed(4)+'&longitude='+loc.lon.toFixed(4)+'&current=weather_code,is_day'
+    +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=Asia%2FTaipei'; // 同一個請求，一小時最多一次
   fetch(url,{cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', signal:ctl?ctl.signal:undefined})
     .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
     .then(function(j){ var v=wxParse(j); if(!v) throw new Error('format');
-      wxSave(function(r){ r.wx[loc.id]={a:now, t:Date.now(), code:v.code, day:v.day}; }); })
+      wxSave(function(r){ var o={a:now, t:Date.now()}; if(v.code!==undefined){ o.code=v.code; o.day=v.day; } if(v.fc) o.fc=v.fc; r.wx[loc.id]=o; }); })
     .catch(function(){ /* 抓不到或格式不對：沿用快取，沒有快取就用時間判斷日夜 */ })
     .then(function(){ clearTimeout(tm); wxBusy[loc.id]=false; if(loc.id===wxLoc().id) wxApply(); });
 }
@@ -1823,8 +1863,15 @@ var BREED_DEF={
           pal:{A:'#f5f0e7',B:'#d8873b',C:'#f8f4ec',P:'#2b2725',eye:'#9fb54a',pupil:'#141210',nose:'#d29a88',inner:'#e9bba7'}},
   shiba: {kind:'dog', tl:0.44,ry:0.1,  rz:0.095,leg:0.23,legR:0.03, neck:0.07, hr:0.1,  mz:0.065,ear:'erect',tail:'curl',   tailN:0, tailL:0,
           pal:{A:'#c46f35',B:'#a95c29',C:'#f4e7d0',eye:'#2a211c',pupil:'#2a211c',nose:'#1f1a17',inner:'#f4e7d0'}},
-  golden:{kind:'dog', tl:0.62,ry:0.14, rz:0.125,leg:0.27,legR:0.04,  neck:0.1,  hr:0.112,mz:0.13, ear:'flop', tail:'plume',  tailN:4, tailL:0.095,
-          pal:{A:'#c8862f',B:'#b07325',C:'#dfa955',eye:'#2a211c',pupil:'#2a211c',nose:'#2b2320',inner:'#b07325'}}
+  // v1.3 黃金獵犬重新設計：寬頭、方正口鼻、黑鼻頭、中長垂耳（頭頂側邊垂到臉頰）、胸／腿後／尾下羽狀長毛、尾巴水平微揚、身體結實偏長、腿粗；金黃毛色、深棕眼
+  golden:{kind:'dog', tl:0.64,ry:0.145,rz:0.135,leg:0.27,legR:0.047, neck:0.1,  hr:0.118,mz:0.11, ear:'flop', tail:'plume',  tailN:4, tailL:0.082,
+          pal:{A:'#d6a243',B:'#c48f35',C:'#e6b95e',eye:'#3a2417',pupil:'#3a2417',nose:'#161311',inner:'#c48f35'}},
+  // v1.3 玳瑁：黑底，夾雜紅棕與橘色的斑駁碎花（不是三花那種白底大色塊）
+  tortie:{kind:'cat', tl:0.42,ry:0.095,rz:0.09, leg:0.17,legR:0.024, neck:0.06, hr:0.092, mz:0.035, ear:'cat',  tail:'cat',    tailN:6, tailL:0.058,
+          pal:{A:'#26201d',B:'#8e4826',C:'#2e2622',P:'#cf7d36',eye:'#d0a238',pupil:'#120f0d',nose:'#3d2b25',inner:'#5c3b30'}},
+  // v1.3 薩摩耶：純白蓬鬆長毛、立耳、微笑嘴角、尾巴捲在背上，體型中大
+  samoyed:{kind:'dog', tl:0.56,ry:0.135,rz:0.13, leg:0.25,legR:0.042, neck:0.1,  hr:0.11, mz:0.075,ear:'erect',tail:'curl',   tailN:0, tailL:0, curlR:0.085, curlT:0.055,
+          pal:{A:'#f2f0ea',B:'#e4e0d6',C:'#faf9f5',eye:'#1d1714',pupil:'#1d1714',nose:'#161311',inner:'#e8d6cc'}}
 };
 function petR(){ var d=BREED_DEF[petBreed]; return (d.tl*0.5+0.06)*PET_SCALE*0.8; } // 寵物碰撞半徑（世界座標）
 var sunPatch=new T.Mesh(new T.PlaneGeometry(2.1,0.9), new T.MeshBasicMaterial({color:'#fff1cc',transparent:true,opacity:0.42,depthWrite:false}));
@@ -1855,41 +1902,61 @@ function buildPet(){
   P.bodyMesh=new T.Group(); P.body.add(P.bodyMesh); // 呼吸縮放套在這層
   // 軀幹：胸、臀兩個橢球相接（狗胸較深，貓較均勻）
   var chestK=cat?1.0:1.1;
-  ell(1,A,0,0,0,d.tl*0.6,d.ry,d.rz,P.bodyMesh,24);
-  ell(1,A,d.tl*0.2,d.ry*0.04,0,d.tl*0.34,d.ry*chestK,d.rz*chestK*0.98,P.bodyMesh,20);
+  // 玳瑁：軀幹、脖子、頭用斑駁花紋貼圖（黑底夾紅棕、橘色碎花），不額外加面數
+  var furC = petBreed==='tortie' ? new T.MeshLambertMaterial({map:canvasTex(256,128,function(g,w,h){ g.fillStyle=A; g.fillRect(0,0,w,h);
+    var cols=['#4a2a1a',B,'#4a2a1a',pal.P,'#3a2318',B];
+    for(var i=0;i<110;i++){ var x=(i*97.3)%w, y=(i*53.7+((i*i)%17)*3)%h, r=1.5+((i*7)%6); g.fillStyle=cols[i%5]; g.globalAlpha=0.55+((i*13)%5)*0.09;
+      g.beginPath(); g.ellipse(x,y,r*1.6,r,((i*31)%6)*0.5,0,7); g.fill(); if(x+r*2>w){ g.beginPath(); g.ellipse(x-w,y,r*1.6,r,0,0,7); g.fill(); } }
+    g.globalAlpha=1; })}) : A;
+  ell(1,furC,0,0,0,d.tl*0.6,d.ry,d.rz,P.bodyMesh,24);
+  ell(1,furC,d.tl*0.2,d.ry*0.04,0,d.tl*0.34,d.ry*chestK,d.rz*chestK*0.98,P.bodyMesh,20);
   // 腹部／胸口淺色
   if(petBreed==='shiba'){ // 柴犬裏白：胸口、腹部奶白
     ell(1,Cc,d.tl*0.02,-d.ry*0.42,0,d.tl*0.42,d.ry*0.5,d.rz*0.78,P.bodyMesh,14);
     ell(1,Cc,d.tl*0.42,-d.ry*0.05,0,d.tl*0.14,d.ry*0.72,d.rz*0.8,P.bodyMesh,14);
-  }else if(petBreed==='golden'){ // 黃金獵犬胸口長毛（淺金、往下垂的毛簇）
-    for(var f=0;f<3;f++) ell(1,Cc,d.tl*0.44-f*0.03,-d.ry*(0.55+f*0.22),0,0.05,0.07,d.rz*(0.7-f*0.14),P.bodyMesh,12);
-    ell(1,Cc,-d.tl*0.05,-d.ry*0.72,0,d.tl*0.3,d.ry*0.35,d.rz*0.6,P.bodyMesh,12); // 腹側飄毛
+  }else if(petBreed==='golden'){ // 黃金獵犬：胸口羽狀長毛（往下垂的毛簇）＋腹側飄毛
+    for(var f=0;f<4;f++) ell(1,Cc,d.tl*0.46-f*0.035,-d.ry*(0.5+f*0.2),0,0.055,0.075,d.rz*(0.72-f*0.12),P.bodyMesh,10);
+    ell(1,Cc,-d.tl*0.05,-d.ry*0.74,0,d.tl*0.32,d.ry*0.34,d.rz*0.62,P.bodyMesh,10);
+  }else if(petBreed==='samoyed'){ // 薩摩耶：頸部毛領＋身體兩側蓬毛
+    ell(1,Cc,d.tl*0.36,d.ry*0.25,0,d.tl*0.2,d.ry*1.15,d.rz*1.25,P.bodyMesh,14);
+    [-1,1].forEach(function(sz){ ell(1,Cc,-d.tl*0.08,-d.ry*0.1,sz*d.rz*0.55,d.tl*0.42,d.ry*0.75,d.rz*0.55,P.bodyMesh,12); });
+    ell(1,Cc,-d.tl*0.42,d.ry*0.05,0,d.tl*0.16,d.ry*0.8,d.rz*0.95,P.bodyMesh,12);
   }else if(petBreed==='calico'){ // 三花：白底＋橘、黑大色塊
     ell(1,B,d.tl*0.05,d.ry*0.42,d.rz*0.18,d.tl*0.26,d.ry*0.62,d.rz*0.85,P.bodyMesh,14);
     ell(1,pal.P,-d.tl*0.3,d.ry*0.4,-d.rz*0.2,d.tl*0.2,d.ry*0.62,d.rz*0.82,P.bodyMesh,14);
     ell(1,B,-d.tl*0.42,d.ry*0.1,d.rz*0.55,d.tl*0.1,d.ry*0.45,d.rz*0.5,P.bodyMesh,12);
   }
   // 脖子＋頭（頭部掛在 headPivot 上，可俯仰、轉頭）
-  P.neck=ell(1,A,d.tl*0.44,d.ry*0.55,0,d.neck*0.9,d.neck*1.2,d.rz*0.75,P.body,14);
+  P.neck=ell(1,furC,d.tl*0.44,d.ry*0.55,0,d.neck*0.9,d.neck*1.2,d.rz*0.75,P.body,14);
   if(petBreed==='shiba') ell(1,Cc,d.tl*0.5,d.ry*0.35,0,d.neck*0.6,d.neck*0.9,d.rz*0.6,P.body,12);
-  if(petBreed==='golden') ell(1,Cc,d.tl*0.52,d.ry*0.25,0,d.neck*0.55,d.neck*1.0,d.rz*0.62,P.body,12);
+  if(petBreed==='golden') ell(1,Cc,d.tl*0.52,d.ry*0.2,0,d.neck*0.62,d.neck*1.1,d.rz*0.7,P.body,10);
   P.head=new T.Group(); P.head.position.set(d.tl*0.5+d.neck*0.4, d.ry*0.55+d.neck*0.9, 0); P.body.add(P.head);
   var hr=d.hr;
-  if(petBreed==='golden') ell(hr,A,0,0,0,1.12,0.9,0.92,P.head,20); else ell(hr,A,0,0,0,cat?1.0:1.05,cat?0.9:0.92,cat?1.08:0.98,P.head,20);
+  if(petBreed==='golden') ell(hr,A,0,0,0,1.0,0.92,1.1,P.head,18); // 寬頭（左右較寬、頭頂平）
+  else if(petBreed==='samoyed') ell(hr,A,0,0,0,1.0,0.95,1.08,P.head,18);
+  else ell(hr,furC,0,0,0,cat?1.0:1.05,cat?0.9:0.92,cat?1.08:0.98,P.head,20);
+  if(petBreed==='samoyed'){ [-1,1].forEach(function(sz){ ell(hr,Cc,-hr*0.1,-hr*0.25,sz*hr*0.62,0.6,0.7,0.5,P.head,10); }); } // 臉頰蓬毛
   if(petBreed==='calico'){ ell(hr,B,-hr*0.12,hr*0.35,hr*0.38,0.75,0.6,0.62,P.head,14); ell(hr,pal.P,-hr*0.18,hr*0.32,-hr*0.4,0.7,0.6,0.6,P.head,14); }
   if(petBreed==='shiba'){ [-1,1].forEach(function(sz){ ell(hr,Cc,hr*0.45,-hr*0.35,sz*hr*0.5,0.5,0.45,0.42,P.head,12); }); } // 白臉頰
   // 口鼻：柴犬短而尖（狐狸臉）、黃金獵犬長而方、貓小而圓
-  var mzCol = petBreed==='black'?B : petBreed==='calico'?Cc : petBreed==='shiba'?Cc : A;
+  var mzCol = petBreed==='black'||petBreed==='tortie'?B : petBreed==='calico'?Cc : petBreed==='shiba'?Cc : petBreed==='samoyed'?Cc : A;
   var mx=hr*0.72+d.mz*0.4, my=-hr*0.28;
   if(cat){ [-1,1].forEach(function(sz){ ell(hr*0.32,mzCol,hr*0.78,-hr*0.3,sz*hr*0.17,0.8,0.7,0.9,P.head,12); }); ell(hr*0.24,mzCol,hr*0.76,-hr*0.48,0,0.7,0.6,0.9,P.head,10); }
   else if(petBreed==='shiba'){ var m1=ell(1,mzCol,mx,my,0,d.mz*0.85,hr*0.34,hr*0.36,P.head,14); m1.rotation.z=-0.12; }
+  else if(petBreed==='golden'){ // 方正口鼻：方塊＋圓角前緣、下巴
+    box(d.mz*1.3,hr*0.62,hr*0.82,mzCol,mx-0.004,my,0,P.head,{cast:false}); ell(1,mzCol,mx+d.mz*0.62,my,0,0.022,hr*0.3,hr*0.4,P.head,10);
+    ell(1,B,mx-0.01,my-hr*0.32,0,d.mz*0.55,hr*0.16,hr*0.34,P.head,8); }
+  else if(petBreed==='samoyed'){ // 楔形口鼻＋上揚的微笑嘴角
+    var m2=ell(1,mzCol,mx,my,0,d.mz*0.85,hr*0.36,hr*0.4,P.head,12); m2.rotation.z=-0.08;
+    var sm=mesh(new T.TorusGeometry(hr*0.22,0.0045,4,12,Math.PI*0.9),pal.nose,mx+d.mz*0.25,my-hr*0.05,0,P.head,{cast:false}); sm.rotation.set(0,Math.PI/2,Math.PI*1.05); }
   else { ell(1,mzCol,mx+0.005,my-0.005,0,d.mz*0.7,hr*0.42,hr*0.44,P.head,14); ell(1,B,mx-0.01,my-hr*0.3,0,d.mz*0.55,hr*0.18,hr*0.36,P.head,10); }
-  var nx = cat ? hr*1.02 : mx+d.mz*(petBreed==='shiba'?0.82:0.7), ny = cat ? -hr*0.18 : my+hr*0.12;
-  ell(cat?0.014:(petBreed==='golden'?0.03:0.022),pal.nose,nx,ny,0,0.8,0.7,1.15,P.head,10);
+  var nx = cat ? hr*1.02 : mx+d.mz*(petBreed==='shiba'?0.82:petBreed==='golden'?0.72:petBreed==='samoyed'?0.8:0.7), ny = cat ? -hr*0.18 : my+hr*(petBreed==='golden'?0.2:0.12);
+  ell(cat?0.014:(petBreed==='golden'?0.034:petBreed==='samoyed'?0.026:0.022),pal.nose,nx,ny,0,0.8,0.7,1.15,P.head,10);
   // 眼睛：貓有虹膜＋直瞳＋高光；狗深色眼＋高光
   P.eyes=[];
   [-1,1].forEach(function(sz){
-    var eg=new T.Group(); eg.position.set(hr*(cat?0.78:0.74), hr*(cat?0.16:0.2), sz*hr*(cat?0.42:0.44)); eg.rotation.y=-sz*0.35; P.head.add(eg);
+    var gold=petBreed==='golden';
+    var eg=new T.Group(); eg.position.set(hr*(cat?0.78:gold?0.8:0.74), hr*(cat?0.16:gold?0.24:0.2), sz*hr*(cat?0.42:gold?0.48:0.44)); eg.rotation.y=-sz*0.35; P.head.add(eg);
     if(cat){ ell(1,pal.eye,0,0,0,0.012,0.026,0.024,eg,12); ell(1,pal.pupil,0.009,0,0,0.006,0.02,0.007,eg,8); }
     else { ell(1,pal.eye,0,0,0,0.012,0.021,0.02,eg,12); }
     ell(0.006,'#ffffff',0.014,0.008,-sz*0.006,1,1,1,eg,6); // 高光
@@ -1900,25 +1967,25 @@ function buildPet(){
   [-1,1].forEach(function(sz){
     var eg=new T.Group(); P.head.add(eg); P.ears.push(eg);
     if(d.ear==='cat'||d.ear==='erect'){
-      var eh=cat?0.072:0.082, er=cat?0.042:0.046;
+      var eh=cat?0.072:petBreed==='samoyed'?0.07:0.082, er=cat?0.042:petBreed==='samoyed'?0.044:0.046;
       eg.position.set(-hr*0.05, hr*0.78, sz*hr*0.5); eg.rotation.x=sz*0.28;
-      var o=mesh(new T.ConeGeometry(er,eh,12),petBreed==='calico'&&sz<0?pal.P:(petBreed==='calico'?B:A),0,eh/2,0,eg,{cast:false}); o.scale.set(0.55,1,1);
+      var o=mesh(new T.ConeGeometry(er,eh,12),petBreed==='calico'&&sz<0?pal.P:(petBreed==='calico'||(petBreed==='tortie'&&sz>0)?B:A),0,eh/2,0,eg,{cast:false}); o.scale.set(petBreed==='samoyed'?0.75:0.55,1,1);
       var i=mesh(new T.ConeGeometry(er*0.62,eh*0.7,10),pal.inner,0.012,eh*0.4,0,eg,{cast:false}); i.scale.set(0.35,1,1);
-    }else{ // 黃金獵犬長毛垂耳：貼著頭側往下垂
-      eg.position.set(-hr*0.08, hr*0.45, sz*hr*0.86); eg.rotation.x=sz*0.12;
-      ell(1,B,0,-hr*0.5,sz*0.008,hr*0.42,hr*0.75,0.028,eg,14);
-      ell(1,Cc,-0.005,-hr*0.95,sz*0.01,hr*0.34,hr*0.3,0.024,eg,10);
+    }else{ // 黃金獵犬中長垂耳：從頭頂側邊長出、貼著頭側往下垂，耳尖約到臉頰
+      eg.position.set(-hr*0.12, hr*0.62, sz*hr*0.92); eg.rotation.x=sz*0.1;
+      ell(1,B,0,-hr*0.5,sz*0.006,hr*0.36,hr*0.62,0.026,eg,12);
     }
   });
   // 四肢：髖／肩關節 → 大腿（橢球）→ 膝 → 小腿（膠囊）→ 腳掌
   P.legs=[];
-  var paw = petBreed==='shiba'||petBreed==='calico' ? Cc : A;
+  var paw = petBreed==='shiba'||petBreed==='calico'||petBreed==='samoyed' ? Cc : A;
   [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(s){
     var front=s[0]>0, hip=new T.Group();
     hip.position.set(s[0]*d.tl*0.36, -d.ry*0.25, s[1]*d.rz*0.6); P.body.add(hip);
     var up=d.leg*0.5, lo=d.leg*0.5;
     ell(1,A,0,-up*0.45,0,d.legR*(front?1.6:2.1),up*0.62,d.legR*(front?1.5:1.9),hip,12);
-    if(petBreed==='golden'&&!front) ell(1,Cc,-d.legR*1.2,-up*0.5,0,d.legR*1.1,up*0.55,d.legR*1.2,hip,10); // 後腿飄毛
+    if(petBreed==='golden') ell(1,Cc,-d.legR*1.15,-up*(front?0.75:0.5),0,d.legR*(front?0.8:1.1),up*(front?0.45:0.55),d.legR*1.1,hip,8); // 腿後側羽狀毛
+    if(petBreed==='samoyed') ell(1,Cc,-d.legR*0.3,-up*0.45,0,d.legR*1.55,up*0.55,d.legR*1.5,hip,10); // 蓬毛
     var knee=new T.Group(); knee.position.set(0,-up,0); hip.add(knee);
     capY(d.legR,d.legR*0.85,lo-d.legR,A,knee,10);
     ell(d.legR*1.25,paw,d.legR*0.45,-lo+d.legR*0.15,0,1.25,0.7,1.05,knee,10);
@@ -1929,16 +1996,17 @@ function buildPet(){
   P.tailSegs=[];
   if(d.tail==='curl'){ // 柴犬：捲在背上
     var tg=new T.Group(); tg.position.set(0.02,0.03,0); P.tail.add(tg); P.tailSegs.push(tg);
-    mesh(new T.TorusGeometry(0.065,0.034,10,18,Math.PI*1.55),A,0.04,0.075,0,tg,{cast:false,rz:-0.75});
-    ell(0.03,Cc,0.1,0.07,0,1,0.8,1,tg,10);
+    var cr=d.curlR||0.065, ct=d.curlT||0.034;
+    mesh(new T.TorusGeometry(cr,ct,10,18,Math.PI*1.55),A,0.04,cr+0.01,0,tg,{cast:false,rz:-0.75});
+    ell(ct*0.9,Cc,cr*1.55,cr+0.005,0,1,0.8,1,tg,10);
   }else{
     var parent=P.tail, tc = petBreed==='calico' ? B : A;
     for(var k=0;k<d.tailN;k++){
       var sg=new T.Group(); if(k>0) sg.position.set(0,d.tailL,0); parent.add(sg); P.tailSegs.push(sg);
       if(d.tail==='cat'){ var r1=0.022-k*0.0015; cyl(r1*0.92,r1,d.tailL,10,tc,0,d.tailL/2,0,sg,{cast:false}); ell(r1,tc,0,0,0,1,1,1,sg,8); if(k===d.tailN-1) ell(r1*0.95,tc,0,d.tailL,0,1,1,1,sg,8); }
       else { // 黃金獵犬：蓬鬆、下垂的飄毛尾
-        var rr=0.032-k*0.005; cyl(rr*0.85,rr,d.tailL,10,A,0,d.tailL/2,0,sg,{cast:false}); ell(rr,A,0,0,0,1,1,1,sg,8);
-        ell(1,Cc,-rr*0.9,d.tailL*0.55,0,0.035-k*0.004,d.tailL*0.8,0.02,sg,12); // 尾巴下側長毛（往下垂的飄毛）
+        var rr=0.034-k*0.005; cyl(rr*0.85,rr,d.tailL,8,A,0,d.tailL/2,0,sg,{cast:false}); ell(rr,A,0,0,0,1,1,1,sg,8);
+        ell(1,Cc,-rr*1.2,d.tailL*0.5,0,0.05-k*0.007,d.tailL*0.8,0.034-k*0.004,sg,10); // 尾巴下緣長而蓬的羽狀毛
       }
       parent=sg;
     }
@@ -2245,7 +2313,7 @@ function petApply(){
   var wagAmp = P.wagFast ? 0.55*P.wagFast : gait ? 0.2 : 0.05, wagW = P.wagFast ? 14 : gait ? ph : t*1.2;
   var baseUp;
   if(d.tail==='cat') baseUp = P.tailUp>=0 ? P.tailUp : lerp(0.85, 1.6, lie);
-  else if(d.tail==='plume') baseUp = lerp(2.1, 1.65, lie) - (P.wagFast?0.35:0) - (gait?0.15:0);
+  else if(d.tail==='plume') baseUp = lerp(1.38, 1.62, lie) - (P.wagFast?0.12:0) + (gait?0.05:0); // v1.3：水平微揚（1.57＝水平）
   else baseUp = lerp(0, 0.6, lie);
   p.tail.rotation.z = baseUp;
   p.tail.rotation.y = curl*(d.tail==='curl'?0.4:0.9) + P.tailYaw + Math.sin(P.wagFast?t*wagW:wagW)*wagAmp*(d.tail==='curl'?0.6:0.5);
@@ -2254,7 +2322,7 @@ function petApply(){
     if(i===0 && d.tail==='curl'){ return; }
     if(i===0) return;
     var wv = Math.sin((P.wagFast?t*wagW:wagW) - i*0.7)*wagAmp*0.45;
-    var curlZ = d.tail==='cat' ? (lie>0.5 ? 0.12 : -0.2) : 0.1; // 貓尾尖往前勾、黃金獵犬尾尖微翹
+    var curlZ = d.tail==='cat' ? (lie>0.5 ? 0.12 : -0.2) : -0.06; // 貓尾尖往前勾、黃金獵犬尾巴順勢微揚
     sg.rotation.z = curlZ*(P.tailUp>=0 && d.tail==='cat' ? 0.4 : 1);
     sg.rotation.y = wv + curl*0.35*(d.tail==='cat'?1:0.5);
   });
@@ -2306,7 +2374,7 @@ function setPet(k){
 function setBreed(b){ if(b===petBreed||!breedOk(petType,b)) return; petBreed=b; savePet(); clearPetParams(); pet.play=null; buildPet(); if(pet.st==='play') endPlay(); kick(); }
 document.getElementById('petCat').addEventListener('click', function(){ setPet('cat'); });
 document.getElementById('petDog').addEventListener('click', function(){ setPet('dog'); });
-['breed0','breed1'].forEach(function(id){ document.getElementById(id).addEventListener('click', function(){ setBreed(this.dataset.breed); }); });
+['breed0','breed1','breed2'].forEach(function(id){ document.getElementById(id).addEventListener('click', function(){ setBreed(this.dataset.breed); }); });
 
 // ════════ WebGL context 遺失／恢復（iPhone 記憶體吃緊、切 App 回來時常見）：停迴圈、顯示提示，恢復後整個場景重建 ════════
 var ctxRestores=0;
