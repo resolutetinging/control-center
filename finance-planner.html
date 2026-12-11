@@ -92,11 +92,13 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .pd-list .pd{margin-bottom:0;min-width:0}
 .pd-list .pd.wide{grid-column:1 / -1}
 .lg{background:var(--card);border:.5px solid var(--bstr);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-variant-numeric:tabular-nums}
-.lg-r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;line-height:1.9;color:var(--sub)}
+.lg-r{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;font-size:12.5px;line-height:1.9;color:var(--sub)}
 .lg-r b{color:var(--ink);font-weight:600;white-space:nowrap}
+.lg-r>span{white-space:nowrap}
+.lg-r>b{margin-left:auto}
 .lg-op{display:inline-block;width:1.3em;color:var(--faint);font-weight:700}
 .lg-sep{border-top:1px solid var(--bstr);margin:3px 0}
-.lg-r.tot{font-size:13.5px;color:var(--ink);font-weight:700}
+.lg-r.tot{font-size:13px;color:var(--ink);font-weight:700}
 .lg-r.tot b{font-weight:800}
 .lg-meta{font-size:11px;color:var(--faint);margin-bottom:8px}
 .pd-dev{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:8px}
