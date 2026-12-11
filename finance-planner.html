@@ -466,10 +466,10 @@ function trialHtml(idx,before){
   const d=before===null||before===undefined?null:n.suggest-before;
   return`<div class="trial"><div class="trial-t">下個月試算・第 ${n.idx+1} 個月（${esc(rng(n.start,n.end))}）${before!==null&&before!==undefined?'<button class="btn sm plain" data-act="trialx">收合</button>':''}</div>
     <div class="stats">
-      <div class="stat"><div class="stat-l">建議額度（不含固定與預計花費）</div><div class="stat-v">${money(n.suggest)}</div></div>
+      <div class="stat"><div class="stat-l">建議額度（不含固定與已知花費）</div><div class="stat-v">${money(n.suggest)}</div></div>
       <div class="stat"><div class="stat-l">${d===null?'平均每日上限':'與結算前相比'}</div><div class="stat-v">${d===null?money(n.suggest/n.days):(d>=0?'+':'')+money(d)}</div></div>
       ${d===null?'':`<div class="stat"><div class="stat-l">平均每日上限</div><div class="stat-v">${money(n.suggest/n.days)}</div></div>`}
-      <div class="stat"><div class="stat-l">固定花費${n.plannedPay>0?'＋預計花費':''}</div><div class="stat-v">${money(n.fixed)}${n.plannedPay>0?'＋'+money(n.plannedPay):''}</div></div>
+      <div class="stat"><div class="stat-l">固定花費${n.plannedPay>0?'＋已知花費':''}</div><div class="stat-v">${money(n.fixed)}${n.plannedPay>0?'＋'+money(n.plannedPay):''}</div></div>
     </div>
     <div class="muted" style="margin-top:6px">${n.days} 天。開始後的每日上限會依當月已花自動調整。</div></div>`;
 }
@@ -503,7 +503,7 @@ function renderOv(){
     <div class="stat"><div class="stat-l">本月建議額度</div><div class="stat-v">${money(p.suggest)}</div></div>
     <div class="stat"><div class="stat-l">剩餘可花</div><div class="stat-v">${money(cur.remaining)}</div></div>
     <div class="stat"><div class="stat-l">剩餘天數（含今天）</div><div class="stat-v">${cur.days} 天</div></div>
-    <div class="stat"><div class="stat-l">本月到目前已花（不含固定與預計花費）</div>
+    <div class="stat"><div class="stat-l">本月到目前已花（不含固定與已知花費）</div>
       <input class="inp" type="text" inputmode="decimal" autocomplete="off" data-f="spent" data-key="${esc(p.key)}" value="${esc(fmtAmt(p.spentToDate))}" placeholder="$0">
       <div class="muted" style="margin-top:3px">${p.spentUpdatedAt?'更新於 '+esc(p.spentUpdatedAt):'尚未填寫'}</div></div>
   </div>`;
@@ -519,7 +519,7 @@ function mdl(s){return s.slice(5,7)+'/'+s.slice(8,10);}
 function plannedHtml(){
   const pl=DB.plan.planned,ps=(CP&&CP.valid)?CP.periods:[];
   const keys=new Set(ps.map(q=>q.key));
-  let h=`<div class="fld"><label>預計特定月份消費（${pl.length}）</label><div class="muted" style="margin-bottom:8px">例如保費、年費。從第 1 個月起依天數分攤到繳費當月為止，繳費月之後不受影響。</div>`;
+  let h=`<div class="fld"><label>已知特定月份花費（${pl.length}）</label><div class="muted" style="margin-bottom:8px">例如保費、年費。從第 1 個月起依天數分攤到繳費當月為止，繳費月之後不受影響。</div>`;
   h+=pl.map(x=>{
     const ask=delPid===x.id,out=!keys.has(x.month);
     const opts=ps.map(q=>`<option value="${esc(q.key)}"${q.key===x.month?' selected':''}>第 ${q.idx+1} 個月・${esc(mdl(q.start)+'–'+mdl(q.end))}</option>`).join('')
@@ -532,10 +532,10 @@ function plannedHtml(){
         ?`<span class="ask">確定刪除？</span> <button class="btn danger sm" data-act="pdelok">刪除</button> <button class="btn plain sm" data-act="pdelno">取消</button>`
         :`<button class="btn plain sm" data-act="pdel">刪除</button>`}</span>
       ${out?'<div class="fp-out">不在規劃區間內（不計算）。請改選月份或刪除。</div>':''}</div>`;
-  }).join('')||'<div class="muted" style="margin-bottom:8px">尚無預計消費</div>';
-  h+=`<button class="btn" data-act="padd">＋ 新增預計消費</button></div>`;
+  }).join('')||'<div class="muted" style="margin-bottom:8px">尚無已知花費</div>';
+  h+=`<button class="btn" data-act="padd">＋ 新增已知花費</button></div>`;
   const sum=pl.reduce((a,x)=>a+(Number(x.amount)||0),0),outN=pl.filter(x=>!keys.has(x.month)).length;
-  h+=`<div class="muted">預計消費合計 ${money(sum)}${outN?'（其中 '+outN+' 筆不在規劃區間內，不計算）':''}</div>`;
+  h+=`<div class="muted">已知花費合計 ${money(sum)}${outN?'（其中 '+outN+' 筆不在規劃區間內，不計算）':''}</div>`;
   return h;
 }
 function renderSet(){
@@ -543,7 +543,7 @@ function renderSet(){
   const open=setOpen===null?!(CP&&CP.valid):setOpen;
   let h=`<div class="sec-t set-t" data-act="settoggle" role="button" tabindex="0" aria-expanded="${open}"><span class="car">${open?'▾':'▸'}</span>設定</div>`;
   if(!open){
-    h+=`<div class="set-sum">${CP&&CP.valid?esc(rng(pl.start,pl.end))+'・總額度 '+money(CP.total)+'・每月固定 '+money(CP.fixedTotal)+'（'+pl.fixed.length+' 筆）・預計消費 '+pl.planned.length+' 筆':'尚未設定規劃區間'}</div>`;
+    h+=`<div class="set-sum">${CP&&CP.valid?esc(rng(pl.start,pl.end))+'・總額度 '+money(CP.total)+'・每月固定 '+money(CP.fixedTotal)+'（'+pl.fixed.length+' 筆）・已知花費 '+pl.planned.length+' 筆':'尚未設定規劃區間'}</div>`;
     $('s-set').innerHTML=h;return;
   }
   h+='<div class="set-body"><div class="grid2">'
@@ -572,7 +572,7 @@ function renderSet(){
 function formHtml(p){
   return`<div class="form" data-key="${esc(p.key)}">
     <div class="grid2">
-      <div class="fld"><label>當月實際總支出（含固定與預計花費）</label><input class="inp" type="text" inputmode="decimal" autocomplete="off" data-f="atotal" value="${esc(fmtAmt(p.actualTotal))}"></div>
+      <div class="fld"><label>當月實際總支出（含固定與已知花費）</label><input class="inp" type="text" inputmode="decimal" autocomplete="off" data-f="atotal" value="${esc(fmtAmt(p.actualTotal))}"></div>
       <div class="fld"><label>當月實際儲蓄（只記錄，不參與計算）</label><input class="inp" type="text" inputmode="decimal" autocomplete="off" data-f="saved" value="${esc(fmtAmt(p.saved))}"></div>
     </div>
     <div class="fld"><label>備註</label><textarea class="ta" data-f="note" maxlength="${STR_MAX}">${esc(p.note)}</textarea></div>
@@ -590,7 +590,7 @@ function ledgerHtml(p,isCur){
   if(p.closed){
     h+=lgRow('','實際總支出',money(p.actualTotal));
     h+=lgRow('−','當月固定花費',money(p.fixed));
-    if(p.plannedPay>0)h+=lgRow('−','預計花費',money(p.plannedPay));
+    if(p.plannedPay>0)h+=lgRow('−','已知花費',money(p.plannedPay));
     h+='<div class="lg-sep"></div>'+lgRow('=','實際變動支出',money(p.actualVar));
     h+=lgRow('','基礎可支配',money(p.base));
     h+=lgRow('−','實際變動支出',money(p.actualVar));
@@ -604,7 +604,7 @@ function ledgerHtml(p,isCur){
       h+=lgRow('−','本月到目前已花',money(p.spentToDate));
       h+='<div class="lg-sep"></div>'+lgRow('=','剩餘可花',money(CP.current.remaining),'tot');
     }
-    h+=`<div class="lg-meta" style="margin:4px 0 0">基礎可支配已扣除固定花費${p.plannedPay>0?'與預計花費分攤':''}；當月固定 ${money(p.fixed)}${p.plannedPay>0?'、預計花費 '+money(p.plannedPay):''}</div>`;
+    h+=`<div class="lg-meta" style="margin:4px 0 0">基礎可支配已扣除固定花費${p.plannedPay>0?'與已知花費分攤':''}；當月固定 ${money(p.fixed)}${p.plannedPay>0?'、已知花費 '+money(p.plannedPay):''}</div>`;
   }
   return h+'</div>';
 }
@@ -765,9 +765,9 @@ function renderChart(){
   const el=$('s-chart');
   let h='<div class="sec-t">趨勢圖</div>';
   if(!CP.valid){el.innerHTML=h+'<div class="muted">設定規劃區間後會顯示趨勢圖。</div>';return;}
-  h+=`<div class="legend"><span><b class="lk" style="background:${C_PLAN}"></b>累積預算（虛線＝未來）</span><span><b class="lk" style="background:${C_ACT}"></b>累積實際總支出（含固定與預計）</span><span><b class="lk lk-o" style="border-color:${C_ACT}"></b>本月到目前</span></div>`;
+  h+=`<div class="legend"><span><b class="lk" style="background:${C_PLAN}"></b>累積預算（虛線＝未來）</span><span><b class="lk" style="background:${C_ACT}"></b>累積實際總支出（含固定與已知）</span><span><b class="lk lk-o" style="border-color:${C_ACT}"></b>本月到目前</span></div>`;
   h+=`<div class="chart-box"><div class="ctip" role="status"></div></div>`+chartTableHtml();
-  h+=`<div class="muted" style="margin-top:6px">兩線差距＝累計有剩或超支，會平均攤到後面還沒結算的月份。本月到目前＝已花＋當月固定與預計花費全額。</div>`;
+  h+=`<div class="muted" style="margin-top:6px">兩線差距＝累計有剩或超支，會平均攤到後面還沒結算的月份。本月到目前＝已花＋當月固定與已知花費全額。</div>`;
   el.innerHTML=h;
   const box=el.querySelector('.chart-box');
   const W=Math.max(320,box.clientWidth||600);
@@ -877,7 +877,7 @@ function onClick(e){
     return;
   }
   if(act==='padd'){
-    if(DB.plan.planned.length>=PLANNED_MAX){toast('預計消費已達 '+PLANNED_MAX+' 筆上限');return;}
+    if(DB.plan.planned.length>=PLANNED_MAX){toast('已知花費已達 '+PLANNED_MAX+' 筆上限');return;}
     if(!CP.valid){toast('請先設定規劃區間');return;}
     const cp=CP.current?CP.periods[CP.current.idx]:CP.periods[0];
     DB.plan.planned.push({id:uid('p'),month:cp.key,name:'',amount:0});save();render();
