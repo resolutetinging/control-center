@@ -40,6 +40,11 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #tip .row{display:none;margin-top:7px;align-items:center;gap:8px}
 #tip.sel .row{display:flex}
 #tip.nogo .row{display:none}
+#tip .labl{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:190px;overflow-y:auto}
+#tip .labl button{border:1px solid var(--bstr);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 8px;font-size:12px;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:226px}
+#tip .labl button:hover{background:var(--bg2,rgba(0,0,0,.05))}
+#tip:not(.sel) .labl button{pointer-events:none}
+#tip.lab #go{display:none}
 #tip.nogo{min-width:176px}
 #tip .fc{display:block;color:var(--ink);margin-top:3px;line-height:1.5}
 #tip .row small{font-size:10.5px;color:var(--faint)}
@@ -54,6 +59,7 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #list .li{display:flex;align-items:flex-start;gap:4px;border-radius:8px}
 #list .li:hover{background:rgba(92,122,150,.1)}
 #list .li.on{background:rgba(92,122,150,.14)}
+#list .li.sub{padding-left:22px} #list .li.sub .gob{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list .sel{flex:1;display:block;text-align:left;border:0;background:transparent;font:inherit;font-size:12px;color:var(--ink);padding:6px 6px;border-radius:8px;cursor:pointer;line-height:1.4}
 #list .sel span{display:block;font-size:11px;color:var(--faint)}
 #list .gob{flex:none;margin:6px 4px 0 0;border:1px solid var(--bstr);background:#fff;color:var(--deep);font:inherit;font-size:11px;padding:3px 9px;border-radius:100px;cursor:pointer}
@@ -362,7 +368,7 @@ var THEME_IDS=['linen','cream','cool','graphite'];
 var STYLE_IDS=['pixel','paper']; // 繪製風格：像素（v1.2 以前的樣子）／手繪插圖（分階光影＋描邊＋紙張紋理）
 var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle'];
 // ITEM_IDS 保留 'worship'：12-09 使用者要求移除祈福小架，但舊的點擊次數紀錄不刪（只讀不再增加）
-var ITEM_IDS=['sleep','sas','mental','renewable','overview','refueler','optimizer','scratch','aitracker','finance','mentaltool','wordvault','career','podcast','oasis','worship','door','stock','english','reading'];
+var ITEM_IDS=['sleep','sas','mental','renewable','overview','refueler','optimizer','scratch','aitracker','finance','mentaltool','wordvault','career','podcast','oasis','worship','door','stock','english','reading','lab'];
 // 天氣欄位驗證（快取讀出與 API 回應共用）：天氣代碼 0–99 整數、氣溫 -40～60 ℃、降雨機率 0–100 %；不合格回 null（畫面顯示「—」）
 function wxCode(v){ return (typeof v==='number' && isFinite(v) && Math.floor(v)===v && v>=0 && v<=99) ? v : null; }
 function wxTemp(v){ return (typeof v==='number' && isFinite(v) && v>=-40 && v<=60) ? Math.round(v*10)/10 : null; }
@@ -393,6 +399,26 @@ function cleanReads(a){
     seen[id]=1; out.push({id:id, title:t, author:au, status:e.status, date:d, note:n}); }
   return out;
 }
+// v1.6.1 公仔櫃（Lab 入口）：沿用首頁 LAB_KEY／LAB_DEFAULT／getLabProjects()（index.html 🧪 Lab 區塊同名定義的複本，改首頁時要同步）；只讀不寫
+// cc_lab_projects 可能來自 Gist 同步，視為不可信：須為陣列、最多 20 項；name 截 40 字、emoji 截 4 字元；url 只准 http(s) 或相對路徑，不合格整項不顯示；一律 textContent 寫入
+var LAB_KEY='cc_lab_projects';
+var LAB_DEFAULT=[{name:'WordVault Kids',url:'https://resolutetinging.github.io/wordvault/wordvault-kids_v2.html',emoji:'🧒'}];
+var LAB_MAX=20, LAB_FIG_MAX=6;
+function labUrl(u){ u=ccSafeUrl(u); return (!u || /^notion:/i.test(u)) ? '' : u; } // ccSafeUrl 另外允許 notion://，Lab 不需要
+function labClean(a){ var o=[]; if(!Array.isArray(a)) return o;
+  a.slice(0,LAB_MAX).forEach(function(p){ if(!isObj(p) || typeof p.name!=='string') return;
+    var name=Array.from(p.name.trim()).slice(0,40).join(''), url=typeof p.url==='string' ? labUrl(p.url) : '';
+    if(!name || !url) return;
+    o.push({name:name, url:url, emoji: typeof p.emoji==='string' ? Array.from(p.emoji.trim()).slice(0,4).join('') : ''}); });
+  return o; }
+function readLab(){ var a=lsJSON(LAB_KEY); return labClean(Array.isArray(a) && a.length ? a : LAB_DEFAULT); } // 同首頁：沒有資料或空陣列用預設
+function labLabel(p){ return (p.emoji ? p.emoji+' ' : '')+p.name; }
+function labOpen(p){ var url=labUrl(p && p.url); if(!url){ showToast('這個 Lab 頁面的連結不安全','請到首頁 🧪 Lab 修改'); return; }
+  logClick('lab'); if(window.__room) window.__room.lastGo={id:'lab',url:url}; window.open(url,'_blank','noopener,noreferrer'); }
+function fillLabTip(){ var lp=readLab(), box=document.createElement('div'); box.className='labl';
+  lp.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.textContent=labLabel(p); b.title=p.name;
+    b.addEventListener('click', function(e){ e.stopPropagation(); labOpen(p); }); box.appendChild(b); });
+  tipL.appendChild(box); }
 function readCounts(){ var c={reading:0, want:0, done:0}, sc=lsJSON('cc_scratch_v1'); if(isObj(sc)) cleanReads(sc.books).forEach(function(b){ c[b.status]++; }); return c; }
 function breedOk(type,b){ return (BREEDS[type]||[]).some(function(x){ return x.id===b; }); }
 function cleanRoom(o){
@@ -833,6 +859,23 @@ var ITEMS = [
     // 第三層左半一般書
     var z=0.25; for(var i=0;i<3;i++){ box(0.42,0.52,0.11,cols[(i+3)%cols.length],0.02,1.6+0.26,z,g); z+=0.14; }
  }},
+ {id:'lab', app:'🧪 Lab', name:'公仔櫃', target:'Lab（首頁 🧪 Lab 的頁面清單）',
+  line:function(){ var n=readLab().length; return n ? n+' 個 Lab 頁面，點清單前往' : '還沒有 Lab 頁面'; },
+  build:function(g){
+    g.position.set(SHELF.x,0,SHELF.z); // v1.6.1 書架頂上的玻璃公仔櫃（跟書架同一座標系；書架面朝 +x、相機看不到正面，所以放頂上讓預設視角看得到、點得到；不占地，寵物尋路不變）
+    var wc=C.woodD, y0=3.03, hh=0.46, y1=y0+hh, x0=-0.3, x1=0.3, z0=-0.7, z1=0.7, xc=(x0+x1)/2, xw=x1-x0, zw=z1-z0;
+    box(xw+0.04,0.05,zw+0.04,wc,xc,y0+0.025,0,g,{cast:false}); box(xw+0.04,0.04,zw+0.04,wc,xc,y1-0.02,0,g,{cast:false}); // 木底座、頂框
+    [[x0,z0],[x0,z1],[x1,z0],[x1,z1]].forEach(function(c){ box(0.035,hh,0.035,wc,c[0],y0+hh/2,c[1],g,{cast:false}); }); // 四根細框柱
+    box(0.02,hh-0.09,zw,C.cream,x0+0.01,y0+hh/2,0,g,{cast:false}); // 淺色背板（貼牆那側），公仔看得清楚
+    var gm=new T.MeshLambertMaterial({color:C.glass,transparent:true,opacity:0.28,depthWrite:false});
+    box(0.012,hh-0.09,zw,gm,x1,y0+hh/2,0,g,{cast:false}); box(xw,hh-0.09,0.012,gm,xc,y0+hh/2,z0,g,{cast:false}); box(xw,hh-0.09,0.012,gm,xc,y0+hh/2,z1,g,{cast:false}); // 三面玻璃
+    var n=Math.min(LAB_FIG_MAX, readLab().length), cols=[C.rust,C.blue,C.green,C.gold,C.blueL,C.tan]; g.userData.figs=n;
+    for(var i=0;i<n;i++){ var fz=(i-(n-1)/2)*0.22, by=y0+0.05, fc=cols[i%cols.length];
+      cyl(0.05,0.06,0.03,10,C.woodL,0.02,by+0.015,fz,g,{cast:false}); // 底座
+      cyl(0.04,0.05,0.13,10,fc,0.02,by+0.095,fz,g,{cast:false}); // 身體
+      mesh(new T.SphereGeometry(0.05,10,8),C.cream,0.02,by+0.2,fz,g,{cast:false}); // 頭
+      mesh(new T.SphereGeometry(0.022,8,6),fc,0.02,by+0.26,fz,g,{cast:false}); } // 小帽子
+ }},
  {id:'career', app:'🪜 Career', name:'梯子與學會的書', target:'Career（career-matrix.html）',
   line:function(s){return '已學會 '+s.learnedShow+' 項（金色書背，只增不減）';},
   build:function(g,s){
@@ -987,7 +1030,8 @@ function showFlat(reason){
     var a=document.createElement('span'); a.className='app'; a.textContent=it.app; c.appendChild(a);
     var l=document.createElement('span'); l.className='ln'; l.textContent=it.line(DATA); c.appendChild(l);
     var btn=document.createElement('button'); btn.type='button'; btn.textContent=it.locked?'看說明':'前往';
-    btn.addEventListener('click', function(){ go(it.id); }); c.appendChild(btn);
+    btn.addEventListener('click', function(){ go(it.id); });
+    if(it.id==='lab') readLab().forEach(function(lp){ var b2=document.createElement('button'); b2.type='button'; b2.textContent=labLabel(lp); b2.addEventListener('click', function(){ labOpen(lp); }); c.appendChild(b2); }); else c.appendChild(btn);
     g.appendChild(c);
   });
   if(reason) document.getElementById('flatNote').textContent=reason;
@@ -1002,20 +1046,21 @@ function showFlat(reason){
 var refreshT=0, dataSig='', flatReason=null, refreshes=0;
 var REFRESH_SKIP=/^(cc_room_v1|cc_room_device_v1|cc_links_v2|cc_sync_|gist_)/; // 房間自己的 key 與同步內部狀態不觸發
 function dataSigOf(d){ var o={}, k; for(k in d) if(k!=='clock'&&k!=='hour'&&k!=='night'&&k!=='badCount'&&k!=='learnedShow'&&k!=='oasisShow') o[k]=d[k];
-  var qn=0; try{ qn=readQuotes().length; }catch(e){} return JSON.stringify(o)+'|'+JSON.stringify(readCounts())+'|'+qn; }
+  var qn=0; try{ qn=readQuotes().length; }catch(e){} return JSON.stringify(o)+'|'+JSON.stringify(readCounts())+'|'+qn+'|'+JSON.stringify(readLab()); }
 function scheduleRefresh(){ if(TEST_STATE) return; clearTimeout(refreshT); refreshT=setTimeout(function(){ refreshT=0; if(!document.hidden) refreshRoom(); }, 500); }
-function itemSigs(){ var o={}; ITEMS.forEach(function(it){ try{ o[it.id]=String(it.line(DATA)); }catch(e){ o[it.id]=''; } }); return o; }
+var builtSigs=null; // v1.6.1 上次建模時的物品簽章：閱讀躺椅、公仔櫃的 line() 直接讀 storage，重新整理時現算的「舊簽章」已是新值，比不出差異
+function itemSigs(){ var o={}; ITEMS.forEach(function(it){ try{ o[it.id]=String(it.line(DATA))+(it.id==='lab' ? JSON.stringify(readLab()) : ''); }catch(e){ o[it.id]=''; } }); return o; }
 function messSig(){ return MESS.map(function(m){ return m.test(DATA)?1:0; }).join(''); }
 function refreshRoom(){
   if(TEST_STATE) return;
   var nd=readAll(), sig=dataSigOf(nd), flat=!!(window.__room && window.__room.flat);
   if(sig===dataSig){ if(!flat) renderOnce(); return; }
   dataSig=sig; refreshes++;
-  var oldItems=itemSigs(), oldMess=messSig(), oldState=stateKey, oldGrow=JSON.stringify(GROW);
+  var oldItems=builtSigs||itemSigs(), oldMess=messSig(), oldState=stateKey, oldGrow=JSON.stringify(GROW);
   DATA=nd; stateKey=dayStateOf(DATA); computeGrowth();
   if(flat){ showFlat(flatReason); return; }
   if(stateKey!==oldState || JSON.stringify(GROW)!==oldGrow){ buildDecor(); styleRoot(decor); buildAll(true); return; }
-  var ni=itemSigs(), changed=ITEMS.filter(function(it){ return ni[it.id]!==oldItems[it.id]; });
+  var ni=itemSigs(), changed=ITEMS.filter(function(it){ return ni[it.id]!==oldItems[it.id]; }); builtSigs=ni;
   changed.forEach(function(it){ var og=groups[it.id]; if(og){ itemRoot.remove(og); disposeTree(og); } var g=buildItemGroup(it); styleOne(g); if(it.id===hovered||it.id===selected) setGlow(it.id,true); });
   if(changed.length){ calcTwPts(); buildList(); }
   if(messSig()!==oldMess){ messRoot.userData.styled=null; buildMess(DATA); styleRoot(messRoot); }
@@ -1504,7 +1549,7 @@ function buildAll(keep){
   itemRoot.userData.styled=null; messRoot.userData.styled=null;
   while(itemRoot.children.length){ var c=itemRoot.children[0]; itemRoot.remove(c); disposeTree(c); }
   groups = {};
-  ITEMS.forEach(function(it){ buildItemGroup(it); });
+  ITEMS.forEach(function(it){ buildItemGroup(it); }); builtSigs=itemSigs();
   calcTwPts();
   buildMess(s);
   // 燈光：差的一天（badSignals ≥ BAD_MIN）整體暗、偏灰；好的一天的夜晚改成暖燈為主；白天全亮
@@ -1620,7 +1665,11 @@ function setRay(cx,cy){
 function petHit(cx,cy){
   if(!pet.hit) return false;
   setRay(cx,cy);
-  return ray.intersectObject(pet.hit,false).length>0;
+  var ph=ray.intersectObject(pet.hit,false); if(!ph.length) return false;
+  // v1.6.1 遮擋判斷：寵物點擊盒在物品／家具／牆後面時不算點到寵物（原本只看射線有沒有穿過點擊盒，寵物在書架後走動、窩在躺椅後時會攔下物品點擊；pickAt 不看寵物所以測不到）
+  var h=pickHit(cx,cy); if(!h.point) return true;
+  var dItem=h.point.distanceTo(camera.position), dPet=ph[0].distance;
+  return dPet <= dItem + 0.05;
 }
 // 回傳第一個可見命中：{id（物品，或 null）, floor（點到地板／地毯）, point（世界座標）}
 function pickHit(cx,cy){
@@ -1647,7 +1696,7 @@ function pickNear(cx,cy){ for(var r=12;r<=22;r+=10) for(var k=0;k<8;k++){ var a=
 function setGlow(id,on){
   var g=groups[id]; if(!g) return;
   g.traverse(function(n){ if(n.material && n.material.emissive){ n.material.emissive.set(on?C.glow:'#000000'); } });
-  g.position.y = g.userData.baseY + (on && id!=='sas' ? 0.1 : 0);
+  g.position.y = g.userData.baseY + (on && id!=='sas' ? 0.1 : 0); g.updateMatrixWorld(true); // v1.6.1 立即更新世界矩陣：原本要等下一次繪製，按下滑鼠時 OrbitControls start 取消高亮→物品已回原位但矩陣仍是上浮 0.1 的舊值，pickHit 判斷「沒上浮」不還原，射線打在舊位置，物品邊緣的真實點擊落空（閱讀躺椅、書架都中過）
 }
 function refreshGlow(){ Object.keys(groups).forEach(function(id){ setGlow(id, id===hovered||id===selected); }); kick(); }
 // v1.5 金句提示：滑過明信片隨機抽 5 則（不重複）、先顯示 1 則，‹ › 或鍵盤 ←／→ 切換；離開明信片延遲 250ms 才關，滑到提示框上就不關，兩邊都離開才關
@@ -1694,9 +1743,10 @@ function updateTip(){
   tipN.innerHTML=''; tipN.appendChild(document.createTextNode(it.name)); var sp=document.createElement('span'); sp.className='app'; sp.textContent=it.app; tipN.appendChild(sp);
   tipL.textContent=it.line(s);
   if(id==='oasis') fillOasisTip();
-  tipEl.querySelector('.row small').textContent = id==='oasis' ? '再點一次看更多金句' : '或再點一次物品';
+  if(id==='lab') fillLabTip();
+  tipEl.querySelector('.row small').textContent = id==='oasis' ? '再點一次看更多金句' : id==='lab' ? '點清單裡的頁面前往' : '或再點一次物品';
   document.getElementById('go').textContent = it.locked ? '看說明' : '前往';
-  tipEl.classList.add('show'); tipEl.classList.toggle('sel', !!selected && selected===id); tipEl.classList.toggle('qs', id==='oasis');
+  tipEl.classList.add('show'); tipEl.classList.toggle('sel', !!selected && selected===id); tipEl.classList.toggle('qs', id==='oasis'); tipEl.classList.toggle('lab', id==='lab');
   placeTip();
 }
 var tmpV=new T.Vector3();
@@ -1728,6 +1778,7 @@ function go(id){
   var it=itemById(id); if(!it) return;
   if(it.locked){ showToast('這扇門還鎖著','之後開放：通往小島'); if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
   var url;
+  if(id==='lab'){ var lp=readLab(); if(lp.length===1){ labOpen(lp[0]); return; } if(!lp.length) showToast('Lab 沒有可開啟的頁面','請到首頁 🧪 Lab 新增'); else { setSelected('lab'); showToast('公仔櫃裡有 '+lp.length+' 個 Lab 頁面','請從清單選一個'); } if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
   if(id==='overview') url=HOME_URL;
   else { var lk=ITEM_LINK[id]; url=lk ? ccSafeUrl(getLinks()[lk]||'') : ''; }
   if(!url){ showToast('這個 App 的連結沒有設定或不安全','請到首頁 ⚙ 設定 → 連結管理 修改'); if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
@@ -1764,9 +1815,14 @@ function endPetDrag(e, cancel){
   if(!petDrag || (e && e.pointerId!==petDrag.id)) return false;
   var d=petDrag; petDrag=null; controls.enabled=true; down=null;
   try{ canvas.releasePointerCapture(d.id); }catch(err){}
-  if(d.moved) petDrop(); else if(!cancel) petReact();
+  if(d.moved) petDrop(); else if(!cancel){ var it=petRestItem(); if(it) restItemTap(it); else petReact(); }
   return true;
 }
+// v1.6.1 寵物躺在可點物品上（閱讀躺椅、床尾、坐墊）時，點寵物＝點那件物品（第一下選取，第二下前往）；拖曳仍是抱起寵物
+// 由來：pickAt 會穿過寵物判斷到物品，真實點擊卻被寵物點擊盒攔下，貓躺在閱讀躺椅上時點不開提示
+var REST_ITEM={lounge:'reading', bedfoot:'sleep', cushion:'mentaltool'};
+function petRestItem(){ if(!pet.spot || pet.st==='walk' || pet.st==='drag' || pet.st==='pose' || pet.pos.y<=0.05 || Math.abs(pet.pos.x-pet.spot.x)+Math.abs(pet.pos.z-pet.spot.z)>0.3) return null; var it=REST_ITEM[pet.spot.id]; return it && ITEM_IDS.indexOf(it)>=0 ? it : null; } // 還在該家具上（打盹、起身、伸懶腰、原地小動作都算）
+function restItemTap(it){ if(selected===it){ go(it); return; } setSelected(it); } // 不觸發 petReact：好的一天 70% 會接著玩耍離開家具，第二下就點不到同一件物品
 window.addEventListener('pointerup', function(e){ endPetDrag(e,false); }, true);
 window.addEventListener('pointercancel', function(e){ endPetDrag(e,true); }, true);
 canvas.addEventListener('pointerup', function(e){
@@ -1787,7 +1843,7 @@ canvas.addEventListener('pointermove', function(e){
   if(e.pointerType!=='mouse' || e.buttons) return;
   if(performance.now()-lastInteract>1000) noteInteract(); // 滑鼠在房間上移動也算「正在看」
   if(oasisBridge(e.clientX,e.clientY)) return; // 從明信片往上移到金句提示框的路上（提示框下緣外 28px 內）不算離開
-  if(petHit(e.clientX,e.clientY)){ setHover(null); canvas.style.cursor='pointer'; return; }
+  if(petHit(e.clientX,e.clientY)){ setHover(petRestItem()); canvas.style.cursor='pointer'; return; } // 寵物躺在可點物品上：滑過也顯示該物品
   setHover(pick(e.clientX,e.clientY)); canvas.style.cursor=hovered?'pointer':'grab';
 });
 canvas.addEventListener('pointerleave', function(){ setHover(null); });
@@ -1815,7 +1871,8 @@ function buildList(){
     var g=document.createElement('button'); g.type='button'; g.className='gob'; g.textContent=it.locked?'說明':'前往';
     g.setAttribute('aria-label', (it.locked?'看說明：':'前往：')+it.app);
     g.addEventListener('click', function(){ go(it.id); });
-    row.appendChild(b); row.appendChild(g); body.appendChild(row);
+    row.appendChild(b); if(it.id!=='lab') row.appendChild(g); body.appendChild(row);
+    if(it.id==='lab') readLab().forEach(function(lp){ var r2=document.createElement('div'); r2.className='li sub'; var g2=document.createElement('button'); g2.type='button'; g2.className='gob'; g2.textContent=labLabel(lp); g2.setAttribute('aria-label','前往 Lab：'+lp.name); g2.addEventListener('click', function(){ labOpen(lp); }); r2.appendChild(g2); body.appendChild(r2); });
   });
   markList();
 }
@@ -2681,16 +2738,26 @@ function findPath(from,to){
   return out;
 }
 function startWalk(sp,speed){
-  var pl0=pet.play; pet.play=null; clearYarn();
-  pet.fromY=pet.pos.y; pet.path=findPath({x:pet.pos.x,y:pet.pos.y,z:pet.pos.z},{x:sp.x,y:sp.y,z:sp.z});
-  var last=pet.path[pet.path.length-1]; if(Math.abs(last.x-sp.x)+Math.abs(last.z-sp.z)>0.02) sp={id:sp.id,name:sp.name,x:last.x,y:0,z:last.z,ry:sp.ry}; // 到不了：停在最近可到的地方
-  if(pet.path.length<2){ if(pl0 && pet.st==='play'){ pet.play=pl0; endPlay(); } return; } // 完全無法移動（玩耍中就正常收尾，避免 play 狀態沒有 play 物件）：留在原地（不改休息點、不瞬移）
+  var path=findPath({x:pet.pos.x,y:pet.pos.y,z:pet.pos.z},{x:sp.x,y:sp.y,z:sp.z}); // v1.6.1 先用區域變數算路徑，確定能走才改 pet 的狀態
+  var last=path[path.length-1]; if(Math.abs(last.x-sp.x)+Math.abs(last.z-sp.z)>0.02) sp={id:sp.id,name:sp.name,x:last.x,y:0,z:last.z,ry:sp.ry}; // 到不了：停在最近可到的地方
+  if(path.length<2){ walkNowhere(); return; } // 完全無法移動（目標就在腳邊或到不了）：不動 pet.path／pet.to，依目前狀態收尾成一致的靜止狀態
+  pet.play=null; clearYarn();
+  pet.fromY=pet.pos.y; pet.path=path;
   pet.to=sp;
   pet.cum=[0]; for(var i=1;i<pet.path.length;i++){ var a=pet.path[i-1], b=pet.path[i]; pet.cum.push(pet.cum[i-1]+Math.sqrt((b.x-a.x)*(b.x-a.x)+(b.z-a.z)*(b.z-a.z))); }
   var np=pet.path.length; pet.hopA = pet.fromY>0.05 ? Math.max(0.2,pet.cum[1]) : 0; pet.hopB = sp.y>0.05 ? Math.max(0.2,pet.cum[np-1]-pet.cum[np-2]) : 0; pet.replans=pet.replans||0;
   pet.walked=0; pet.speed=Math.max(speed||PET_SPEED, Math.min(PET_WALK_CAP, pet.cum[pet.cum.length-1]/PET_WALK_MAX_S)); pet.walks++; // 長路線（例如臥室→陽台）略加快，一段路最多約 9 秒
   if(reduceMotion){ pet.spot=sp; petPlaceAt(sp.x,sp.y,sp.z); pet.ry=sp.ry; pet.pose.lie=1; pet.pose.rollX=0; setPetState('nap'); petApply(); renderOnce(); return; }
   setPetState(pet.pose.lie>0.5?'wake':'walk');
+}
+// v1.6.1 走不動時的收尾（結構修正：v1.5 只補了玩耍中這一種，走路中點腳邊仍會留下 walk 狀態配 1 點的路徑）：
+// 玩耍／小動作中 → endPlay；走路或起身中（walk／wake）→ 原地 settle（在半空中就先落到地面最近可站立點）；其他狀態（打盹、settle、伸懶腰…）維持不變
+function walkNowhere(){
+  if(pet.st==='play'){ if(pet.play) endPlay(); else { pet.spot={id:'stop',name:'停下',x:pet.pos.x,y:pet.pos.y,z:pet.pos.z,ry:pet.ry}; setPetState('settle'); } return; }
+  if(pet.st!=='walk' && pet.st!=='wake') return;
+  var y=pet.pos.y; if(y>0.05 && !(pet.spot && Math.abs((pet.spot.y||0)-y)<0.02 && Math.abs(pet.spot.x-pet.pos.x)+Math.abs(pet.spot.z-pet.pos.z)<0.05)){ petPlaceAt(pet.pos.x,0,pet.pos.z); y=0; }
+  pet.path=null; pet.cum=null; pet.replans=0;
+  pet.spot={id:'stop',name:'停下',x:pet.pos.x,y:y,z:pet.pos.z,ry:pet.ry}; pet.curlTo=stateKey==='bad'?1:0; setPetState('settle');
 }
 // 點地板：叫寵物走過去（目標在家具裡就走到旁邊最近的空地）
 function petGoSpot(rs){ // v1.6 點休息點：走過去，到了吸附躺好（startWalk 抵達時照休息點坐面高度放好、settle→打盹）
@@ -2924,6 +2991,7 @@ function petUpdate(now){
     P.lie=1-ease01(pet.stT/0.6); P.curl*=Math.max(0,1-dt*5);
     if(pet.stT>=0.6){ P.lie=0; P.curl=0; setPetState('walk'); }
   }else if(st==='walk'){
+    if(!pet.path || pet.path.length<2 || !pet.cum || pet.cum.length!==pet.path.length){ walkNowhere(); petApply(); return; } // 防護：走路狀態一定要有 ≥2 點的路徑（startWalk 保證；這裡再擋一次）
     var path=pet.path, cum=pet.cum, total=cum[cum.length-1], seg=1;
     while(seg<path.length-1 && cum[seg]<=pet.walked) seg++;
     var a=path[seg-1], b=path[seg], head=Math.atan2(-(b.z-a.z),(b.x-a.x));
@@ -3109,7 +3177,7 @@ window.__room = {ok:true, fit:function(){ var r=canvas.getBoundingClientRect(), 
   growth:function(){ return JSON.parse(JSON.stringify(GROW)); }, mess:function(){ return messRoot.children.length; },
   screenOf:function(id){ var g=groups[id]; if(!g) return null; var v=new T.Vector3(), box3=new T.Vector3(); g.updateMatrixWorld(true); var n=0; v.set(0,0,0);
     g.traverse(function(m){ if(m.isMesh){ m.getWorldPosition(box3); v.add(box3); n++; } }); v.divideScalar(Math.max(1,n)); v.project(camera); return {x:(v.x+1)/2*window.innerWidth, y:(1-v.y)/2*window.innerHeight}; },
-  pickAt:function(x,y){ return pick(x,y); },
+  pickAt:function(x,y){ return pick(x,y); }, labFigs:function(){ return groups.lab ? groups.lab.userData.figs : null; }, lab:function(){ return readLab(); },
   loseContext:function(ms){ var ext=renderer.getContext().getExtension('WEBGL_lose_context'); if(!ext) return false; ext.loseContext(); setTimeout(function(){ ext.restoreContext(); }, ms||400); return true; },
   ctx:function(){ return {lost:ctxLost, restores:ctxRestores}; },
   pet:{ type:function(){ return petType; }, breed:function(){ return petBreed; }, set:function(k){ setPet(k); }, setBreed:function(b){ setBreed(b); },
