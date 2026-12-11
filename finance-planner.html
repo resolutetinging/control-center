@@ -88,8 +88,17 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .st.pending{background:var(--warn-bg);color:var(--warn)}
 .st.current{background:var(--ac-tint2);color:var(--ac)}
 .st.closed{background:var(--ok-bg);color:var(--ok)}
-.pd-g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
-.pd-g .stat{background:var(--card)}
+.pd-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.pd-list .pd{margin-bottom:0;min-width:0}
+.pd-list .pd.wide{grid-column:1 / -1}
+.lg{background:var(--card);border:.5px solid var(--bstr);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.lg-r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;line-height:1.9;color:var(--sub)}
+.lg-r b{color:var(--ink);font-weight:600;white-space:nowrap}
+.lg-op{display:inline-block;width:1.3em;color:var(--faint);font-weight:700}
+.lg-sep{border-top:1px solid var(--bstr);margin:3px 0}
+.lg-r.tot{font-size:13.5px;color:var(--ink);font-weight:700}
+.lg-r.tot b{font-weight:800}
+.lg-meta{font-size:11px;color:var(--faint);margin-bottom:8px}
 .pd-dev{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:8px}
 .pos{color:var(--ok);font-weight:700}.neg{color:var(--warn);font-weight:700}
 .form{border-top:1px dashed var(--bstr);margin-top:10px;padding-top:12px}
@@ -137,9 +146,10 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   .fx .fx-del{grid-column:1 / -1;justify-self:end}
   .fx.fp{grid-template-columns:1fr 92px}
   .fx.fp select{grid-column:1 / -1}
-  .pd-g{grid-template-columns:1fr 1fr}
+  .pd-list{grid-template-columns:1fr}
   .big-v{font-size:30px}
 }
+@media(min-width:561px) and (max-width:820px){.pd-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -571,31 +581,52 @@ function formHtml(p){
       <button class="btn plain" data-act="fcancel">收合</button></div>
   </div>`;
 }
+/* 12-11：各月卡片內直式算式（由上而下） */
+function lgRow(op,label,v,cls){return`<div class="lg-r${cls?' '+cls:''}"><span><span class="lg-op">${op}</span>${label}</span><b>${v}</b></div>`;}
+function ledgerHtml(p,isCur){
+  let h='<div class="lg">';
+  if(p.closed){
+    h+=lgRow('','實際總支出',money(p.actualTotal));
+    h+=lgRow('−','當月固定花費',money(p.fixed));
+    if(p.plannedPay>0)h+=lgRow('−','預計花費',money(p.plannedPay));
+    h+='<div class="lg-sep"></div>'+lgRow('=','實際變動支出',money(p.actualVar));
+    h+=lgRow('','基礎可支配',money(p.base));
+    h+=lgRow('−','實際變動支出',money(p.actualVar));
+    h+='<div class="lg-sep"></div>'+lgRow('=','比對後結餘',`<span class="${p.dev>=0?'pos':'neg'}">${p.dev>=0?'+':''}${money(p.dev)}（${p.dev>=0?'有剩':'超支'}）</span>`,'tot');
+  }else{
+    const sh=p.suggest-p.base;
+    h+=lgRow('','基礎可支配',money(p.base));
+    if(Math.round(sh)!==0)h+=lgRow(sh>0?'＋':'−',sh>0?'前期結餘分攤':'前期超支分攤',money(Math.abs(sh)));
+    h+='<div class="lg-sep"></div>'+lgRow('=','建議額度',money(p.suggest),isCur?'':'tot');
+    if(isCur&&CP.current){
+      h+=lgRow('−','本月到目前已花',money(p.spentToDate));
+      h+='<div class="lg-sep"></div>'+lgRow('=','剩餘可花',money(CP.current.remaining),'tot');
+    }
+    h+=`<div class="lg-meta" style="margin:4px 0 0">基礎可支配已扣除固定花費${p.plannedPay>0?'與預計花費分攤':''}；當月固定 ${money(p.fixed)}${p.plannedPay>0?'、預計花費 '+money(p.plannedPay):''}</div>`;
+  }
+  return h+'</div>';
+}
 function renderList(){
   const el=$('s-list');
   let h='<div class="sec-t">各月列表</div>';
   if(!CP.valid){el.innerHTML=h+'<div class="muted">設定規劃區間後，這裡會列出每個月。</div>';return;}
-  h+=CP.periods.map(p=>{
+  h+='<div class="pd-list">'+CP.periods.map(p=>{
     const isCur=CP.current&&CP.current.idx===p.idx;
     let body='';
     if(p.closed){
-      body=`<div class="pd-dev">實際變動支出 ${money(p.actualVar)}・偏差 <span class="${p.dev>=0?'pos':'neg'}">${p.dev>=0?'+':''}${money(p.dev)}（${p.dev>=0?'有剩':'超支'}）</span>${p.saved!==null?'・儲蓄 '+money(p.saved):''}${p.note?'<br>備註：'+esc(p.note):''}</div>${p.analysis?`<div class="pd-dev pd-ana">本月整體分析：
+      body=`${p.saved!==null||p.note?`<div class="pd-dev">`:''}${p.saved!==null?'儲蓄 '+money(p.saved):''}${p.saved!==null&&p.note?'<br>':''}${p.note?'備註：'+esc(p.note):''}${p.saved!==null||p.note?'</div>':''}${p.analysis?`<div class="pd-dev pd-ana">本月整體分析：
 ${esc(p.analysis)}</div>`:''}`;
     }
     const canSettle=p.status!=='upcoming';
-    return`<div class="pd${isCur?' cur':''}${p.closed?' closed':''}" data-key="${esc(p.key)}">
+    const isOpen=openKey===p.key&&openAt==='list';
+    return`<div class="pd${isCur?' cur':''}${p.closed?' closed':''}${isOpen?' wide':''}" data-key="${esc(p.key)}">
       <div class="pd-h"><span class="pd-t">第 ${p.idx+1} 個月</span><span class="pd-r">${esc(rng(p.start,p.end))}</span><span class="st ${p.status}">${STL[p.status]}</span></div>
-      <div class="pd-g">
-        <div class="stat"><div class="stat-l">天數</div><div class="stat-v">${p.days} 天</div></div>
-        <div class="stat"><div class="stat-l">當月固定花費</div><div class="stat-v">${money(p.fixed)}</div></div>
-        ${p.plannedPay>0?`<div class="stat"><div class="stat-l">預計花費</div><div class="stat-v">${money(p.plannedPay)}</div></div>`:''}
-        <div class="stat"><div class="stat-l">基礎可支配</div><div class="stat-v">${money(p.base)}</div></div>
-        <div class="stat"><div class="stat-l">${p.closed?'原建議額度':'建議額度'}</div><div class="stat-v">${money(p.suggest)}</div></div>
-      </div>${body}
+      <div class="lg-meta">${p.days} 天${p.closed?'・原建議額度 '+money(p.suggest):''}</div>
+      ${ledgerHtml(p,isCur)}${body}
       ${canSettle&&!(openKey===p.key&&openAt==='list')?`<button class="btn sm" data-act="fopen" data-at="list">${p.closed?'重新編輯':'月終結算'}</button>`:''}
       ${openKey===p.key&&openAt==='list'?formHtml(p):''}
     </div>`;
-  }).join('');
+  }).join('')+'</div>';
   el.innerHTML=h;
   if(openKey)updatePrev(openKey);
 }
