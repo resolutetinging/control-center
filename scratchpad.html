@@ -91,7 +91,10 @@ body.bk-wide #tab-books>.panel:first-child{max-width:640px;margin-left:auto;marg
 .bk-m{font-size:10.5px;color:var(--faint);margin-top:2px}
 .bk-n{font-size:12px;color:var(--sub);white-space:pre-wrap;margin-top:3px;line-height:1.5}
 .bk-s{font-size:12px;color:var(--faint);white-space:pre-wrap;margin-top:3px;line-height:1.5}
-.bk-tw{display:flex;gap:6px;align-items:flex-end}.bk-tw>label{flex:1;margin-top:0}
+.bk-tw{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.bk-tw>label{flex:1;min-width:200px;margin-top:0}
+/* 12-14 狀態改 3 顆 pill 放書名旁（選中＝accent 底白字），值寫進隱藏的 #bk-status */
+.bk-stp{display:flex;gap:4px;padding-bottom:2px}
+.bk-stp .bk-pill{padding:7px 12px}
 .bk-q{flex:none;padding:8px 11px;border:.5px solid var(--ac);border-radius:9px;background:#fff;color:var(--ac);font-size:12px;font-family:inherit;cursor:pointer}
 .bk-q:hover{background:var(--ac-tint)}
 .bk-cands{margin-top:6px;border:.5px solid var(--bstr);border-radius:9px;background:#fff;overflow:hidden}
@@ -168,12 +171,9 @@ body.bk-wide #tab-books>.panel:first-child{max-width:640px;margin-left:auto;marg
     <div class="panel">
       <div class="panel-lbl"><span id="bk-form-lbl">新增一本書</span></div>
       <form class="bk-f" id="bk-form" autocomplete="off" novalidate onsubmit="event.preventDefault();bookSubmit();">
-        <div class="bk-tw"><label>書名或 ISBN<input id="bk-title" maxlength="100"></label><button type="button" class="bk-q" id="bk-q">查詢</button></div>
+        <div class="bk-tw"><label>書名或 ISBN<input id="bk-title" maxlength="100"></label><button type="button" class="bk-q" id="bk-q">查詢</button><div class="bk-stp" id="bk-stp" role="group" aria-label="狀態"></div><input type="hidden" id="bk-status" value="reading"></div>
         <div class="bk-cands" id="bk-cands" hidden></div>
         <label>作者<input id="bk-author" maxlength="60"></label>
-        <div class="bk-row2">
-          <label>狀態<select id="bk-status"><option value="reading">在讀</option><option value="want">想讀</option><option value="done">讀完</option></select></label>
-        </div>
         <label>簡述<textarea id="bk-summary" rows="3" maxlength="300"></textarea></label>
         <div class="bk-src" id="bk-src">來源：Google Books 或 Open Library，可自行修改</div>
         <label id="bk-rate-lbl">評分</label>
@@ -462,7 +462,7 @@ function newBookId(){return 'b'+Date.now().toString(36)+('000000'+Math.floor(Mat
 function bookMsg(t){$('bk-msg').textContent=t||'';return false;}
 function bookReset(){
   bookEditId=null;bookDelArm=null;
-  $('bk-title').value='';$('bk-author').value='';$('bk-status').value='reading';$('bk-note').value='';$('bk-summary').value='';bookSetCats([]);bookSetRate(0);bookCandHide();bookPicked=false;$('bk-nolk').hidden=true;bookSrcText('');
+  $('bk-title').value='';$('bk-author').value='';bookSetStatus('reading');$('bk-note').value='';$('bk-summary').value='';bookSetCats([]);bookSetRate(0);bookCandHide();bookPicked=false;$('bk-nolk').hidden=true;bookSrcText('');
   $('bk-save').textContent='新增';$('bk-cancel').hidden=true;$('bk-form-lbl').textContent='新增一本書';
 }
 function bookSubmit(){
@@ -492,7 +492,7 @@ function bookSubmit(){
 function bookEdit(id){
   const it=cleanBooks(load().books).find(b=>b.id===id); if(!it)return;
   bookEditId=id;
-  $('bk-title').value=it.title;$('bk-author').value=it.author;$('bk-status').value=it.status;$('bk-note').value=it.note;$('bk-summary').value=it.summary;bookSetCats(it.cats);bookSetRate(it.rate);bookCandHide();bookPicked=false;bookSrcText('');$('bk-nolk').hidden=!it.lk;
+  $('bk-title').value=it.title;$('bk-author').value=it.author;bookSetStatus(it.status);$('bk-note').value=it.note;$('bk-summary').value=it.summary;bookSetCats(it.cats);bookSetRate(it.rate);bookCandHide();bookPicked=false;bookSrcText('');$('bk-nolk').hidden=!it.lk;
   $('bk-save').textContent='儲存';$('bk-cancel').hidden=false;$('bk-form-lbl').textContent='編輯中：'+it.title.slice(0,20);
   bookMsg('');$('bk-title').focus();
 }
@@ -526,6 +526,15 @@ function renderBooks(){
 // ── v1.6 查書（Google Books，免金鑰）＋分類 pill ──
 let bookCats=[], bookAbort=null, bookTimer=null, bookCands=[], bookPicked=false, bookFound=Object.create(null), bookRetrying=false;
 function bookCatsClean(a){const set=new Set((Array.isArray(a)?a:[]).filter(c=>typeof c==='string'));return BOOK_CATS.filter(c=>set.has(c));}
+function bookSetStatus(v){
+  if(!bookStOk(v))v='reading'; $('bk-status').value=v;
+  document.querySelectorAll('#bk-stp .bk-pill').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===v?'true':'false'));
+}
+(function(){
+  const box=$('bk-stp');
+  BOOK_ST.forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.className='bk-pill';b.dataset.st=k;b.textContent=n;b.setAttribute('aria-pressed','false');box.appendChild(b);});
+  box.addEventListener('click',e=>{const b=e.target.closest('.bk-pill');if(b)bookSetStatus(b.dataset.st);});
+})();
 let bookRate=0;
 function bookSetRate(n){
   bookRate=(Number.isInteger(n)&&n>=1&&n<=5)?n:0;
