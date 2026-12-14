@@ -162,7 +162,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
         <label>作者<input id="bk-author" maxlength="60"></label>
         <div class="bk-row2">
           <label>狀態<select id="bk-status"><option value="reading">在讀</option><option value="want">想讀</option><option value="done">讀完</option></select></label>
-          <label>日期<input id="bk-date" type="date"></label>
         </div>
         <label>簡述<textarea id="bk-summary" rows="3" maxlength="300"></textarea></label>
         <div class="bk-src" id="bk-src">來源：Google Books 或 Open Library，可自行修改</div>
@@ -448,28 +447,27 @@ function newBookId(){return 'b'+Date.now().toString(36)+('000000'+Math.floor(Mat
 function bookMsg(t){$('bk-msg').textContent=t||'';return false;}
 function bookReset(){
   bookEditId=null;bookDelArm=null;
-  $('bk-title').value='';$('bk-author').value='';$('bk-status').value='reading';$('bk-date').value=localDay(new Date());$('bk-note').value='';$('bk-summary').value='';bookSetCat('');bookCandHide();bookPicked=false;$('bk-nolk').hidden=true;bookSrcText('');
+  $('bk-title').value='';$('bk-author').value='';$('bk-status').value='reading';$('bk-note').value='';$('bk-summary').value='';bookSetCat('');bookCandHide();bookPicked=false;$('bk-nolk').hidden=true;bookSrcText('');
   $('bk-save').textContent='新增';$('bk-cancel').hidden=true;$('bk-form-lbl').textContent='新增一本書';
 }
 function bookSubmit(){
   const t=bookStr($('bk-title').value,BOOK_LIM.title), au=bookStr($('bk-author').value,BOOK_LIM.author),
-        sm=bookStr($('bk-summary').value,BOOK_LIM.summary,true), cat=bookCat, st=$('bk-status').value, dt=$('bk-date').value.trim(), n=bookStr($('bk-note').value,BOOK_LIM.note,true);
+        sm=bookStr($('bk-summary').value,BOOK_LIM.summary,true), cat=bookCat, st=$('bk-status').value, n=bookStr($('bk-note').value,BOOK_LIM.note,true);
   if(!t)return bookMsg('請填書名（100 字以內）');
   if(au===null)return bookMsg('作者最多 60 字');
   if(n===null)return bookMsg('筆記最多 300 字');
   if(sm===null)return bookMsg('簡述最多 300 字');
   if(!bookStOk(st))return bookMsg('狀態不正確');
-  if(dt&&!bookDateOk(dt))return bookMsg('日期要是存在的日期（YYYY-MM-DD）');
   const d=load(); d.books=cleanBooks(d.books); const edit=bookEditId; // 先重讀再改，避免蓋掉同步剛下載的新值
   if(edit){
     const it=d.books.find(b=>b.id===edit);
     if(!it){bookReset();renderBooks();return bookMsg('這本書已被刪除或同步改動，請重新編輯');}
-    Object.assign(it,{title:t,author:au,status:st,date:dt,note:n,summary:sm,cat});
+    Object.assign(it,{title:t,author:au,status:st,note:n,summary:sm,cat}); // 12-14 拿掉日期欄位：編輯保留原 date
     if(au&&sm)delete it.lk; // 使用者手動填滿就不用再補
   }else{
     if(d.books.length>=BOOK_MAX)return bookMsg('已達 '+BOOK_MAX+' 本上限，請先刪除幾本');
     let id=newBookId(); while(d.books.some(b=>b.id===id))id=newBookId();
-    const nb={id,title:t,author:au,status:st,date:dt,note:n,summary:sm,cat};
+    const nb={id,title:t,author:au,status:st,date:localDay(new Date()),note:n,summary:sm,cat}; // date 自動記新增日，只用於排序
     if((!au||!sm)&&!bookPicked)nb.lk={n:0,at:bookNowStr()};
     d.books.unshift(nb);
   }
@@ -479,7 +477,7 @@ function bookSubmit(){
 function bookEdit(id){
   const it=cleanBooks(load().books).find(b=>b.id===id); if(!it)return;
   bookEditId=id;
-  $('bk-title').value=it.title;$('bk-author').value=it.author;$('bk-status').value=it.status;$('bk-date').value=it.date;$('bk-note').value=it.note;$('bk-summary').value=it.summary;bookSetCat(it.cat);bookCandHide();bookPicked=false;bookSrcText('');$('bk-nolk').hidden=!it.lk;
+  $('bk-title').value=it.title;$('bk-author').value=it.author;$('bk-status').value=it.status;$('bk-note').value=it.note;$('bk-summary').value=it.summary;bookSetCat(it.cat);bookCandHide();bookPicked=false;bookSrcText('');$('bk-nolk').hidden=!it.lk;
   $('bk-save').textContent='儲存';$('bk-cancel').hidden=false;$('bk-form-lbl').textContent='編輯中：'+it.title.slice(0,20);
   bookMsg('');$('bk-title').focus();
 }
@@ -499,7 +497,7 @@ function renderBooks(){
     if(!items.length)return'';
     return`<div class="bk-grp">${esc(sname)}（${items.length}）</div>`+items.map(b=>`<div class="bk" data-bid="${esc(b.id)}">
       <div class="bk-main"><div class="bk-t">${esc(b.title)}</div>
-        <div class="bk-m">${esc([b.author,b.cat,b.date].filter(Boolean).join('・')||'—')}${b.lk?' <span class="bk-lk">待補資料</span>':''}</div>
+        <div class="bk-m">${esc([b.author,b.cat].filter(Boolean).join('・')||'—')}${b.lk?' <span class="bk-lk">待補資料</span>':''}</div>
         ${b.summary?`<div class="bk-s">${esc(b.summary)}</div>`:''}
         ${b.note?`<div class="bk-n">${esc(b.note)}</div>`:''}</div>
       <div class="it-acts"><button class="act-btn" data-act="edit" data-id="${esc(b.id)}">編輯</button><button class="act-btn del" data-act="del" data-id="${esc(b.id)}">刪除</button></div>
