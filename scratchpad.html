@@ -401,7 +401,7 @@ function moveTip(e){
 
 // ── 讀過的書（v1.5）：cc_scratch_v1.books，讀出逐筆驗證，不合格丟掉 ──
 const BOOK_ST=[['reading','在讀'],['want','想讀'],['done','讀完']];
-const BOOK_MAX=300, BOOK_LIM={title:100,author:60,note:300,summary:300}, BOOK_CATS=['心理','自我成長','商業理財','文學小說','休閒生活','歷史社會','科學科普','藝術設計','其他'], BOOK_ID_RE=/^b[0-9a-z]{8,24}$/;
+const BOOK_MAX=300, BOOK_LIM={title:100,author:60,note:300,summary:300}, BOOK_CATS=['心理','自我成長','商業理財','文學小說','推理小說','奇幻小說','科幻小說','愛情小說','歷史小說','驚悚恐怖','散文','詩','繪本','休閒生活','歷史社會','科學科普','藝術設計','其他'], BOOK_ID_RE=/^b[0-9a-z]{8,24}$/;
 let bookEditId=null, bookDelArm=null;
 // 去控制字元（筆記保留換行）與 U+2028／2029；超過上限回 null（整筆丟掉，不偷偷截斷）
 function bookStr(v,max,keepNl){
