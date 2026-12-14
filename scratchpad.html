@@ -72,6 +72,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .bk-acts{display:flex;gap:6px;margin-top:10px;align-items:center}
 .bk-msg{font-size:11px;color:var(--ac);margin-left:4px}
 .bk-grp{font-size:11px;font-weight:700;color:var(--sub);margin:12px 0 2px}
+/* 12-14：書單依分類分欄橫向展開；讀書分頁加寬（body.bk-wide），表單維持 640 寬置中 */
+body.bk-wide .wrap{max-width:1280px}
+body.bk-wide #tab-books>.panel:first-child{max-width:640px;margin-left:auto;margin-right:auto}
+.bk-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.bk-col{background:var(--bg);border:.5px solid var(--border);border-radius:10px;padding:10px 12px}
+.bk-col>.bk-grp{margin:0 0 4px}
+/* 12-14 評分星星：1–5，再點同一顆取消 */
+.bk-stars{display:flex;gap:2px;margin-top:4px}
+.bk-star{border:none;background:none;padding:0 2px;font-size:20px;line-height:1;color:var(--bstr);cursor:pointer;font-family:inherit}
+.bk-star.on{color:#d9a32a}
+.bk-rate{color:#d9a32a;letter-spacing:1px}
 .bk-grp:first-child{margin-top:0}
 .bk{padding:9px 2px;border-bottom:.5px solid var(--border);display:flex;gap:8px;align-items:flex-start}
 .bk:last-child{border-bottom:none}
@@ -165,6 +176,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
         </div>
         <label>簡述<textarea id="bk-summary" rows="3" maxlength="300"></textarea></label>
         <div class="bk-src" id="bk-src">來源：Google Books 或 Open Library，可自行修改</div>
+        <label id="bk-rate-lbl">評分</label>
+        <div class="bk-stars" id="bk-stars" role="group" aria-labelledby="bk-rate-lbl"></div>
         <label id="bk-cat-lbl">分類</label>
         <div class="bk-pills" id="bk-pills" role="group" aria-labelledby="bk-cat-lbl"></div>
         <label>短筆記<textarea id="bk-note" rows="2" maxlength="300"></textarea></label>
@@ -439,7 +452,8 @@ function cleanBooks(a){
     const sm=(e.summary===undefined||e.summary==='')?'':bookStr(e.summary,BOOK_LIM.summary,true); if(sm===null)continue;
     // 12-14 分類改多選：cats 陣列（白名單、去重、依 BOOK_CATS 順序）；舊資料 cat 字串遷移成 [cat]
     const cats=bookCatsClean(Array.isArray(e.cats)?e.cats:(typeof e.cat==='string'?[e.cat]:[]));
-    const o={id,title:t,author:au,status:e.status,date:dt,note:n,summary:sm,cats}, lk=bookLkOk(e.lk); if(lk)o.lk=lk;
+    const rate=(Number.isInteger(e.rate)&&e.rate>=1&&e.rate<=5)?e.rate:0; // 12-14 評分 1–5，其他值視為未評
+    const o={id,title:t,author:au,status:e.status,date:dt,note:n,summary:sm,cats,rate}, lk=bookLkOk(e.lk); if(lk)o.lk=lk;
     seen[id]=1; out.push(o);
   }
   return out;
@@ -448,12 +462,12 @@ function newBookId(){return 'b'+Date.now().toString(36)+('000000'+Math.floor(Mat
 function bookMsg(t){$('bk-msg').textContent=t||'';return false;}
 function bookReset(){
   bookEditId=null;bookDelArm=null;
-  $('bk-title').value='';$('bk-author').value='';$('bk-status').value='reading';$('bk-note').value='';$('bk-summary').value='';bookSetCats([]);bookCandHide();bookPicked=false;$('bk-nolk').hidden=true;bookSrcText('');
+  $('bk-title').value='';$('bk-author').value='';$('bk-status').value='reading';$('bk-note').value='';$('bk-summary').value='';bookSetCats([]);bookSetRate(0);bookCandHide();bookPicked=false;$('bk-nolk').hidden=true;bookSrcText('');
   $('bk-save').textContent='新增';$('bk-cancel').hidden=true;$('bk-form-lbl').textContent='新增一本書';
 }
 function bookSubmit(){
   const t=bookStr($('bk-title').value,BOOK_LIM.title), au=bookStr($('bk-author').value,BOOK_LIM.author),
-        sm=bookStr($('bk-summary').value,BOOK_LIM.summary,true), cats=bookCats.slice(), st=$('bk-status').value, n=bookStr($('bk-note').value,BOOK_LIM.note,true);
+        sm=bookStr($('bk-summary').value,BOOK_LIM.summary,true), cats=bookCats.slice(), rate=bookRate, st=$('bk-status').value, n=bookStr($('bk-note').value,BOOK_LIM.note,true);
   if(!t)return bookMsg('請填書名（100 字以內）');
   if(au===null)return bookMsg('作者最多 60 字');
   if(n===null)return bookMsg('筆記最多 300 字');
@@ -463,12 +477,12 @@ function bookSubmit(){
   if(edit){
     const it=d.books.find(b=>b.id===edit);
     if(!it){bookReset();renderBooks();return bookMsg('這本書已被刪除或同步改動，請重新編輯');}
-    Object.assign(it,{title:t,author:au,status:st,note:n,summary:sm,cats}); delete it.cat; // 12-14 拿掉日期欄位：編輯保留原 date
+    Object.assign(it,{title:t,author:au,status:st,note:n,summary:sm,cats,rate}); delete it.cat; // 12-14 拿掉日期欄位：編輯保留原 date
     if(au&&sm)delete it.lk; // 使用者手動填滿就不用再補
   }else{
     if(d.books.length>=BOOK_MAX)return bookMsg('已達 '+BOOK_MAX+' 本上限，請先刪除幾本');
     let id=newBookId(); while(d.books.some(b=>b.id===id))id=newBookId();
-    const nb={id,title:t,author:au,status:st,date:localDay(new Date()),note:n,summary:sm,cats}; // date 自動記新增日，只用於排序
+    const nb={id,title:t,author:au,status:st,date:localDay(new Date()),note:n,summary:sm,cats,rate}; // date 自動記新增日，只用於排序
     if((!au||!sm)&&!bookPicked)nb.lk={n:0,at:bookNowStr()};
     d.books.unshift(nb);
   }
@@ -478,7 +492,7 @@ function bookSubmit(){
 function bookEdit(id){
   const it=cleanBooks(load().books).find(b=>b.id===id); if(!it)return;
   bookEditId=id;
-  $('bk-title').value=it.title;$('bk-author').value=it.author;$('bk-status').value=it.status;$('bk-note').value=it.note;$('bk-summary').value=it.summary;bookSetCats(it.cats);bookCandHide();bookPicked=false;bookSrcText('');$('bk-nolk').hidden=!it.lk;
+  $('bk-title').value=it.title;$('bk-author').value=it.author;$('bk-status').value=it.status;$('bk-note').value=it.note;$('bk-summary').value=it.summary;bookSetCats(it.cats);bookSetRate(it.rate);bookCandHide();bookPicked=false;bookSrcText('');$('bk-nolk').hidden=!it.lk;
   $('bk-save').textContent='儲存';$('bk-cancel').hidden=false;$('bk-form-lbl').textContent='編輯中：'+it.title.slice(0,20);
   bookMsg('');$('bk-title').focus();
 }
@@ -493,22 +507,35 @@ function renderBooks(){
   list.forEach(b=>c[b.status]++);
   $('bk-count').textContent=list.length?`（${list.length} 本・在讀 ${c.reading}・想讀 ${c.want}・讀完 ${c.done}）`:'';
   if(!list.length){$('bk-list').innerHTML='<div class="empty">還沒有書，填上書名按「新增」</div>';return;}
-  $('bk-list').innerHTML=BOOK_ST.map(([sid,sname])=>{
-    const items=list.filter(b=>b.status===sid).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  // 12-14：依分類分欄（多分類的書出現在每個所屬欄；無分類歸「未分類」）；欄內依狀態（在讀→想讀→讀完）再依日期新到舊
+  const stOrd=Object.fromEntries(BOOK_ST.map(([k],i)=>[k,i])), stName=Object.fromEntries(BOOK_ST);
+  const groups=BOOK_CATS.map(c=>[c,list.filter(b=>(b.cats||[]).includes(c))]).concat([['未分類',list.filter(b=>!(b.cats||[]).length)]]);
+  $('bk-list').innerHTML='<div class="bk-cols">'+groups.map(([gname,gl])=>{
+    const items=gl.slice().sort((a,b)=>(stOrd[a.status]-stOrd[b.status])||(b.date||'').localeCompare(a.date||''));
     if(!items.length)return'';
-    return`<div class="bk-grp">${esc(sname)}（${items.length}）</div>`+items.map(b=>`<div class="bk" data-bid="${esc(b.id)}">
+    return`<div class="bk-col"><div class="bk-grp">${esc(gname)}（${items.length}）</div>`+items.map(b=>`<div class="bk" data-bid="${esc(b.id)}">
       <div class="bk-main"><div class="bk-t">${esc(b.title)}</div>
-        <div class="bk-m">${esc([b.author,(b.cats||[]).join('、')].filter(Boolean).join('・')||'—')}${b.lk?' <span class="bk-lk">待補資料</span>':''}</div>
+        <div class="bk-m">${b.rate?`<span class="bk-rate" aria-label="${b.rate} 星">${'★'.repeat(b.rate)}</span> `:''}${esc([stName[b.status],b.author,(b.cats||[]).length>1?b.cats.join('、'):''].filter(Boolean).join('・'))}${b.lk?' <span class="bk-lk">待補資料</span>':''}</div>
         ${b.summary?`<div class="bk-s">${esc(b.summary)}</div>`:''}
         ${b.note?`<div class="bk-n">${esc(b.note)}</div>`:''}</div>
       <div class="it-acts"><button class="act-btn" data-act="edit" data-id="${esc(b.id)}">編輯</button><button class="act-btn del" data-act="del" data-id="${esc(b.id)}">刪除</button></div>
-    </div>`).join('');
-  }).join('');
+    </div>`).join('')+'</div>';
+  }).join('')+'</div>';
   bookRenderFound();
 }
 // ── v1.6 查書（Google Books，免金鑰）＋分類 pill ──
 let bookCats=[], bookAbort=null, bookTimer=null, bookCands=[], bookPicked=false, bookFound=Object.create(null), bookRetrying=false;
 function bookCatsClean(a){const set=new Set((Array.isArray(a)?a:[]).filter(c=>typeof c==='string'));return BOOK_CATS.filter(c=>set.has(c));}
+let bookRate=0;
+function bookSetRate(n){
+  bookRate=(Number.isInteger(n)&&n>=1&&n<=5)?n:0;
+  document.querySelectorAll('#bk-stars .bk-star').forEach(b=>{const v=+b.dataset.v;b.classList.toggle('on',v<=bookRate);b.setAttribute('aria-pressed',v<=bookRate?'true':'false');});
+}
+(function(){
+  const box=$('bk-stars');
+  for(let v=1;v<=5;v++){const b=document.createElement('button');b.type='button';b.className='bk-star';b.dataset.v=String(v);b.textContent='★';b.setAttribute('aria-label',v+' 星');b.setAttribute('aria-pressed','false');box.appendChild(b);}
+  box.addEventListener('click',e=>{const b=e.target.closest('.bk-star');if(!b)return;const v=+b.dataset.v;bookSetRate(bookRate===v?0:v);});
+})();
 function bookSetCats(a){
   bookCats=bookCatsClean(a);
   document.querySelectorAll('#bk-pills .bk-pill').forEach(b=>b.setAttribute('aria-pressed',bookCats.includes(b.dataset.cat)?'true':'false'));
@@ -673,6 +700,7 @@ function showTab(name){
   $('tab-inbox').hidden=bk; $('tab-books').hidden=!bk;
   $('tab-btn-inbox').classList.toggle('on',!bk); $('tab-btn-books').classList.toggle('on',bk);
   $('tab-btn-inbox').setAttribute('aria-selected',!bk); $('tab-btn-books').setAttribute('aria-selected',bk);
+  document.body.classList.toggle('bk-wide',bk);
   if(bk){renderBooks();bookRetryRun();}
   const h=bk?'#books':'';
   if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h);
