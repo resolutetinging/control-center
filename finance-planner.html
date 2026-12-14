@@ -592,6 +592,8 @@ function ledgerHtml(p,isCur){
     h+=lgRow('−','當月固定花費',money(p.fixed));
     if(p.plannedPay>0)h+=lgRow('−','已知花費',money(p.plannedPay));
     h+='<div class="lg-sep"></div>'+lgRow('=','實際變動支出',money(p.actualVar));
+    /* 12-14：使用者要求切兩塊——上塊算出實際變動支出，下塊才與基礎可支配比對 */
+    h+='</div><div class="lg">';
     h+=lgRow('','基礎可支配',money(p.base));
     h+=lgRow('−','實際變動支出',money(p.actualVar));
     h+='<div class="lg-sep"></div>'+lgRow('=','比對後結餘',`<span class="${p.dev>=0?'pos':'neg'}">${p.dev>=0?'+':''}${money(p.dev)}（${p.dev>=0?'有剩':'超支'}）</span>`,'tot');
@@ -623,7 +625,7 @@ ${esc(p.analysis)}</div>`:''}`;
     const isOpen=openKey===p.key&&openAt==='list';
     return`<div class="pd${isCur?' cur':''}${p.closed?' closed':''}${isOpen?' wide':''}" data-key="${esc(p.key)}">
       <div class="pd-h"><span class="pd-t">第 ${p.idx+1} 個月</span><span class="pd-r">${esc(rng(p.start,p.end))}</span><span class="st ${p.status}">${STL[p.status]}</span></div>
-      <div class="lg-meta">${p.days} 天${p.closed?'・原建議額度 '+money(p.suggest):''}</div>
+      <div class="lg-meta">${p.days} 天${p.closed?'・基礎可支配（已扣固定與已知花費分攤） '+money(p.base):''}</div>
       ${ledgerHtml(p,isCur)}${body}
       ${canSettle&&!(openKey===p.key&&openAt==='list')?`<button class="btn sm" data-act="fopen" data-at="list">${p.closed?'重新編輯':'月終結算'}</button>`:''}
       ${openKey===p.key&&openAt==='list'?formHtml(p):''}
