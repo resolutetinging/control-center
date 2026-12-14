@@ -72,10 +72,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .bk-acts{display:flex;gap:6px;margin-top:10px;align-items:center}
 .bk-msg{font-size:11px;color:var(--ac);margin-left:4px}
 .bk-grp{font-size:11px;font-weight:700;color:var(--sub);margin:12px 0 2px}
-/* 12-14：書單依分類分欄橫向展開；讀書分頁加寬（body.bk-wide），表單維持 640 寬置中 */
+/* 12-14：書單依分類分欄橫向展開；讀書分頁加寬（body.bk-wide），表單與書單同寬；同一列的分類欄等高 */
 body.bk-wide .wrap{max-width:1280px}
-body.bk-wide #tab-books>.panel:first-child{max-width:640px;margin-left:auto;margin-right:auto}
-.bk-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.bk-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:stretch}
 .bk-col{background:var(--bg);border:.5px solid var(--border);border-radius:10px;padding:10px 12px}
 .bk-col>.bk-grp{margin:0 0 4px}
 /* 12-14 評分星星：1–5，再點同一顆取消 */
