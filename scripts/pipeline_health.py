@@ -78,6 +78,8 @@ PIPELINES = [
     dict(name="AI Tracker 全球指標月更", repo="aitracker", workflow="monthly-indicators-update.yml",
          run_days=34, every="每月", first_expected="2026-11-13",
          data=(pages("aitracker", "data/global_indicators.json"), d_key("updated"), 35)),
+    dict(name="睡眠兩週信", repo="aitracker", workflow="sleep-biweekly-email.yml",
+         run_days=15, every="每月 1、15 日"),  # 只寄信、不寫資料檔，故只查 workflow 最近成功執行
     dict(name="再生能源週查證", repo="renewable-tracker", workflow="weekly-renewable-update.yml",
          run_days=8, every="每週",
          data=(pages("renewable-tracker", "data/renewable_status.json"), d_renewable_weekly, 9)),
