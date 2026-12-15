@@ -235,6 +235,7 @@
 <div id="sync-msg"></div>
 
 <script src="cc_store.js"></script>
+<script src="cc_zht.js"></script>
 <script>
 'use strict';
 const GS_KEY='guard_settings_v1', GROQ_KEY='groq_key', LINKS_KEY='cc_links_v2', WP_KEY='cc_wp_v1', RF_KEY='refueler_v1';
@@ -1027,7 +1028,7 @@ async function runSAS(){
 任務：${_taskLine}
 攝取：咖啡 ${rf.coffee}杯，水分 ${rf.water}ml
 
-請全程使用繁體中文，嚴禁夾雜英文。語氣溫暖直接，每段2-3句：
+請全程使用繁體中文（台灣用語，禁中國大陸用語），嚴禁夾雜英文。語氣溫暖直接，每段2-3句：
 1. 🔗 今日數據間的關聯性與互相影響
 2. ⚡ 能量管理評估：現在應該衝還是保
 3. 🎯 三個今日具體行動建議（含時間點）
@@ -1057,7 +1058,7 @@ async function runSAS(){
     try{r=await _once(model,700);}
     catch(e){if(!_looksDown(e))throw e;model='openai/gpt-oss-20b';r=await _once(model,700);}
     if(r.finishReason==='length')r=await _once(model,1260); // 08-26：不再要求content空白，殘句同樣算截斷
-    el.innerHTML=`<div class="glass-sm"><div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:10px;">✨ 分析結果</div><div style="font-size:13px;line-height:1.85;white-space:pre-wrap;color:var(--sub);">${esc(r.content||'（無回應）')}</div></div>`;
+    el.innerHTML=`<div class="glass-sm"><div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:10px;">✨ 分析結果</div><div style="font-size:13px;line-height:1.85;white-space:pre-wrap;color:var(--sub);">${esc((typeof s2t==='function'?s2t(r.content||'（無回應）'):r.content||'（無回應）'))}</div></div>`;
   }catch(e){el.innerHTML=`<div style="font-size:13px;color:#ff8888;">⚠️ ${esc(e.message)}</div>`;}
 }
 

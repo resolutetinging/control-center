@@ -378,7 +378,7 @@ async function groqCall(messages,model,maxTokens){
   try{r=await _once(mdl,maxTokens);}
   catch(e){if(!_looksDown(e))throw e;mdl=_backup(model);r=await _once(mdl,maxTokens);}
   if(r.finishReason==='length')r=await _once(mdl,Math.round(maxTokens*1.8)); // 08-26：不再要求content空白，殘句同樣算截斷
-  return r.content;
+  return (typeof s2t==='function'?s2t(r.content):r.content);
 }
 
 async function groqVisionCall(temple,imageDataUrl){
@@ -411,7 +411,7 @@ async function groqVisionCall(temple,imageDataUrl){
   }
   var txt=await res.text();var d;
   try{d=JSON.parse(txt);}catch(e){throw new Error('Groq 非 JSON（'+res.status+'）: '+txt.slice(0,120));}
-  if(d.choices&&d.choices[0])return d.choices[0].message.content;
+  if(d.choices&&d.choices[0])return (typeof s2tChars==='function'?s2tChars(d.choices[0].message.content):d.choices[0].message.content);
   throw new Error('Groq '+res.status+': '+(d.error&&d.error.message||txt.slice(0,120)));
 }
 
@@ -480,7 +480,7 @@ async function genMeaning(){
   btn.disabled=true;sp.style.display='inline-block';
   try{
     var r=await groqCall([
-      {role:'system',content:'你是台灣廟宇籤詩專家，精通傳統籤詩解讀，全程繁體中文。'},
+      {role:'system',content:'你是台灣廟宇籤詩專家，精通傳統籤詩解讀，全程繁體中文（台灣用語，禁中國大陸用語）。'},
       {role:'user',content:'廟宇：'+temple+'，籤號：第'+num+'籤\n\n籤詩原文：\n'+poem+'\n\n請提供2-3句白話意涵，說明整體吉凶走向與神明指引重點，不要重複籤詩原文。'}
     ],TEXT_MDL,600);
     $('poem-meaning').value=r.trim();
@@ -537,7 +537,7 @@ async function analyzeSlip(){
       :'（無分類，給出整體建議）';
     var prompt='廟宇：'+temple+'　籤號：第'+slipNum+'籤\n\n籤詩原文：\n'+poemVal+'\n'+(meaningVal?'聖意：'+meaningVal+'\n':'')+'\n求籤問題：'+(question||'（未指定）')+'\n\n請嚴格依以下格式回覆：\n\n## 籤詩意涵\n[整體神意白話說明，2句]\n\n## 各項指引\n'+catsGuide+'\n\n## 綜合建議\n[結合籤意與求籤問題，給出最關鍵行動方向，2-3句]';
     var r=await groqCall([
-      {role:'system',content:'你是廟宇籤詩解析顧問，擅長將籤詩智慧對應到求籤者的具體生活分類。每一項指引必須直接引用籤詩意象或聖意內容來支撐，不說空話，全程繁體中文。'},
+      {role:'system',content:'你是廟宇籤詩解析顧問，擅長將籤詩智慧對應到求籤者的具體生活分類。每一項指引必須直接引用籤詩意象或聖意內容來支撐，不說空話，全程繁體中文（台灣用語，禁中國大陸用語）。'},
       {role:'user',content:prompt}
     ],TEXT_MDL,900);
     aiRaw=r;
@@ -777,6 +777,7 @@ function renderAll(){updateCatSelect();renderHistory();renderTimeline();}
   setSlipTab('num');renderAll();
 })();
 </script>
+<script src="cc_zht.js"></script>
 <script src="cc_store.js"></script>
 <script src="cc_autosync.js"></script>
 <script src="cc_track.js" data-cc-key="worship" data-cc-label="Worship"></script>

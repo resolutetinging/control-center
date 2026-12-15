@@ -1554,7 +1554,7 @@ async function runAI(){
       return`[${dl} ${tl}] ☕ ${parts.join('/')|| '咖啡'}${e.price?' NT$'+e.price:''}`;
     }else{return`[${dl} ${tl}] 💧 水 ${e.amount||250}ml`;}
   }).join('\n');
-  const prompt=`以下是用戶近期咖啡與水分記錄（最多60筆）：\n\n${summary}\n\n請用繁體中文，每點一句話，直接說重點，不要廢話：\n☕ 咖啡：時機/頻率有無問題\n💧 水分：有無達標\n🌿 最需要改的一件事`;
+  const prompt=`以下是用戶近期咖啡與水分記錄（最多60筆）：\n\n${summary}\n\n請用繁體中文（台灣用語，禁中國大陸用語），每點一句話，直接說重點，不要廢話：\n☕ 咖啡：時機/頻率有無問題\n💧 水分：有無達標\n🌿 最需要改的一件事`;
   try{
     const _once=async(model,maxT)=>{
       for(let attempt=0;attempt<3;attempt++){
@@ -1581,7 +1581,7 @@ async function runAI(){
     catch(e){if(!_looksDown(e))throw e;model='openai/gpt-oss-20b';r=await _once(model,600);}
     if(r.finishReason==='length')r=await _once(model,1080); // 08-26：不再要求content空白，殘句同樣算截斷
     res.style.display='block';res.className='ai-result';
-    res.textContent=r.content||'（無回應）';
+    res.textContent=(typeof s2t==='function'?s2t(r.content||'（無回應）'):r.content||'（無回應）');
   }catch(e){
     res.style.display='block';
     res.innerHTML=`<span style="color:var(--danger);">⚠️ ${_x(e.message)}</span>`;
@@ -1744,6 +1744,7 @@ initToc();
 (function(){var lastDPR=window.devicePixelRatio;function redrawCharts(){if(window.Chart&&window.Chart.instances){Object.values(window.Chart.instances).forEach(function(c){try{c.resize();}catch(e){}});}}function watchDPR(){var mq=window.matchMedia('(resolution: '+lastDPR+'dppx)');mq.addEventListener('change',function(){lastDPR=window.devicePixelRatio;redrawCharts();watchDPR();},{once:true});}watchDPR();var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(redrawCharts,150);});})();
 </script>
 <script src="cc_store.js"></script>
+<script src="cc_zht.js"></script>
 <script src="cc_autosync.js"></script>
 <script src="cc_track.js" data-cc-key="refueler" data-cc-label="Refueler"></script>
 </body>
