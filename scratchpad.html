@@ -475,7 +475,7 @@ function cleanBooks(a){
     cleanBookOne(e,out,seen);
     if(out.length===before)dropped.push(e);
   }
-  if(dropped.length){bookDropTotal+=dropped.length;bookDropSave(dropped);}
+  if(dropped.length){bookDropTotal=Math.max(bookDropTotal,dropped.length);bookDropSave(dropped);}
   return out;
 }
 function cleanBookOne(e,out,seen){

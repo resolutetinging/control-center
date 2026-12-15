@@ -495,7 +495,7 @@ function wpApplyPos(){
 function wpMeasure(dataUrl, cb){
   const im=new Image();
   im.onload=()=>{ if(dataUrl!==_wpDataUrl) return; _wpImgW=im.naturalWidth; _wpImgH=im.naturalHeight; cb&&cb(); };
-  im.onerror=()=>{ if(dataUrl!==_wpDataUrl) return; alert('圖片讀取失敗，請重新上傳'); }; // 12-15：載入失敗時不再讓「調整顯示範圍」無反應
+  im.onerror=()=>{ if(dataUrl!==_wpDataUrl) return; if(window._wpErrUrl===dataUrl) return; window._wpErrUrl=dataUrl; alert('圖片讀取失敗，請重新上傳'); }; // 12-15：載入失敗時不再讓「調整顯示範圍」無反應
   im.src=dataUrl;
 }
 window.addEventListener('resize', ()=>{ if(_wpDataUrl) wpApplyPos(); });
