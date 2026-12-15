@@ -2347,6 +2347,8 @@ function wxTick(){
   else { wxLast=now; if(wxDrawnAnim){ wxDrawnAnim=false; drawWx(); } }
 }
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) wxEnsure(); });
+// 12-15：房間一直開著時也定期更新天氣（只切換 App 不會觸發 visibilitychange，畫面會停在開頁時的天氣）；實際抓取仍受 WX_TTL 一小時節流
+setInterval(function(){ if(document.hidden) return; wxEnsure(); wxApply(); }, 5*60e3);
 // ════════ 寵物 v2：程式產生的低多邊形卡通貓／狗（黑貓、三花、柴犬、黃金獵犬），慵懶狀態機＋玩耍 ════════
 // 重繪頻率（耗電，NOTES 8.3）：所有動作只發生在「最近一次互動後 PET_BREATHE_MS 內」（活動時間）。
 // 活動時間內：打盹 PET_NAP_FPS 呼吸、走動／玩耍 PET_MOVE_FPS；超過活動時間：補畫一格靜止姿勢後完全停止重繪（0fps），
