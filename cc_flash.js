@@ -7,7 +7,7 @@
 //   卡片識別：data-flash-key → id → 卡內第一個標題文字 → 順序
 (function(){
   if (window.ccFlash) return;
-  var KEY = 'cc_flash_seen_v1', CAP = 300;
+  var KEY = 'cc_flash_seen_v1', CAP = 1000;   // 12-15：300→1000；淘汰依「最後看到」（scan 見到未變動的卡也會把它移到最新端）
   var me = document.currentScript;
   var SEL = (me && me.getAttribute('data-flash-sel')) || '.card';
   var PAGE = (me && me.getAttribute('data-flash-page')) || (location.pathname.split('/').pop() || 'index');
@@ -27,12 +27,15 @@
     for (var i = 0; i < ig.length; i++) ig[i].parentNode && ig[i].parentNode.removeChild(ig[i]);
     return (c.textContent || '').replace(/\s+/g, ' ').trim();
   }
-  function keyOf(el, i){
+  // cnt：本輪掃描已用過的標題 key 次數表；同標題的第 2 張起加序號後綴（依 DOM 順序），有 data-flash-key／id 的卡不受影響
+  function keyOf(el, i, cnt){
     var k = el.getAttribute('data-flash-key') || el.id;
     if (k) return '#' + k;
     var h = el.querySelector('h1,h2,h3,h4,.card-title');
     var t = h ? textOf(h).slice(0, 60) : '';
-    return t ? 't:' + t : 'i:' + i;
+    if (!t) return 'i:' + i;
+    var base = 't:' + t, n = cnt ? (cnt[base] = (cnt[base] || 0) + 1) : 1;
+    return n > 1 ? base + '#' + n : base;
   }
   function setSeen(k, h){
     if (Object.prototype.hasOwnProperty.call(pg, k)) delete pg[k];   // 移到最後＝最新
@@ -69,11 +72,11 @@
   }
 
   function scan(){
-    var els = document.querySelectorAll(SEL), dirty = false;
+    var els = document.querySelectorAll(SEL), dirty = false, cnt = {};
     for (var i = 0; i < els.length; i++){
       var el = els[i];
       if (el.parentElement && el.parentElement.closest(SEL)) continue;
-      var k = keyOf(el, i), h = hash(textOf(el));
+      var k = keyOf(el, i, cnt), h = hash(textOf(el));
       if (el._ccfH === h && el._ccfK === k) continue;
       el._ccfH = h; el._ccfK = k;
       // 使用者剛操作（切換分頁、範圍鈕）造成的變動：不閃也不記，保留以預設畫面為準的紀錄
@@ -83,7 +86,7 @@
         continue;
       }
       if (first || pg[k] === h){
-        if (pg[k] !== h){ setSeen(k, h); dirty = true; }
+        if (pg[k] !== h || !first){ setSeen(k, h); dirty = true; }   // 未變動也重寫一次＝更新「最後看到」順序
         el._ccfPend = null;
         continue;
       }
