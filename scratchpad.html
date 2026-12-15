@@ -196,6 +196,7 @@ body.bk-wide .wrap{max-width:1280px}
     </div>
     <div class="panel">
       <div class="panel-lbl">書單 <span id="bk-count" style="letter-spacing:0;font-weight:400;text-transform:none"></span></div>
+      <div class="bk-msg" id="bk-drop" role="status" style="margin:0 0 6px"></div>
       <div id="bk-list"></div>
     </div>
   </div>
@@ -442,25 +443,56 @@ function bookFillEmpty(b,c){
   if(!b.summary)o.summary=bookCleanDesc(c.desc,150);
   return o;
 }
+// 12-15：被 cleanBooks 丟棄的條目原樣存到裝置本地 cc_scratch_books_dropped_v1（不進 cc_autosync 白名單；最多 50 筆，新的接在後面、超過時丟最舊）
+const BOOK_DROP_KEY='cc_scratch_books_dropped_v1', BOOK_DROP_MAX=50, BOOK_KNOWN=['id','title','author','status','date','note','summary','cats','cat','rate','lk'], BOOK_EXTRA_KEY_RE=/^[a-z][a-zA-Z0-9_]{0,23}$/;
+let bookDropTotal=0;
+function bookDropSave(list){
+  if(!list.length)return;
+  try{
+    let old=[]; try{const r=JSON.parse(localStorage.getItem(BOOK_DROP_KEY)||'[]'); if(Array.isArray(r))old=r;}catch(_e){}
+    const have=new Set(old.map(x=>JSON.stringify(x))), add=list.filter(x=>!have.has(JSON.stringify(x)));
+    if(!add.length)return;
+    localStorage.setItem(BOOK_DROP_KEY,JSON.stringify(old.concat(add).slice(-BOOK_DROP_MAX)));
+  }catch(_e){}
+}
+// 12-15：保留不認得的欄位（未來新欄位不被舊版洗掉）；只收安全 key 與純量值，最多 10 個；這些欄位不得渲染進 HTML
+function bookExtras(e){
+  const x={}; let n=0;
+  for(const k of Object.keys(e)){
+    if(n>=10)break;
+    if(BOOK_KNOWN.indexOf(k)>=0||!BOOK_EXTRA_KEY_RE.test(k))continue;
+    const v=e[k];
+    if((typeof v==='string'&&v.length<=500)||(typeof v==='number'&&isFinite(v))||typeof v==='boolean'){x[k]=v;n++;}
+  }
+  return x;
+}
 function cleanBooks(a){
-  const out=[], seen=Object.create(null);
+  const out=[], seen=Object.create(null), dropped=[];
   if(!Array.isArray(a))return out;
   for(let i=0;i<a.length&&i<2000&&out.length<BOOK_MAX;i++){
-    const e=a[i]; if(!e||typeof e!=='object'||Array.isArray(e))continue;
-    const id=(typeof e.id==='string'&&BOOK_ID_RE.test(e.id))?e.id:null; if(!id||seen[id])continue;
-    const t=bookStr(e.title,BOOK_LIM.title); if(!t)continue;
-    const au=(e.author===undefined||e.author==='')?'':bookStr(e.author,BOOK_LIM.author); if(au===null)continue;
-    if(!bookStOk(e.status))continue;
-    const dt=(e.date===undefined||e.date==='')?'':(bookDateOk(e.date)?e.date:null); if(dt===null)continue;
-    const n=(e.note===undefined||e.note==='')?'':bookStr(e.note,BOOK_LIM.note,true); if(n===null)continue;
-    const sm=(e.summary===undefined||e.summary==='')?'':bookStr(e.summary,BOOK_LIM.summary,true); if(sm===null)continue;
+    const e=a[i]; if(!e||typeof e!=='object'||Array.isArray(e)){if(e!==undefined&&e!==null)dropped.push(e);continue;}
+    const before=out.length;
+    cleanBookOne(e,out,seen);
+    if(out.length===before)dropped.push(e);
+  }
+  if(dropped.length){bookDropTotal+=dropped.length;bookDropSave(dropped);}
+  return out;
+}
+function cleanBookOne(e,out,seen){
+  {
+    const id=(typeof e.id==='string'&&BOOK_ID_RE.test(e.id))?e.id:null; if(!id||seen[id])return;
+    const t=bookStr(e.title,BOOK_LIM.title); if(!t)return;
+    const au=(e.author===undefined||e.author==='')?'':bookStr(e.author,BOOK_LIM.author); if(au===null)return;
+    if(!bookStOk(e.status))return;
+    const dt=(e.date===undefined||e.date==='')?'':(bookDateOk(e.date)?e.date:null); if(dt===null)return;
+    const n=(e.note===undefined||e.note==='')?'':bookStr(e.note,BOOK_LIM.note,true); if(n===null)return;
+    const sm=(e.summary===undefined||e.summary==='')?'':bookStr(e.summary,BOOK_LIM.summary,true); if(sm===null)return;
     // 12-14 分類改多選：cats 陣列（白名單、去重、依 BOOK_CATS 順序）；舊資料 cat 字串遷移成 [cat]
     const cats=bookCatsClean(Array.isArray(e.cats)?e.cats:(typeof e.cat==='string'?[e.cat]:[]));
     const rate=(Number.isInteger(e.rate)&&e.rate>=1&&e.rate<=5)?e.rate:0; // 12-14 評分 1–5，其他值視為未評
-    const o={id,title:t,author:au,status:e.status,date:dt,note:n,summary:sm,cats,rate}, lk=bookLkOk(e.lk); if(lk)o.lk=lk;
+    const o=Object.assign(bookExtras(e),{id,title:t,author:au,status:e.status,date:dt,note:n,summary:sm,cats,rate}), lk=bookLkOk(e.lk); if(lk)o.lk=lk;
     seen[id]=1; out.push(o);
   }
-  return out;
 }
 function newBookId(){return 'b'+Date.now().toString(36)+('000000'+Math.floor(Math.random()*2176782336).toString(36)).slice(-6);}
 function bookMsg(t){$('bk-msg').textContent=t||'';return false;}
@@ -509,6 +541,7 @@ function bookDelete(id,btn){
 function renderBooks(){
   const list=cleanBooks(load().books), c={reading:0,want:0,done:0};
   list.forEach(b=>c[b.status]++);
+  if(bookDropTotal>0)$('bk-drop').textContent='有 '+bookDropTotal+' 筆讀書資料格式不符，已略過（原始資料已另存本機）';
   $('bk-count').textContent=list.length?`（${list.length} 本・在讀 ${c.reading}・想讀 ${c.want}・讀完 ${c.done}）`:'';
   if(!list.length){$('bk-list').innerHTML='<div class="empty">還沒有書，填上書名按「新增」</div>';return;}
   // 12-14：依分類分欄（多分類的書出現在每個所屬欄；無分類歸「未分類」）；欄內依狀態（在讀→想讀→讀完）再依日期新到舊
