@@ -380,7 +380,7 @@ function wxFc(f){ // 今日預報 {d:日期, c:代碼, hi, lo, p}；全部不合
 }
 // ── v1.4 讀書紀錄在 Scratchpad「讀過的書」分頁（cc_scratch_v1.books）；房間只唯讀計數，驗證規則與 scratchpad.html cleanBooks 相同 ──
 var READ_ST=[{id:'reading',name:'在讀'},{id:'want',name:'想讀'},{id:'done',name:'讀完'}];
-var READ_MAX=300, READ_LIM={title:100, author:60, note:300}, READ_ID_RE=/^b[0-9a-z]{8,24}$/;
+var READ_MAX=300, READ_LIM={title:100, author:60, note:300, summary:300}, READ_ID_RE=/^b[0-9a-z]{8,24}$/;
 // 字串清洗：去控制字元（筆記保留換行）、去頭尾空白；超過上限回 null（整筆丟掉，不偷偷截斷）
 function readClean(v,max,keepNl){ if(typeof v!=='string') return null;
   v=v.replace(keepNl?/[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029]/g:/[\u0000-\u001f\u007f\u2028\u2029]/g,' ').trim();
@@ -396,6 +396,7 @@ function cleanReads(a){
     if(!readStOk(e.status)) continue;
     var d=(e.date===undefined||e.date==='') ? '' : (realDate(e.date) ? e.date : null); if(d===null) continue;
     var n=(e.note===undefined||e.note==='') ? '' : readClean(e.note,READ_LIM.note,true); if(n===null) continue;
+    var sm=(e.summary===undefined||e.summary==='') ? '' : readClean(e.summary,READ_LIM.summary,true); if(sm===null) continue; // 與 scratchpad cleanBooks 對齊：summary 不合格整筆丟棄
     seen[id]=1; out.push({id:id, title:t, author:au, status:e.status, date:d, note:n}); }
   return out;
 }
