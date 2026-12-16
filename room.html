@@ -135,7 +135,7 @@ body.dark #tip,body.dark .panel,body.dark #photoPanel,body.dark #quotePanel{box-
   <span class="sp"></span>
   <div class="seg" role="group" aria-label="色調"><button id="thLinen" type="button">麻灰</button><button id="thCream" type="button">奶油</button><button id="thCool" type="button">冷斂</button><button id="thGraphite" type="button">灰黑</button></div>
   <div class="seg" role="group" aria-label="繪製風格"><button id="stPixel" type="button">像素</button><button id="stPaper" type="button">手繪插圖</button></div>
-  <div class="seg" role="group" aria-label="寵物"><button id="petCat" type="button">貓</button><button id="petDog" type="button">狗</button></div>
+  <div class="seg" role="group" aria-label="寵物"><button id="petCat" type="button">貓</button><button id="petDog" type="button">狗</button><button id="petMulti" type="button" title="打開後可勾選最多 3 隻（貓狗可混養）">同時多隻</button></div>
   <div class="seg" role="group" aria-label="品種"><button id="breed0" type="button"></button><button id="breed1" type="button"></button><button id="breed2" type="button"></button></div>
   <div class="seg" role="group" aria-label="窗外天氣地點" id="locSeg"></div>
 </div>
@@ -423,9 +423,15 @@ function fillLabTip(){ var lp=readLab(), box=document.createElement('div'); box.
 function readCounts(){ var c={reading:0, want:0, done:0}, sc=lsJSON('cc_scratch_v1'); if(isObj(sc)) cleanReads(sc.books).forEach(function(b){ c[b.status]++; }); return c; }
 function breedOk(type,b){ return (BREEDS[type]||[]).some(function(x){ return x.id===b; }); }
 function cleanRoom(o){
-  var r={v:1, pet:{type:'cat', breed:'black'}, unlocked:{}, max:{learned:0, oasis:0, sleepGood:0}, toastSeen:[]};
+  var r={v:1, pet:{type:'cat', breed:'black', multi:false, list:[{type:'cat', breed:'black'}]}, unlocked:{}, max:{learned:0, oasis:0, sleepGood:0}, toastSeen:[]};
   if(!isObj(o)) return r;
   if(isObj(o.pet) && (o.pet.type==='cat'||o.pet.type==='dog')){ r.pet.type=o.pet.type; r.pet.breed=breedOk(o.pet.type,o.pet.breed)?o.pet.breed:BREEDS[o.pet.type][0].id; }
+  r.pet.list=[{type:r.pet.type, breed:r.pet.breed}];
+  // v1.7 同時多隻：pet.type／pet.breed 仍是「第一隻」（舊版頁面照樣讀得到合法單隻）；pet.multi＋pet.list（最多 3 隻、品種不重複）。list 任一筆不合法、超過 3 筆就整份退回單隻
+  if(isObj(o.pet) && Array.isArray(o.pet.list) && o.pet.list.length && o.pet.list.length<=3){
+    var L=[{type:r.pet.type, breed:r.pet.breed}], bad=false; // 第一隻一律以 type／breed 為準（舊版頁面只改 type／breed 時也一致）
+    o.pet.list.forEach(function(e){ if(!isObj(e) || (e.type!=='cat'&&e.type!=='dog') || !breedOk(e.type,e.breed)){ bad=true; return; } if(!L.some(function(x){ return x.breed===e.breed; })) L.push({type:e.type, breed:e.breed}); });
+    if(!bad && L.length<=3){ r.pet.list=L; r.pet.multi = o.pet.multi===true; } }
   if(isObj(o.unlocked)) UNLOCK_IDS.forEach(function(id){ if(okDate(o.unlocked[id])) r.unlocked[id]=o.unlocked[id]; });
   if(isObj(o.max)) ['learned','oasis','sleepGood'].forEach(function(k){ var n=numIn(o.max[k],0,99999); if(n!==null) r.max[k]=Math.floor(n); });
   if(Array.isArray(o.toastSeen)) r.toastSeen=o.toastSeen.filter(function(id){ return UNLOCK_IDS.indexOf(id)>=0; }).filter(function(id,i,a){ return a.indexOf(id)===i; });
@@ -1265,7 +1271,7 @@ var HIT_MIN = isTouch ? 0.75 : 0.45; // 隱形點擊盒最小邊長（世界單�
 // 高牆淡出：相機在牆一側、看向另一側的任一物品（或寵物）時，視線若穿過牆面就淡出
 var TW_WHY=null; // 測試用：最近一次讓高牆淡出的點
 function tallBlocks(c){
-  var pts=TW_PTS.slice(); if(pet.root) pts.push({x:pet.pos.x,y:pet.pos.y+0.35,z:pet.pos.z});
+  var pts=TW_PTS.slice(); PETS.forEach(function(p){ if(p.root) pts.push({x:p.pos.x,y:p.pos.y+0.35,z:p.pos.z}); });
   for(var i=0;i<pts.length;i++){ var p=pts[i];
     if((c.x-TW.x)*(p.x-TW.x)>=0) continue;
     var t=(TW.x-c.x)/(p.x-c.x), y=c.y+t*(p.y-c.y), z=c.z+t*(p.z-c.z);
@@ -1338,7 +1344,7 @@ function styleRoot(root){
   if(styleKey!=='paper') return;
   root.updateMatrixWorld(true);
   root.traverse(function(m){ if(m.isMesh && m.material && m.material.type==='MeshLambertMaterial' && !m.material.userData.toon){ m.material.userData.toon=1; if(!m.material.map) wcColor(m.material.color); toonify(m.material); } });
-  if(root===pet.root || root===yarn) addLiveOutline(root);
+  if(root===yarn || PETS.some(function(p){ return root===p.root || root===p.yarnObj; })) addLiveOutline(root);
   else if(root===itemRoot) root.children.forEach(function(g){ addStaticOutline(g); });
   else if(root===messRoot) root.children.forEach(function(g){ addStaticOutline(g); });
   else if(root===shell) addStaticOutline(shell, function(m){ var p=m; while(p){ for(var i=0;i<walls.length;i++) if(walls[i].group===p) return true; p=p.parent; } return false; });
@@ -1357,7 +1363,7 @@ function setStyle(k){
   devSave(function(r){ r.style=k; });
   if(q.get('style')){ var u=new URL(location.href); u.searchParams.delete('style'); history.replaceState(null,'',u); }
   if(k==='paper') paperTexture();
-  if(pet.root){ scene.remove(pet.root); disposeTree(pet.root); pet.root=null; } // 寵物材質也要重建
+  dropPetRoots(); // 寵物材質也要重建
   loadTheme(); buildShell(); buildDecor(); buildAll(); // 重建材質（不重新整理頁面）
 }
 // 同材質顏色的靜態小零件合併成一個 mesh（減少 draw call）；只合併 root 的直接子節點、非地毯、無貼圖、不透明的 Lambert
@@ -1623,7 +1629,7 @@ function buildAll(keep){
   renderer.shadowMap.needsUpdate = true;
   buildList();
   if(keep){ [hovered,selected].forEach(function(id){ if(id) setGlow(id,true); }); updateTip(); } else { hovered=null; setSelected(null); }
-  if(keep) pet.mood=stateKey; // 自動更新：寵物留在原地
+  if(keep) PETS.forEach(function(p){ p.mood=stateKey; }); // 自動更新：寵物留在原地
   petSync();
   [shell, decor, itemRoot, messRoot].forEach(styleRoot);
   styleButtons();
@@ -1718,14 +1724,15 @@ function setRay(cx,cy){
   ray.setFromCamera(ndc,camera);
 }
 // 寵物優先判斷：點到寵物（含加大的隱形點擊盒）才算寵物，否則照原本物品判斷
-function petHit(cx,cy){
-  if(!pet.hit) return false;
-  setRay(cx,cy);
-  var ph=ray.intersectObject(pet.hit,false); if(!ph.length) return false;
+function petHit(cx,cy){ // v1.7 回傳點到的那一隻（多隻時取最近的）；沒點到回傳 null
+  setRay(cx,cy); var best=null, bd=1e9;
+  PETS.forEach(function(p){ if(!p.hit) return; var ph=ray.intersectObject(p.hit,false); if(ph.length && ph[0].distance<bd){ bd=ph[0].distance; best=p; } });
+  if(!best) return null;
+  var ph=[{distance:bd}];
   // v1.6.1 遮擋判斷：寵物點擊盒在物品／家具／牆後面時不算點到寵物（原本只看射線有沒有穿過點擊盒，寵物在書架後走動、窩在躺椅後時會攔下物品點擊；pickAt 不看寵物所以測不到）
-  var h=pickHit(cx,cy); if(!h.point) return true;
+  var h=pickHit(cx,cy); if(!h.point) return best;
   var dItem=h.point.distanceTo(camera.position), dPet=ph[0].distance;
-  return dPet <= dItem + 0.05;
+  return dPet <= dItem + 0.05 ? best : null;
 }
 // 回傳第一個可見命中：{id（物品，或 null）, floor（點到地板／地毯）, point（世界座標）}
 function pickHit(cx,cy){
@@ -1847,15 +1854,16 @@ document.getElementById('go').addEventListener('click', function(e){ e.stopPropa
 
 // ── 指標：寵物拖曳（按在寵物上才拖寵物，否則照常轉房間）、點物品、點地板叫寵物過去 ──
 var down=null, petDrag=null, lastInteract=performance.now();
-function noteInteract(){ var was=breathing(); lastInteract=performance.now(); if(!was && pet.st==='nap'){ clearTimeout(petTimer); petTimer=null; petSchedule(); } }
+function noteInteract(){ var was=anyPet(breathing); lastInteract=performance.now(); if(!was && PETS.some(function(p){ return p.st==='nap'; })){ clearTimeout(petTimer); petTimer=null; petSchedule(); } }
 // 用 window 捕獲階段搶在 OrbitControls 之前判斷；按在寵物上就暫停轉動
 window.addEventListener('pointerdown', function(e){
   if(e.target!==canvas) return;
   noteInteract();
   if(e.button>0) return;
-  if(petHit(e.clientX,e.clientY)){
+  var hp=petHit(e.clientX,e.clientY);
+  if(hp){
     controls.enabled=false;
-    petDrag={id:e.pointerId, x:e.clientX, y:e.clientY, moved:false};
+    petDrag={id:e.pointerId, x:e.clientX, y:e.clientY, moved:false, pet:hp}; // v1.7 拖曳作用在按下的那一隻
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   }
 }, true);
@@ -1864,14 +1872,14 @@ window.addEventListener('pointermove', function(e){
   if(!petDrag || e.pointerId!==petDrag.id) return;
   var dx=e.clientX-petDrag.x, dy=e.clientY-petDrag.y;
   if(!petDrag.moved && dx*dx+dy*dy < PET_DRAG_PX*PET_DRAG_PX) return;
-  if(!petDrag.moved){ petDrag.moved=true; petStartDrag(); }
-  petDragTo(e.clientX,e.clientY);
+  var pd=petDrag; withPet(pd.pet, function(){ if(!pd.moved){ pd.moved=true; petStartDrag(); } petDragTo(e.clientX,e.clientY); });
 }, true);
 function endPetDrag(e, cancel){
   if(!petDrag || (e && e.pointerId!==petDrag.id)) return false;
   var d=petDrag; petDrag=null; controls.enabled=true; down=null;
   try{ canvas.releasePointerCapture(d.id); }catch(err){}
-  if(d.moved) petDrop(); else if(!cancel){ var it=petRestItem(); if(it) restItemTap(it); else petReact(); }
+  if(PETS.indexOf(d.pet)<0) return true; // 拖曳中這一隻被移除
+  withPet(d.pet, function(){ if(d.moved) petDrop(); else if(!cancel){ PET_SEL=d.pet; var it=petRestItem(); if(it) restItemTap(it); else petReact(); } }); // v1.7 點寵物＝選取牠（之後點地板移動牠）
   return true;
 }
 // v1.6.1 寵物躺在可點物品上（閱讀躺椅、床尾、坐墊）時，點寵物＝點那件物品（第一下選取，第二下前往）；拖曳仍是抱起寵物
@@ -1889,9 +1897,9 @@ canvas.addEventListener('pointerup', function(e){
   else if(!id && e.pointerType==='mouse' && hovered){ id=hovered; h={id:hovered, floor:false, point:null}; } // 按下瞬間鏡頭慣性微動、游標在物品邊緣：以滑過中的物品為準
   if(id==='oasis'){ if(selected==='oasis'){ openQuotePanel(); return; } setSelected('oasis'); return; } // v1.2：先看金句，再點一次展開
   if(id==='window'){ if(e.pointerType!=='mouse') setSelected('window'); return; } // 窗戶：滑鼠滑過就顯示；手機點一下顯示、點別處關閉；不前往
-  var rsTap = h.point ? restAt(h.point.x,h.point.z,true) : null; // v1.6 點到休息點（床尾、躺椅、窩、懶骨頭…）：寵物走過去吸附躺好（規則同拖曳放手）
-  if(!id){ setSelected(null); if(e.pointerType!=='mouse') setHover(null); if(rsTap) petGoSpot(rsTap); else if(h.point && (h.floor || restAt(h.point.x,h.point.z,true,true))) petGoTo(h.point.x,h.point.z); return; }
-  if(rsTap && selected!==id) petGoSpot(rsTap); // 可點物品本身也是休息點（床、閱讀躺椅）：第一下選取並叫寵物過去，第二下才前往
+  var sp=selPet(), rsTap = h.point ? withPet(sp,function(){ return restAt(h.point.x,h.point.z,true); }) : null; // v1.6 點到休息點（床尾、躺椅、窩、懶骨頭…）：寵物走過去吸附躺好（規則同拖曳放手）；v1.7 由選取中的那一隻（沒選就第一隻）走過去
+  if(!id){ setSelected(null); if(e.pointerType!=='mouse') setHover(null); withPet(sp,function(){ if(rsTap) petGoSpot(rsTap); else if(h.point && (h.floor || restAt(h.point.x,h.point.z,true,true))) petGoTo(h.point.x,h.point.z); }); return; }
+  if(rsTap && selected!==id) withPet(sp,function(){ petGoSpot(rsTap); }); // 可點物品本身也是休息點（床、閱讀躺椅）：第一下選取並叫寵物過去，第二下才前往
   if(selected===id){ go(id); return; }
   setSelected(id);
 });
@@ -1899,7 +1907,7 @@ canvas.addEventListener('pointermove', function(e){
   if(e.pointerType!=='mouse' || e.buttons) return;
   if(performance.now()-lastInteract>1000) noteInteract(); // 滑鼠在房間上移動也算「正在看」
   if(oasisBridge(e.clientX,e.clientY)) return; // 從明信片往上移到金句提示框的路上（提示框下緣外 28px 內）不算離開
-  if(petHit(e.clientX,e.clientY)){ setHover(petRestItem()); canvas.style.cursor='pointer'; return; } // 寵物躺在可點物品上：滑過也顯示該物品
+  var hp=petHit(e.clientX,e.clientY); if(hp){ setHover(withPet(hp,petRestItem)); canvas.style.cursor='pointer'; return; } // 寵物躺在可點物品上：滑過也顯示該物品
   setHover(pick(e.clientX,e.clientY)); canvas.style.cursor=hovered?'pointer':'grab';
 });
 canvas.addEventListener('pointerleave', function(){ setHover(null); });
@@ -1979,7 +1987,7 @@ function setTheme(k){
   if(k===themeKey || !THEMES[k]) return; themeKey=k;
   devSave(function(r){ r.theme=k; });
   if(q.get('theme')){ var u=new URL(location.href); u.searchParams.delete('theme'); history.replaceState(null,'',u); }
-  if(pet.root){ scene.remove(pet.root); disposeTree(pet.root); pet.root=null; } // 寵物描邊顏色跟著色調
+  dropPetRoots(); // 寵物描邊顏色跟著色調
   loadTheme(); buildShell(); buildDecor(); buildAll();
 }
 THEME_ORDER.forEach(function(k){ document.getElementById('th'+k.charAt(0).toUpperCase()+k.slice(1)).addEventListener('click', function(){ setTheme(k); }); });
@@ -2001,7 +2009,7 @@ function tick(now){
     if(tween.t>=1) tween=null; active=true;
   }
   if(controls.update()) active=true;
-  if(pet.dragging) active=true;
+  if(PETS.some(function(p){ return p.dragging; })) active=true;
   if(updateWalls(dt)) active=true;
   petUpdate(now); wxTick(); clockUpdate();
   renderer.render(scene,camera); frames++; mainFrames++;
@@ -2013,7 +2021,7 @@ controls.addEventListener('change', function(){ clampTarget(); kick(); }); // v1
 controls.addEventListener('start', function(){ kick(); if(hovered && !selected) setHover(null); });
 document.addEventListener('visibilitychange', function(){
   if(document.hidden){ clearTimeout(petTimer); petTimer=null; clearTimeout(photoTimer); photoTimer=null; return; } // 隱藏時完全停止
-  pet.last=performance.now(); petSchedule(); schedulePhoto(); // v1.5：畫面在隱藏期間沒變，不重畫整段；資料更新交給 scheduleRefresh
+  PETS.forEach(function(p){ p.last=performance.now(); }); petSchedule(); schedulePhoto(); // v1.5：畫面在隱藏期間沒變，不重畫整段；資料更新交給 scheduleRefresh
 });
 // v1.5 時鐘：每分鐘最多補畫 1 格（分頁隱藏、正在連續重繪時不畫）
 setInterval(function(){ if(document.hidden || running || ctxLost || !clockCv) return; var d=new Date(); if(d.getHours()*60+d.getMinutes()!==clockMin) renderOnce(); }, 15000);
@@ -2433,6 +2441,7 @@ if(breedOk(petType,q.get('breed'))) petBreed=q.get('breed');
 // v1.5 寵物休息點清單（唯一來源）：good／bad＝自己會去的點（cat:true 只有貓會自己去）；
 // area＝家具外框（拖曳放手落在外框外擴 PET_SNAP 內就吸附到這個點、躺下），drop＝'all' 貓狗都可放、'cat' 只有貓放得進（小位置）、'small' 貓與柴犬（大型犬黃金獵犬／薩摩耶身長超出懶骨頭，不吸附）；沒有 area 的是地板點，不吸附
 var PET_SNAP=0.3, BIG_DOG={golden:1,samoyed:1};
+var PET_YIELD_S=1.6; // v1.7 多隻：被別隻擋路最多等幾秒
 var REST={
   petbed:{id:'petbed',name:'寵物窩',x:PETBED.x,y:0.07,z:PETBED.z,ry:Math.PI*0.8,curl:1,area:[PETBED.x-PETBED.rx,PETBED.z-PETBED.rz,PETBED.x+PETBED.rx,PETBED.z+PETBED.rz],drop:'all'},
   bean:{id:'bean',name:'懶骨頭',x:BEANS[0].x-0.05,y:0.34,z:BEANS[0].z,ry:Math.PI/2,cat:true,curl:1,area:[BEANS[0].x-0.6,BEANS[0].z-0.55,BEANS[0].x+0.6,BEANS[0].z+0.55],drop:'small'},
@@ -2497,11 +2506,22 @@ var BREED_DEF={
 };
 function petR(){ var d=BREED_DEF[petBreed]; return (d.tl*0.5+0.06)*PET_SCALE*0.8; } // 寵物碰撞半徑（世界座標）
 // v1.6 拿掉客廳地上的窗前陽光（sunPatch）；寵物曬太陽改去陽台陽光點（PET_SPOTS balsun）
-var pet={root:null,hit:null,p:null,d:null,type:null,breed:null,mood:null,st:'nap',stT:0,napEnd:0,t:0,last:performance.now(),
+// v1.7 同時多隻：每隻一個寵物物件，存在 PETS（單隻＝長度 1）。全域 pet／petType／petBreed／yarn 是「目前處理中這一隻」的暫存器，
+// 所有外部入口（主迴圈、計時器、指標事件、資料更新）都用 withPet／eachPet 切到那一隻再呼叫原本的函式，函式本體不複製
+function makePet(){ return {root:null,hit:null,p:null,d:null,type:null,breed:null,mood:null,st:'nap',stT:0,napEnd:0,t:0,last:performance.now(),
   pos:new T.Vector3(),ry:0,spot:null,path:null,cum:null,walked:0,speed:PET_SPEED,dragging:false,restDrawn:false,play:null,plays:{},fids:{},lastFid:null,
   pose:{lie:1,curl:0,headUp:0,bow:0,phase:0,rollX:0,crouch:0,hop:0,lean:0,headYaw:0,tailYaw:0,paddle:0,gait:0,wagFast:0,tailUp:-1,swipe:0,sit:0,yawn:0,sniff:0,scratch:0,lick:0,knead:0},
-  curlTo:0,react:0,reacts:0,frames:0,walks:0};
+  curlTo:0,react:0,reacts:0,frames:0,walks:0,R:0,waitT:0,wType:null,wBreed:null,yarnObj:null}; }
+var pet=makePet(), PETS=[pet], PET_SEL=null; // PET_SEL＝點選中的寵物（點地板時移動牠；沒選就移動第一隻）
 var petTimer=null, petLastFrame=0, yarn=null;
+var PET_MULTI=roomPrefs.multi, petMem=roomPrefs.list.slice(), petView=petType; // petMem＝記住的名單（關掉多隻時保留，再打開時恢復）；petView＝多隻模式品種按鈕顯示貓或狗
+pet.wType=petType; pet.wBreed=petBreed;
+if(PET_MULTI) petMem.forEach(function(e,i){ if(i===0 || e.breed===petBreed || PETS.length>=3) return; var p=makePet(); p.wType=e.type; p.wBreed=e.breed; PETS.push(p); }); // ?pet／?breed 只覆蓋第一隻
+function usePet(p){ if(!p || p===pet) return; pet.wType=petType; pet.wBreed=petBreed; pet.yarnObj=yarn; pet=p; petType=p.wType; petBreed=p.wBreed; yarn=p.yarnObj||null; }
+function withPet(p,fn){ var o=pet; usePet(p); try{ return fn(); } finally{ usePet(PETS.indexOf(o)>=0?o:PETS[0]); } }
+function eachPet(fn){ PETS.slice().forEach(function(p){ if(PETS.indexOf(p)>=0) withPet(p,function(){ fn(p); }); }); }
+function anyPet(fn){ return PETS.some(function(p){ return withPet(p,function(){ return !!fn(p); }); }); }
+function petCfgList(){ return PETS.map(function(p){ return p===pet ? {type:petType, breed:petBreed} : {type:p.wType, breed:p.wBreed}; }); }
 function rnd(a,b){ return a+Math.random()*(b-a); }
 // 圓滑零件：球體縮放成橢球；段數依大小（大件 18×12、小件 10×8）
 function ell(r,c,x,y,z,sx,sy,sz,p,seg){ var s=seg||18; var m=mesh(new T.SphereGeometry(r,s,Math.max(6,Math.round(s*0.66))),c,x,y,z,p,{cast:false}); m.scale.set(sx,sy,sz); return m; }
@@ -2656,20 +2676,41 @@ function buildPet(){
   }
   root.traverse(function(n){ if(n.isMesh) n.castShadow=false; });
   root.scale.setScalar(PET_SCALE);
-  scene.add(root); pet.root=root; pet.p=P; pet.d=d; pet.type=petType; pet.breed=petBreed;
+  scene.add(root); pet.root=root; pet.p=P; pet.d=d; pet.type=petType; pet.breed=petBreed; pet.R=petR();
   P.shadow.material.opacity = stateKey==='bad' ? 0.1 : 0.16;
   // 換品種後碰撞半徑變了：目前位置若卡進家具就挪到最近空地
   if(pet.pos.y<0.05) petPlaceAt(pet.pos.x,0,pet.pos.z); // 換品種後碰撞半徑變了：卡進家具就挪到最近可站立點（瞬間）
-  if(pet.spot && pet.spot.cat && !cat){ var sp0=resolveSpot(PET_SPOTS[stateKey][0]); pet.spot=sp0; petPlaceAt(sp0.x,sp0.y,sp0.z); }
+  if(pet.spot && pet.spot.cat && !cat){ var sp0=resolveSpot(spotsNow()[0]||PET_SPOTS[stateKey][0]); pet.spot=sp0; petPlaceAt(sp0.x,sp0.y,sp0.z); }
   styleRoot(root);
   petApply(); petButtons();
 }
-function petButtons(){
-  ['Cat','Dog'].forEach(function(k){ var b=document.getElementById('pet'+k), on=petType===k.toLowerCase(); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
-  BREEDS[petType].forEach(function(br,i){ var b=document.getElementById('breed'+i); b.textContent=br.name; b.dataset.breed=br.id; var on=petBreed===br.id; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+function petButtons(){ // v1.7 多隻模式：貓／狗切換品種按鈕顯示哪一類，品種按鈕＝勾選／取消（亮起＝在房間裡）
+  var L=petCfgList(), first=L[0], view=PET_MULTI?petView:first.type, mb=document.getElementById('petMulti');
+  mb.classList.toggle('on',PET_MULTI); mb.setAttribute('aria-pressed',PET_MULTI);
+  ['Cat','Dog'].forEach(function(k){ var b=document.getElementById('pet'+k), on=view===k.toLowerCase(); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  BREEDS[view].forEach(function(br,i){ var b=document.getElementById('breed'+i); b.textContent=br.name; b.dataset.breed=br.id; var on=PET_MULTI ? L.some(function(e){ return e.breed===br.id; }) : first.breed===br.id; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
 }
+function selPet(){ return PETS.indexOf(PET_SEL)>=0 ? PET_SEL : PETS[0]; }
+function dropPetRoots(){ PETS.forEach(function(p){ if(p.root){ scene.remove(p.root); disposeTree(p.root); p.root=null; p.hit=null; } }); } // 換色調／風格、WebGL 恢復：全部寵物重建
+// v1.7 加一隻／移除一隻（移除時幾何、材質、貼圖全部 dispose，毛線球一起清）
+function addPet(type,breed){ var p=makePet(); p.wType=type; p.wBreed=breed; p.last=performance.now(); PETS.push(p); withPet(p,petSync1); return p; }
+function removePet(p){ if(PETS.length<2 || PETS.indexOf(p)<0) return;
+  if(petDrag && petDrag.pet===p){ petDrag=null; controls.enabled=true; showSnap(null); }
+  withPet(p,function(){ clearYarn(); if(pet.root){ scene.remove(pet.root); disposeTree(pet.root); } pet.root=null; pet.hit=null; pet.p=null; pet.play=null; });
+  PETS.splice(PETS.indexOf(p),1); if(PET_SEL===p) PET_SEL=null; usePet(PETS[0]); }
 // 依目前品種過濾休息點；地面點若被家具（含寵物半徑）擋住就移到最近空地
-function spotsNow(){ return PET_SPOTS[stateKey].filter(function(s){ return (!s.cat || petType==='cat') && !(WET && inWet(s.x,s.z)); }); } // v1.6 下雨時不選淋雨區的點
+function spotsNow(){ return PET_SPOTS[stateKey].filter(function(s){ return (!s.cat || petType==='cat') && !(WET && inWet(s.x,s.z)) && !spotTaken(s); }); }
+// v1.7 多隻：休息點一個點只給一隻。別隻躺著的點、正走過去的點，或離牠們太近（兩隻會疊在一起）的點都算佔用
+var PET_DY=0.3; // 高度差超過這個（例如一隻在沙發上、一隻在地上）不算重疊
+function petNeed(o){ return (pet.R||petR())+(o.R||0); } // 兩隻中心的最小水平距離
+function spotTaken(s){ if(PETS.length<2) return false;
+  return PETS.some(function(o){ if(o===pet || !o.root) return false;
+    var pts=[o.pos]; if(o.spot && o.st!=='walk' && o.st!=='wake' && o.st!=='drag') pts.push(o.spot); if(o.to && (o.st==='walk'||o.st==='wake')) pts.push(o.to);
+    if(o.spot && o.spot.id===s.id && o.st!=='walk' && o.st!=='wake') return true; if(o.to && o.to.id===s.id && (o.st==='walk'||o.st==='wake')) return true;
+    return pts.some(function(q){ return Math.abs((q.y||0)-(s.y||0))<PET_DY && Math.hypot(q.x-s.x,q.z-s.z)<petNeed(o); }); }); }
+function petPen(x,y,z){ var m=0; if(PETS.length<2) return 0; // 這一隻放在 (x,y,z) 時和別隻重疊的深度（0＝不重疊）；被抱著的那隻不算
+  PETS.forEach(function(o){ if(o===pet || !o.root || o.st==='drag') return; if(Math.abs(o.pos.y-y)>=PET_DY) return;
+    var d=petNeed(o)-Math.hypot(o.pos.x-x,o.pos.z-z); if(d>m) m=d; }); return m; } // v1.6 下雨時不選淋雨區的點
 function resolveSpot(sp){
   if(sp.y>0.05) return sp;
   if(standable(sp.x,sp.z)) return sp;
@@ -2677,14 +2718,15 @@ function resolveSpot(sp){
   return {id:sp.id,name:sp.name,x:nf.x,y:0,z:nf.z,ry:sp.ry};
 }
 function placePet(){
-  var sp=resolveSpot(spotsNow()[0]);
+  var sp=resolveSpot(spotsNow()[0] || {id:'free',name:'空地',x:NAV_ANCHOR.x,y:0,z:NAV_ANCHOR.z,ry:0}); // v1.7 休息點都被別隻佔走：先放客廳中央空地（petPlaceAt 會避開別隻）
   pet.mood=stateKey; pet.spot=sp; petPlaceAt(sp.x,sp.y,sp.z); pet.ry=sp.ry; pet.path=null; // 好壞切換、資料更新：瞬間移到休息點（不滑行）
   pet.curlTo = (sp.curl||stateKey==='bad')?1:0;
   var P=pet.pose; P.lie=1; P.curl=pet.curlTo; P.bow=0; P.headUp=0; P.rollX=0; P.crouch=0;
   setPetState('nap');
   if(pet.p) pet.p.shadow.material.opacity = stateKey==='bad' ? 0.1 : 0.16;
 }
-function petSync(){
+function petSync(){ eachPet(petSync1); } // v1.7 每一隻各自同步
+function petSync1(){
   if(!pet.root || pet.type!==petType || pet.breed!==petBreed) buildPet();
   if(pet.mood!==stateKey) placePet();
   petApply(); petSchedule();
@@ -2729,7 +2771,8 @@ function blockedAt(x,z,m){
 }
 // v1.6 下雨（雨／雷雨）時寵物只去遮蔽區：自己晃、休息點、點擊目的地、拖曳放手都不會落在淋雨區（blockedAt／segHitsWall 把淋雨區當障礙，連通區重算）
 var WET=false;
-function setWet(w){ w=!!w; if(w===WET) return; WET=w; NAV.R=-1;
+function setWet(w){ w=!!w; if(w===WET) return; WET=w; NAVC={}; eachPet(wetMove); }
+function wetMove(){
   if(!pet.root || pet.st==='drag') return;
   if(WET && pet.pos.z>BAL.z0 && pet.pos.x<BAL_WET_X+petR()){ // 正在淋雨區：瞬間移到最近、不隔牆的遮蔽處
     if(pet.play){ pet.play=null; clearYarn(); resetPlayPose(pet.pose); }
@@ -2743,10 +2786,10 @@ function toCell(x,z){ return [Math.max(0,Math.min(GNX-1,Math.round((x-PET_FLOOR.
 // 舊版在「找不到路」或起終點落在牆的另一側時，會退回直線（findPath 的 [s,g] 後備、終點格子允許從任何方向進入、最後一段直接接到目標），寵物就直線穿牆。
 // 新版：所有移動只在「主要連通區」的格子上走（從客廳中央整片 flood fill，依品種半徑重算）；起點、終點都先接到連通區裡最近、且中間不穿牆的格子；
 // 找不到就停在原地或走到最近可到的格子，永遠不直線穿過去。高處休息點（躺椅、懶骨頭、床尾、窩）只在最後／第一段用跳躍接上，跳躍段也不准穿牆。
-var NAV={R:-1, free:null, comp:null}, NAV_ANCHOR={x:3.6, z:-1.4};
+var NAVC={}, NAV_ANCHOR={x:3.6, z:-1.4}; // v1.7 連通區依半徑分開快取（多隻時品種不同、半徑不同）
 var DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 function navGrid(){
-  var R=petR(); if(NAV.R===R && NAV.wet===WET) return NAV;
+  var R=petR(), key=R.toFixed(4)+(WET?'w':''); if(NAVC[key]) return NAVC[key];
   var N=GNX*GNZ, free=new Uint8Array(N), comp=new Uint8Array(N), i, j;
   for(i=0;i<GNX;i++) for(j=0;j<GNZ;j++) free[i+j*GNX]=blockedAt(cellX(i),cellZ(j))?0:1;
   var a=toCell(NAV_ANCHOR.x,NAV_ANCHOR.z), st=-1, bd=1e9;
@@ -2756,7 +2799,7 @@ function navGrid(){
       for(var k=0;k<8;k++){ var ni=ci+DIRS8[k][0], nj=cj+DIRS8[k][1]; if(ni<0||nj<0||ni>=GNX||nj>=GNZ) continue; var nid=ni+nj*GNX; if(comp[nid]||!free[nid]) continue;
         if(k>=4 && (!free[ni+cj*GNX] || !free[ci+nj*GNX])) continue; // 斜走不切角
         comp[nid]=1; qq.push(nid); } } }
-  NAV.R=R; NAV.wet=WET; NAV.free=free; NAV.comp=comp; return NAV;
+  return (NAVC[key]={R:R, wet:WET, free:free, comp:comp});
 }
 // 線段是否穿過牆類（高牆、玻璃、矮牆、落地窗固定扇、浴室、玄關鞋櫃）或外牆、欄杆
 function segHitsWall(a,b){ var dx=b.x-a.x, dz=b.z-a.z, n=Math.max(1,Math.ceil(Math.sqrt(dx*dx+dz*dz)/0.03));
@@ -2766,13 +2809,13 @@ function segHitsWall(a,b){ var dx=b.x-a.x, dz=b.z-a.z, n=Math.max(1,Math.ceil(Ma
     for(var i=0;i<PET_WALLS.length;i++){ var o=PET_WALLS[i]; if(x>o[0]-0.05&&x<o[2]+0.05&&z>o[1]-0.05&&z<o[3]+0.05) return true; } }
   return false; }
 // 連通區裡離 (x,z) 最近的格子；mode：'line'＝中間直線無障礙、'wall'＝中間不穿牆（跳上／跳下高處、放下時）、'any'＝不限
-function nearestNav(x,z,mode){
+function nearestNav(x,z,mode,ok){ // ok＝額外條件（v1.7 多隻：不和別隻重疊）
   var nv=navGrid(), c=toCell(x,z), best=null, bd=1e9, p={x:x,z:z};
   for(var r=0;r<30;r++){ var rr=(r+1)*PET_GRID; if(best && Math.sqrt(bd)<r*PET_GRID-PET_GRID) break;
     for(var i=c[0]-r;i<=c[0]+r;i++) for(var j=c[1]-r;j<=c[1]+r;j++){
       if(Math.max(Math.abs(i-c[0]),Math.abs(j-c[1]))!==r) continue; if(i<0||j<0||i>=GNX||j>=GNZ) continue; if(!nv.comp[i+j*GNX]) continue;
       var q={x:cellX(i),z:cellZ(j)}, dd=(q.x-x)*(q.x-x)+(q.z-z)*(q.z-z); if(dd>=bd) continue;
-      if(mode==='line' && !clearLine(p,q)) continue; if(mode==='wall' && segHitsWall(p,q)) continue;
+      if(mode==='line' && !clearLine(p,q)) continue; if(mode==='wall' && segHitsWall(p,q)) continue; if(ok && !ok(q)) continue;
       bd=dd; best=q; } }
   return best;
 }
@@ -2827,6 +2870,7 @@ function walkNowhere(){
 function petGoSpot(rs){ // v1.6 點休息點：走過去，到了吸附躺好（startWalk 抵達時照休息點坐面高度放好、settle→打盹）
   if(!pet.root || pet.st==='drag') return; pet.replans=0;
   if(pet.spot && pet.spot.id===rs.id && pet.st==='nap' && Math.abs(pet.pos.x-rs.x)+Math.abs(pet.pos.z-rs.z)<0.05) return; // 已經躺在那裡
+  if(spotTaken(rs)){ petGoTo(rs.x,rs.z); return; } // v1.7 多隻：別隻已經在那裡（或正走過去）→ 只走到旁邊，不疊上去
   startWalk(resolveSpot(rs), PET_TAP_SPEED);
 }
 function petGoTo(x,z){
@@ -2836,11 +2880,15 @@ function petGoTo(x,z){
 // v1.5 寵物位置唯一入口：瞬間放置（初始化、換狀態、放下）走 petPlaceAt；每格移動走 petStep（安全網：下一格進到障礙物就不動，回傳 false 讓呼叫端停下重新尋路）
 function petPlaceAt(x,y,z,carry){
   if(!carry && y<=0.05 && blockedAt(x,z)){ var nf=nearestFree(x,z); if(nf){ x=nf.x; z=nf.z; } }
+  if(!carry && petPen(x,y,z)>0){ // v1.7 多隻：放的位置有別隻 → 放到最近、不隔牆、不重疊的地面（高處被佔就下到地面）
+    var free=function(q){ return petPen(q.x,0,q.z)<=0; }, nq=nearestNav(x,z,'wall',free)||nearestNav(x,z,'any',free);
+    if(nq){ x=nq.x; y=0; z=nq.z; } }
   pet.pos.set(x,y,z);
 }
 function petStep(x,y,z,hop){ // hop＝跳上／跳下高處的跳躍段（整段在空中）：不檢查家具，只檢查牆（v1.6：低矮的窩、坐墊起跳瞬間 y 還很低，舊判斷會誤擋）
   if(!hop && y<=0.05 && blockedAt(x,z) && !blockedAt(pet.pos.x,pet.pos.z)) return false;
   if(segHitsWall(pet.pos,{x:x,z:z}) && !segHitsWall(pet.pos,pet.pos)) return false;
+  var pn=petPen(x,y,z); if(pn>0 && pn>=petPen(pet.pos.x,pet.pos.y,pet.pos.z)-1e-4) return false; // v1.7 多隻：不走進別隻（原本就重疊時只准往分開的方向動）
   pet.pos.set(x,y,z); return true;
 }
 function petStartDrag(){ pet.dragYT=0.35; pet.dragging=true; pet.play=null; clearYarn(); pet.st='drag'; pet.react=0; pet.pose.rollX=0; clearTimeout(petTimer); petTimer=null; kick(); }
@@ -2867,7 +2915,7 @@ function showSnap(r){
 }
 function petDrop(){
   pet.dragging=false; showSnap(null);
-  var rs=restAt(pet.pos.x,pet.pos.z);
+  var rs=restAt(pet.pos.x,pet.pos.z); if(rs && spotTaken(rs)) rs=null; // v1.7 多隻：別隻佔著的休息點不吸附，放回旁邊地面
   if(rs){ pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.path=null; pet.curlTo=(rs.curl||stateKey==='bad')?1:0; setPetState('settle'); kick(); return; } // 吸附：躺上去，之後照打盹邏輯再自己起身
   var p=standable(pet.pos.x,pet.pos.z)?{x:pet.pos.x,z:pet.pos.z}:nearestNav(pet.pos.x,pet.pos.z,'any'); // 放在牆內、家具內、浴室或到不了的角落：放回最近的可站立點
   if(p) petPlaceAt(p.x,0,p.z);
@@ -3028,7 +3076,8 @@ function petHalt(){
   (pet.haltLog=pet.haltLog||[]).push({ph:ph,from:[+x.toFixed(2),+y.toFixed(2),+z.toFixed(2)],to:[+pet.pos.x.toFixed(2),+pet.pos.y.toFixed(2),+pet.pos.z.toFixed(2)],blocked:pet.pos.y<=0.05 && blockedAt(pet.pos.x,pet.pos.z),wall:segHitsWall({x:x,z:z},pet.pos)}); // 測試用紀錄
   clearTimeout(petTimer); petTimer=null;
 }
-function petUpdate(now){
+function petUpdate(now){ eachPet(function(){ petUpdate1(now); }); } // v1.7 每一隻各自更新（主迴圈與寵物低頻迴圈共用）
+function petUpdate1(now){
   if(!pet.root) return;
   var dt=Math.min(0.1,(now-pet.last)/1000); pet.last=now; if(dt<=0) return;
   if(petExpired() && pet.st!=='nap') petHalt(); // 硬性截止（見 petHalt）
@@ -3068,7 +3117,14 @@ function petUpdate(now){
       var rem=total-pet.walked, y=0, fy=pet.fromY, ty=pet.to.y, HA=pet.hopA, HB=pet.hopB; // 跳上／跳下高處：整段第一／最後一段都在空中（不貼地穿過家具）
       if(HA>0 && pet.walked<HA){ var aa=pet.walked/HA; y=lerp(fy,0,aa)+Math.sin(aa*Math.PI)*0.12+0.001; }
       else if(HB>0 && rem<HB){ var bb=1-rem/HB; y=lerp(0,ty,bb)+Math.sin(bb*Math.PI)*0.12+0.001; }
-      if(!petStep(a.x+(b.x-a.x)*u, y, a.z+(b.z-a.z)*u, (HA>0 && pet.walked<HA) || (HB>0 && rem<HB))){ // 安全網：下一格進障礙物 → 停下、重新尋路（最多 3 次，之後就地停下）
+      var nx=a.x+(b.x-a.x)*u, nz=a.z+(b.z-a.z)*u, pn=petPen(nx,y,nz);
+      if(pn>0 && pn>=petPen(pet.pos.x,pet.pos.y,pet.pos.z)-1e-4){ // v1.7 多隻：前面有別隻 → 原地等牠過去；等超過 PET_YIELD_S 秒就在原地停下（目標休息點讓出來，之後再自己挑別處）
+        pet.walked-=adv; P.gait=0; pet.waitT+=dt;
+        if(pet.waitT>PET_YIELD_S){ pet.waitT=0; pet.replans=0; pet.path=null; if(pet.pos.y>0.05) petPlaceAt(pet.pos.x,0,pet.pos.z);
+          pet.spot={id:'wait',name:'讓路',x:pet.pos.x,y:pet.pos.y,z:pet.pos.z,ry:pet.ry}; pet.curlTo=stateKey==='bad'?1:0; setPetState('settle'); }
+        petApply(); return; }
+      pet.waitT=0;
+      if(!petStep(nx, y, nz, (HA>0 && pet.walked<HA) || (HB>0 && rem<HB))){ // 安全網：下一格進障礙物 → 停下、重新尋路（最多 3 次，之後就地停下）
         if(pet.replans<3){ pet.replans++; startWalk(pet.to, pet.speed); } else { pet.replans=0; pet.spot={id:'stop',name:'停下',x:pet.pos.x,y:pet.pos.y,z:pet.pos.z,ry:pet.ry}; setPetState('settle'); }
         petApply(); return; }
       if(pet.walked>=total){ pet.replans=0; pet.spot=pet.to; pet.curlTo=(pet.to.curl||stateKey==='bad')?1:0; // 小位置（窩、懶骨頭、坐墊）蜷起來躺
@@ -3153,17 +3209,18 @@ function petApply(){
   });
 }
 // 寵物自己的低頻迴圈：主迴圈（拖曳 60fps）在跑時只更新姿勢、不重複畫
-function petFps(){
+function petFps(){ var f=0; eachPet(function(){ f=Math.max(f,petFps1()); }); return f; } // v1.7 多隻：取最快的那一隻
+function petFps1(){
   if(!pet.root || document.hidden || ctxLost) return 0;
   if(pet.st==='drag'||pet.st==='pose') return 0;
   if(pet.st==='nap' && pet.react<=0) return breathing() ? PET_NAP_FPS : 0;
   return PET_MOVE_FPS;
 }
 function petSchedule(){
-  if(petTimer || !pet.root || document.hidden || ctxLost || pet.st==='drag') return;
+  if(petTimer || !PETS.some(function(p){ return p.root; }) || document.hidden || ctxLost || PETS.some(function(p){ return p.st==='drag'; })) return;
   var fps=petFps(), now=performance.now(), wait;
   if(fps) wait=Math.max(0, 1000/fps - (now-petLastFrame) - 2);
-  else if(pet.st==='nap' && !pet.restDrawn) wait=0; // 活動時間剛結束：補畫一格靜止姿勢，之後不再排程
+  else if(PETS.some(function(p){ return p.root && p.st==='nap' && !p.restDrawn; })) wait=0; // 活動時間剛結束：補畫一格靜止姿勢，之後不再排程
   else return;
   petTimer=setTimeout(function(){ requestAnimationFrame(petFrame); }, wait);
 }
@@ -3174,7 +3231,7 @@ function petFrame(now){
   if(fps && t-petLastFrame < 1000/fps - 4){ petSchedule(); return; } // 上限保護：未到間隔不畫
   petLastFrame=t;
   if(!running){ petUpdate(now); wxTick(); clockUpdate(); renderer.render(scene,camera); frames++; pet.frames++; }
-  if(pet.st==='nap' && !breathing()) pet.restDrawn=true;
+  eachPet(function(){ if(pet.st==='nap' && !breathing()) pet.restDrawn=true; });
   petSchedule();
 }
 // 點寵物：抬頭搖尾＋愛心；好的一天 70% 接著玩耍，差的一天只反應
@@ -3188,19 +3245,32 @@ function petReact(){
   h.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.8 6.6 4.8c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.6 4.2 7C19.5 16.4 12 21 12 21z" fill="#c48a6c" stroke="#fff" stroke-width="1.2"/></svg>';
   h.style.left=((v.x+1)/2*window.innerWidth)+'px'; h.style.top=((1-v.y)/2*window.innerHeight)+'px';
   document.body.appendChild(h); setTimeout(function(){ h.remove(); },1350);
-  if(stateKey!=='bad' && !reduceMotion && pet.st!=='play' && Math.random()<0.7){ var pp=pet; setTimeout(function(){ if((pp.st==='nap'||pp.st==='settle') && !petExpired()) petPlay(); }, 900); }
+  if(stateKey!=='bad' && !reduceMotion && pet.st!=='play' && Math.random()<0.7){ var pp=pet; setTimeout(function(){ if(PETS.indexOf(pp)>=0 && (pp.st==='nap'||pp.st==='settle') && !petExpired()) withPet(pp,function(){ petPlay(); }); }, 900); }
   clearTimeout(petTimer); petTimer=null; petSchedule();
 }
-function savePet(){ if(TEST_STATE) return; roomSave(function(r){ r.pet={type:petType, breed:petBreed}; }); }
+function savePet(){ // v1.7：type／breed＝第一隻（舊版頁面相容）；list＝名單（關掉多隻時保留記住的其他隻）
+  var L=petCfgList(); petMem = PET_MULTI ? L : L.concat(petMem.filter(function(e){ return e.breed!==L[0].breed; })).slice(0,3);
+  if(TEST_STATE) return; roomSave(function(r){ r.pet={type:L[0].type, breed:L[0].breed, multi:PET_MULTI, list:petMem.map(function(e){ return {type:e.type, breed:e.breed}; })}; }); }
+function setMulti(on){ on=!!on; if(on===PET_MULTI) return; PET_MULTI=on;
+  if(on){ var f=petCfgList()[0]; petView=f.type; petMem.filter(function(e){ return e.breed!==f.breed; }).slice(0,2).forEach(function(e){ addPet(e.type,e.breed); }); }
+  else { while(PETS.length>1) removePet(PETS[PETS.length-1]); }
+  savePet(); clearPetParams(); petButtons(); kick(); petSchedule(); }
+function toggleBreed(type,b){ if(!breedOk(type,b)) return; // 多隻模式勾選／取消一個品種：至少留 1 隻、最多 3 隻
+  var p=PETS.filter(function(x,i){ return petCfgList()[i].breed===b; })[0];
+  if(p){ if(PETS.length<2){ showToast('至少要留 1 隻',''); return; } removePet(p); }
+  else { if(PETS.length>=3){ showToast('最多同時 3 隻','先取消一隻再勾選'); return; } addPet(type,b); }
+  savePet(); clearPetParams(); petButtons(); kick(); petSchedule(); }
 function clearPetParams(){ if(q.get('pet')||q.get('breed')){ var u=new URL(location.href); u.searchParams.delete('pet'); u.searchParams.delete('breed'); history.replaceState(null,'',u); } }
 function setPet(k){
+  if(PET_MULTI){ if(BREEDS[k]){ petView=k; petButtons(); } return; } // v1.7 多隻模式：貓／狗只切換品種按鈕顯示哪一類
   if(k===petType||!BREEDS[k]) return; petType=k;
   var saved=roomLoad().pet; petBreed = saved.type===k ? saved.breed : BREEDS[k][0].id;
   savePet(); clearPetParams(); var pl0=pet.play; buildPet(); if(pl0 && pet.st==='play') endPlay(); pet.play=null; if((pet.st==='walk'||pet.st==='wake') && pet.to){ pet.replans=0; startWalk(pet.to, pet.speed); } kick(); petSchedule();
 }
-function setBreed(b){ if(b===petBreed||!breedOk(petType,b)) return; petBreed=b; savePet(); clearPetParams(); var pl0=pet.play; buildPet(); if(pl0 && pet.st==='play') endPlay(); pet.play=null; if((pet.st==='walk'||pet.st==='wake') && pet.to){ pet.replans=0; startWalk(pet.to, pet.speed); } kick(); }
+function setBreed(b){ if(PET_MULTI){ toggleBreed(petView,b); return; } if(b===petBreed||!breedOk(petType,b)) return; petBreed=b; savePet(); clearPetParams(); var pl0=pet.play; buildPet(); if(pl0 && pet.st==='play') endPlay(); pet.play=null; if((pet.st==='walk'||pet.st==='wake') && pet.to){ pet.replans=0; startWalk(pet.to, pet.speed); } kick(); }
 document.getElementById('petCat').addEventListener('click', function(){ setPet('cat'); });
 document.getElementById('petDog').addEventListener('click', function(){ setPet('dog'); });
+document.getElementById('petMulti').addEventListener('click', function(){ setMulti(!PET_MULTI); });
 ['breed0','breed1','breed2'].forEach(function(id){ document.getElementById(id).addEventListener('click', function(){ setBreed(this.dataset.breed); }); });
 
 // ════════ WebGL context 遺失／恢復（iPhone 記憶體吃緊、切 App 回來時常見）：停迴圈、顯示提示，恢復後整個場景重建 ════════
@@ -3212,7 +3282,7 @@ canvas.addEventListener('webglcontextlost', function(e){
 }, false);
 canvas.addEventListener('webglcontextrestored', function(){
   ctxLost=false; ctxRestores++;
-  if(pet.root){ scene.remove(pet.root); disposeTree(pet.root); pet.root=null; }
+  dropPetRoots();
   loadTheme(); buildShell(); buildDecor(); buildAll();
   resize(); renderer.shadowMap.needsUpdate=true;
   document.getElementById('ctxMsg').classList.remove('show');
@@ -3235,7 +3305,8 @@ window.__room = {ok:true, fit:function(){ var r=canvas.getBoundingClientRect(), 
   getView:function(){ var v=getView(); return {az:v.az*180/Math.PI, pol:v.pol*180/Math.PI, dist:v.dist}; },
   select:function(id){ setSelected(id); kick(); }, selected:function(){ return selected; }, hover:function(id){ setHover(id); }, go:function(id){ go(id); },
   walls:function(){ return walls.map(function(w){return +w.cur.toFixed(2);}); }, twWhy:function(){ return TW_WHY; },
-  info:function(){ return {tris:renderer.info.render.triangles, calls:renderer.info.render.calls, geos:renderer.info.memory.geometries, frames:frames, running:running, dpr:renderer.getPixelRatio()}; },
+  info:function(){ return {tris:renderer.info.render.triangles, calls:renderer.info.render.calls, geos:renderer.info.memory.geometries, tex:renderer.info.memory.textures, frames:frames, running:running, dpr:renderer.getPixelRatio()}; },
+  render:function(){ renderer.render(scene,camera); }, // v1.7 測試用：畫一格（量 renderer.info.memory）
   frames:function(){ return {all:frames, main:mainFrames, pet:pet.frames, running:running, petTimer:!!petTimer}; },
   data:function(){ return JSON.parse(JSON.stringify(DATA)); }, signals:function(){ return badSignals(DATA); },
   growth:function(){ return JSON.parse(JSON.stringify(GROW)); }, mess:function(){ return messRoot.children.length; },
@@ -3244,6 +3315,15 @@ window.__room = {ok:true, fit:function(){ var r=canvas.getBoundingClientRect(), 
   pickAt:function(x,y){ return pick(x,y); }, labFigs:function(){ return groups.lab ? groups.lab.userData.figs : null; }, lab:function(){ return readLab(); },
   loseContext:function(ms){ var ext=renderer.getContext().getExtension('WEBGL_lose_context'); if(!ext) return false; ext.loseContext(); setTimeout(function(){ ext.restoreContext(); }, ms||400); return true; },
   ctx:function(){ return {lost:ctxLost, restores:ctxRestores}; },
+  pets:{ // v1.7 測試用：多隻
+    n:function(){ return PETS.length; }, multi:function(on){ if(on!==undefined) setMulti(on); return PET_MULTI; }, toggle:function(t,b){ toggleBreed(t,b); }, view:function(k){ setPet(k); },
+    list:function(){ var L=petCfgList(); return PETS.map(function(p,i){ return {type:L[i].type, breed:L[i].breed, st:p.st, R:+(p.R||0).toFixed(3), spot:p.spot&&p.spot.id, to:p.to&&p.to.id, pos:[+p.pos.x.toFixed(3),+p.pos.y.toFixed(3),+p.pos.z.toFixed(3)], built:!!p.root}; }); },
+    sel:function(i){ PET_SEL=PETS[i]||null; }, selIdx:function(){ return PETS.indexOf(selPet()); },
+    run:function(i,fn,args){ var p=PETS[i]; if(!p) return null; return withPet(p,function(){ return window.__room.pet[fn].apply(null,args||[]); }); },
+    hitAt:function(x,y){ var p=petHit(x,y); return p?PETS.indexOf(p):-1; }, screen:function(i){ return withPet(PETS[i],function(){ return window.__room.pet.screen(); }); },
+    sim:function(sec,opt){ opt=opt||{}; var log=[], t=performance.now(), n=Math.round(sec/0.04); PETS.forEach(function(p){ p.last=t; });
+      for(var i=0;i<n;i++){ lastInteract=performance.now(); PETS.forEach(function(p){ if(p.st==='nap' && p.react<=0 && !opt.noAuto) p.napEnd=0; }); t+=40; petUpdate(t);
+        log.push(PETS.map(function(p){ return [+p.pos.x.toFixed(3),+p.pos.y.toFixed(3),+p.pos.z.toFixed(3),p.st,+(p.R||0).toFixed(3)]; })); } clearTimeout(petTimer); petTimer=null; return log; } },
   pet:{ type:function(){ return petType; }, breed:function(){ return petBreed; }, set:function(k){ setPet(k); }, setBreed:function(b){ setBreed(b); },
     state:function(){ return {st:pet.st, spot:pet.spot&&pet.spot.id, fps:petFps(), breathing:breathing(), lie:+pet.pose.lie.toFixed(2), pos:[+pet.pos.x.toFixed(2),+pet.pos.y.toFixed(2),+pet.pos.z.toFixed(2)], reacts:pet.reacts, walks:pet.walks, path:pet.path?pet.path.length:0, play:pet.play?pet.play.type:null, plays:pet.plays, speed:pet.speed}; },
     play:function(t){ noteInteract(); return petPlay(t); },
