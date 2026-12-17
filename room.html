@@ -366,7 +366,7 @@ var WX_LOCS=[{id:'taipei',name:'台北',lat:25.0375,lon:121.5637},{id:'taoyuan',
 var BREEDS={cat:[{id:'black',name:'黑貓'},{id:'calico',name:'三花'},{id:'tortie',name:'玳瑁'}], dog:[{id:'shiba',name:'柴犬'},{id:'golden',name:'黃金獵犬'},{id:'samoyed',name:'薩摩耶'}]};
 var THEME_IDS=['linen','cream','cool','graphite'];
 var STYLE_IDS=['pixel','paper']; // 繪製風格：像素（v1.2 以前的樣子）／手繪插圖（分階光影＋描邊＋紙張紋理）
-var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle'];
+var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle','islandkey']; // v1.8 islandkey＝小島鑰匙（房間造訪累積 KEY_NEED 天）
 // ITEM_IDS 保留 'worship'：12-09 使用者要求移除祈福小架，但舊的點擊次數紀錄不刪（只讀不再增加）
 var ITEM_IDS=['sleep','sas','mental','renewable','overview','refueler','optimizer','scratch','aitracker','finance','mentaltool','wordvault','career','podcast','oasis','worship','door','stock','english','reading','lab'];
 // 天氣欄位驗證（快取讀出與 API 回應共用）：天氣代碼 0–99 整數、氣溫 -40～60 ℃、降雨機率 0–100 %；不合格回 null（畫面顯示「—」）
@@ -461,7 +461,9 @@ function devSave(fn){ if(TEST_STATE) return devLoad(); var r=devLoad(); fn(r); l
 // 全部由既有資料推算、只增不減；能從歷史重算的就重算，另存高水位防倒退
 var PLANT_STAGES=[{id:'plant1',name:'盆栽：冒芽',need:3},{id:'plant2',name:'盆栽：雙葉',need:10},{id:'plant3',name:'盆栽：小樹',need:25},{id:'plant4',name:'盆栽：開花',need:50}];
 var PLANT_NAMES=['小苗','冒芽','雙葉','小樹','開花']; // 索引＝GROW.plantStage（0＝還沒到第一階段）
-var RUG_NEED=5, KETTLE_NEED=7;
+var RUG_NEED=5, KETTLE_NEED=7, KEY_NEED=7; // v1.8 小島鑰匙：房間造訪累積 7 天（cc_room_device_v1.visits，各裝置各自計）
+var ISLAND_URL='island-camp.html';
+function visitDays(){ var v=devLoad().visits; return v.length+(v.indexOf(TODAY)<0 && !TEST_STATE ? 1 : 0); } // computeGrowth 在寫入今天造訪之前執行，今天先算進去
 function countSleepGood(){ // sas_sleep_latest.trend180[].durH ≥ 7 的晚數（最近 180 晚可重算），再與高水位取大
   var sl=lsJSON('sas_sleep_latest'), n=0, seen={};
   if(isObj(sl)&&Array.isArray(sl.trend180)) sl.trend180.slice(-200).forEach(function(x){ if(!isObj(x)||!okDate(x.date)||seen[x.date]) return; var h=numIn(x.durH,0,24); if(h!==null&&h>=7){ seen[x.date]=1; n++; } });
@@ -481,11 +483,11 @@ function countWaterDays(){ // refueler_v1：同一天（本地日）喝水加總
 var GROW={}, newUnlocks=[];
 function computeGrowth(){
   var room=roomLoad();
-  var sg=countSleepGood(), rug=countRugDays(), wat=countWaterDays();
+  var sg=countSleepGood(), rug=countRugDays(), wat=countWaterDays(), vis=visitDays();
   var m={ sleepGood:Math.max(sg, room.max.sleepGood), rug:rug, water:wat,
-    learned:Math.max(DATA.learned, room.max.learned), oasis:Math.max(DATA.oasis, room.max.oasis) };
+    learned:Math.max(DATA.learned, room.max.learned), oasis:Math.max(DATA.oasis, room.max.oasis), visits:vis };
   var reached={}; PLANT_STAGES.forEach(function(p){ if(m.sleepGood>=p.need) reached[p.id]=1; });
-  if(rug>=RUG_NEED) reached.rug=1; if(wat>=KETTLE_NEED) reached.kettle=1;
+  if(rug>=RUG_NEED) reached.rug=1; if(wat>=KETTLE_NEED) reached.kettle=1; if(vis>=KEY_NEED) reached.islandkey=1;
   newUnlocks=[];
   if(!TEST_STATE){
     room=roomSave(function(r){
@@ -496,7 +498,7 @@ function computeGrowth(){
   }
   var un=room.unlocked; UNLOCK_IDS.forEach(function(id){ if(reached[id]&&!un[id]) un[id]=TODAY; }); // 測試模式只顯示、不寫入
   var stage=0; PLANT_STAGES.forEach(function(p,i){ if(un[p.id]) stage=i+1; });
-  GROW={m:m, unlocked:un, plantStage:stage, rug:!!un.rug, kettle:!!un.kettle};
+  GROW={m:m, unlocked:un, plantStage:stage, rug:!!un.rug, kettle:!!un.kettle, islandkey:!!un.islandkey};
   DATA.learnedShow=m.learned; DATA.oasisShow=m.oasis;
 }
 computeGrowth();
@@ -926,8 +928,9 @@ var ITEMS = [
     var hb=isTouch?[0.5,0.9,2.6]:[0.3,0.7,2.5]; // 隱形點擊盒：明信片很薄，加大才好點
     mesh(new T.BoxGeometry(hb[0],hb[1],hb[2]), new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,opacity:0}),0.1,-0.1,0,g,{cast:false,recv:false});
  }},
- {id:'door', app:'🚪 小島', name:'上鎖的門', target:'（之後開放：小島）', locked:true,
-  line:function(){return '還沒開放，之後通往小島';},
+ {id:'door', app:'🚪 小島', name:'通往小島的門', target:'露營場（island-camp.html）',
+  get locked(){ return !(GROW && GROW.islandkey); }, // v1.8 取得小島鑰匙後解鎖，前往露營場（同分頁）
+  line:function(){ return (GROW && GROW.islandkey) ? '已有小島鑰匙：點門前往露營場' : '上鎖中・小島鑰匙：房間造訪累積 '+KEY_NEED+' 天（目前 '+Math.min(KEY_NEED,(GROW.m&&GROW.m.visits)||0)+'／'+KEY_NEED+' 天）'; },
   build:function(g){
     g.position.set(W/2-0.02,0,4.1); // 客廳長條前段的大門
     box(0.08,2.85,1.5,C.cream,0,1.425,0,g,{cast:false});
@@ -937,7 +940,7 @@ var ITEMS = [
     box(0.08,0.16,0.14,C.gold,-0.16,1.12,0.45,g);
     mesh(new T.TorusGeometry(0.05,0.015,4,10,Math.PI),C.newsInk,-0.16,1.2,0.45,g,{ry:Math.PI/2});
     var tex=canvasTex(160,80,function(c,w,h){ c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.strokeStyle=C.woodD; c.lineWidth=4; c.strokeRect(2,2,w-4,h-4);
-      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText('之後',w/2,53); });
+      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText(GROW.islandkey?'小島':'之後',w/2,53); });
     box(0.02,0.36,0.66,C.woodD,-0.12,2.25,0,g,{cast:false});
     texPlane(0.6,0.3,tex,-0.135,2.25,0,g,{ry:-Math.PI/2});
  }},
@@ -1893,6 +1896,10 @@ function showToast(title,detail){
 function logClick(id){ if(ITEM_IDS.indexOf(id)<0) return; devSave(function(r){ r.clicks[id]=Math.min(1e7,(r.clicks[id]||0)+1); }); }
 function go(id){
   var it=itemById(id); if(!it) return;
+  if(id==='door'){ // v1.8 小島鑰匙
+    if(it.locked){ var vd=Math.min(KEY_NEED,(GROW.m&&GROW.m.visits)||0); showToast('這扇門還鎖著','小島鑰匙：房間造訪累積 '+KEY_NEED+' 天（目前 '+vd+'／'+KEY_NEED+' 天）'); if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
+    logClick('door'); showToast('通往小島：露營場'); if(window.__room) window.__room.lastGo={id:id,url:ISLAND_URL};
+    if(!(window.__room && window.__room.noNav)) setTimeout(function(){ location.href=ISLAND_URL; }, 700); return; }
   if(it.locked){ showToast('這扇門還鎖著','之後開放：通往小島'); if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
   var url;
   if(id==='lab'){ var lp=readLab(); if(lp.length===1){ labOpen(lp[0]); return; } if(!lp.length) showToast('Lab 沒有可開啟的頁面','請到首頁 🧪 Lab 新增'); else { setSelected('lab'); showToast('公仔櫃裡有 '+lp.length+' 個 Lab 頁面','請從清單選一個'); } if(window.__room) window.__room.lastGo={id:id,url:null}; return; }
@@ -2017,6 +2024,7 @@ function buildColl(){
   var rows=PLANT_STAGES.map(function(p){ return {id:p.id, name:p.name, have:m.sleepGood, need:p.need, unit:'晚', cond:'睡滿 7 小時累積 '+p.need+' 晚（讀 Sleep 最近 180 晚）'}; });
   rows.push({id:'rug', name:'編織地毯', have:m.rug, need:RUG_NEED, unit:'天', cond:'Optimizer 當天任務全部完成累積 '+RUG_NEED+' 天（休假日不計）'});
   rows.push({id:'kettle', name:'水壺', have:m.water, need:KETTLE_NEED, unit:'天', cond:'一天喝水 2000 ml 以上累積 '+KETTLE_NEED+' 天'});
+  rows.push({id:'islandkey', name:'小島鑰匙', have:m.visits||0, need:KEY_NEED, unit:'天', cond:'在這台裝置開房間累積 '+KEY_NEED+' 天（不用連續），取得後大門通往露營場'});
   rows.forEach(function(r){
     var li=document.createElement('li'), got=!!un[r.id]; if(got) li.className='got';
     var b=document.createElement('b'); b.textContent=r.name; li.appendChild(b);
@@ -2030,7 +2038,7 @@ function buildColl(){
 }
 function announceUnlocks(){
   if(!newUnlocks.length) return;
-  var names=newUnlocks.map(function(id){ var p=PLANT_STAGES.filter(function(x){return x.id===id;})[0]; return p?p.name:(id==='rug'?'編織地毯':id==='kettle'?'水壺':id); });
+  var names=newUnlocks.map(function(id){ var p=PLANT_STAGES.filter(function(x){return x.id===id;})[0]; return p?p.name:(id==='rug'?'編織地毯':id==='kettle'?'水壺':id==='islandkey'?'小島鑰匙':id); });
   setTimeout(function(){ showToast('房間裡多了新東西：'+names.join('、'),'點右下角 ✿ 看收集圖鑑'); }, 900);
 }
 
