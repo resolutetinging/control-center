@@ -721,7 +721,7 @@ var ITEMS = [
   line:function(){return '今天 '+(+TODAY.slice(5,7))+' 月 '+(+TODAY.slice(8,10))+' 日（週'+WEEK.charAt(NOW.getDay())+'）・總覽在首頁，前往會回首頁';},
   build:function(g){
     var mo=(+TODAY.slice(5,7))+' 月', dy=String(+TODAY.slice(8,10)), wk='週'+WEEK.charAt(NOW.getDay());
-    g.position.set(SCORNER.x,2.1,-D/2+0.03); // v1.7.1 書房後牆左角（高牆旁），上方是第二個數字鐘
+    g.position.set(W/2-0.03,2.3,RCAL.z); g.rotation.y=-Math.PI/2; // v1.7.3 客廳右牆（明信片串那面牆、寵物窩上方偏前），上方是數字鐘
     var tex=canvasTex(180,200,function(c,w,h){
       c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.fillStyle=C.calRed; c.fillRect(0,0,w,46);
       c.fillStyle='#fff'; c.font='600 26px '+FONT; c.textAlign='center'; c.fillText(mo,w/2,33);
@@ -811,7 +811,7 @@ var ITEMS = [
  {id:'scratch', app:'🗂 Scratchpad', name:'便利貼板', target:'Scratchpad（scratchpad.html）',
   line:function(s){return 'Inbox '+s.inbox+' 筆';},
   build:function(g,s){
-    g.position.set(0.3,2.75,-D/2+0.03); // v1.5 書房後牆右段、外接螢幕上方
+    g.position.set(0.55,2.75,-D/2+0.03); // v1.5 書房後牆右段（v1.7.3 往右 0.25，讓左邊的行情看板與飛鏢靶同高排開）
     box(1.7,1.1,0.06,C.corkFrame,0,0,0,g,{cast:false});
     box(1.56,0.96,0.04,C.cork,0,0,0.03,g,{cast:false});
     var cols=C.notes;
@@ -944,7 +944,7 @@ var ITEMS = [
  {id:'stock', app:'📈 Stock', name:'行情小看板', target:'Stock（stock-tracker）',
   line:function(){return '觀察名單（不顯示行情數字）';},
   build:function(g){
-    g.position.set(-1.2,2.75,-D/2+0.03); g.rotation.y=Math.PI/2; // v1.7.1 書房後牆、便利貼板左邊（同高），面向書房
+    g.position.set(-0.95,2.75,-D/2+0.03); g.rotation.y=Math.PI/2; // v1.7.3 書房後牆、便利貼板左邊，中心高 2.75 與便利貼板、飛鏢靶對齊
     box(0.06,0.86,1.26,C.woodD,0,0,0,g,{cast:false});
     var tex=canvasTex(240,160,function(c,w,h){ c.fillStyle=C.stockBg; c.fillRect(0,0,w,h); c.strokeStyle='rgba(255,255,255,.12)'; c.lineWidth=1;
       for(var i=1;i<4;i++){c.beginPath();c.moveTo(0,i*40);c.lineTo(w,i*40);c.stroke();}
@@ -962,7 +962,7 @@ var ITEMS = [
  {id:'english', app:'🎯 English Sandbox', name:'飛鏢靶', target:'English Sandbox（english-sandbox.html）',
   line:function(){return '英語對話練習';},
   build:function(g){
-    g.position.set(-1.95,1.65,-D/2+0.03); g.rotation.y=Math.PI/2; // v1.7.1 書房後牆、行情看板左下方（便利貼板左邊這一段）
+    g.position.set(-2.15,2.75,-D/2+0.03); g.rotation.y=Math.PI/2; // v1.7.3 書房後牆、行情看板左邊，中心高 2.75 與便利貼板、行情看板對齊（左緣離書櫃 0.07）
     var rings=[[0.5,C.ink],[0.42,C.wall],[0.32,C.dartRed],[0.22,C.wall],[0.12,C.green],[0.05,C.dartRed]];
     rings.forEach(function(r,i){ cyl(r[0],r[0],0.04,14,r[1],-0.02-i*0.012,0,0,g,{rz:Math.PI/2,cast:false}); });
     box(0.3,0.015,0.015,C.blue,-0.2,0.05,0.06,g,{ry:0.3,rz:0.2});
@@ -1115,6 +1115,19 @@ lampLight.position.set(-5.8, 3.65, -1.2); scene.add(lampLight);
 var shell = new T.Group(); scene.add(shell);
 var walls = [];
 var floorMesh = null;
+var lwObj=null; // 左牆淡出群組（buildShell 建立；v1.7.3 臥室鐘掛在這面牆上，所以放最外層）
+// v1.7.3 makeWall 移到最外層：機能核牆（buildApartment）也用同一個建構
+function makeWall(w,h,d,x,y,z,color,test){
+  var m = new T.MeshLambertMaterial({color:color, transparent:true, opacity:1});
+  var g = new T.Group(); shell.add(g);
+  var wm = box(w,h,d,m,x,y,z,g,{cast:false});
+  // 踢腳板
+  var bm = new T.MeshLambertMaterial({color:C.woodL, transparent:true, opacity:1});
+  var bw = w>d ? [w,0.22,d+0.06] : [w+0.06,0.22,d];
+  box(bw[0],bw[1],bw[2],bm,x,0.11,z,g,{cast:false});
+  var obj={group:g, mats:[m,bm], test:test, cur:1, tgt:1};
+  walls.push(obj); return obj;
+}
 function buildShell(){
 shell.userData.styled=null;
 while(shell.children.length){ var c0=shell.children[0]; shell.remove(c0); disposeTree(c0); }
@@ -1132,19 +1145,8 @@ var floorTex = canvasTex(512,512,function(g,w,h){
 });
 var floor = mesh(new T.BoxGeometry(W, 0.12, D), new T.MeshLambertMaterial({map:floorTex}), 0, 0.0, 0, shell, {cast:false});
 floor.position.y=-0.06; floor.userData.walk=true; floorMesh=floor;
-function makeWall(w,h,d,x,y,z,color,test){
-  var m = new T.MeshLambertMaterial({color:color, transparent:true, opacity:1});
-  var g = new T.Group(); shell.add(g);
-  var wm = box(w,h,d,m,x,y,z,g,{cast:false});
-  // 踢腳板
-  var bm = new T.MeshLambertMaterial({color:C.woodL, transparent:true, opacity:1});
-  var bw = w>d ? [w,0.22,d+0.06] : [w+0.06,0.22,d];
-  box(bw[0],bw[1],bw[2],bm,x,0.11,z,g,{cast:false});
-  var obj={group:g, mats:[m,bm], test:test, cur:1, tgt:1};
-  walls.push(obj); return obj;
-}
 makeWall(W+0.4, H, 0.2, 0, H/2, -D/2-0.1, C.wallB, function(c){return c.z < -D/2+0.2;});
-var lwObj=makeWall(0.2, H, D, -W/2-0.1, H/2, 0, C.wall, function(c){return c.x < -W/2+0.2;});
+lwObj=makeWall(0.2, H, D, -W/2-0.1, H/2, 0, C.wall, function(c){return c.x < -W/2+0.2;});
 (function(){ // v1.6 走廊底端（左牆內側、z≈4.5）掛一幅畫：裝飾、不可點；跟著左牆一起淡出
   var pt=canvasTex(256,192,function(g,w,h){ g.fillStyle='#e9e2d3'; g.fillRect(0,0,w,h);
     g.fillStyle='#bcd3dc'; g.fillRect(0,0,w,h*0.55); g.fillStyle='#f1d9a6'; g.beginPath(); g.arc(w*0.72,h*0.24,h*0.11,0,7); g.fill();
@@ -1235,11 +1237,13 @@ var itemRoot = new T.Group(); scene.add(itemRoot);
 var decor = new T.Group(); scene.add(decor);
 // 裝飾（不可點）：地毯、茶几
 // v1.2 格局常數：客廳地毯與茶几、窗戶（客廳後牆、廚房流理台上方）
-var RUG_C={x:4.6,z:0.9}, CT={x:4.6,z:1.0}; // v1.7 座位整組往後退，讓出客化妝室門口動線
+var RUG_C={x:4.6,z:0.5}, CT={x:4.6,z:0.6}; // v1.7.3 整組往後 0.4（中島方向，後方懶骨頭與中島留約 0.73），讓出前方空間；不往左：左邊懶骨頭與書房玻璃牆之間是大型犬進出廚房那一塊的唯一通道（後方與中島之間對黃金獵犬太窄），往左 0.1 黃金獵犬就到不了廚房
+// // v1.7 座位整組往後退，讓出客化妝室門口動線
 var DESK={x:0.6, z:-1.0}; // v1.6 L 型書桌移到書房前後方向的正中間（書房 z -5.5～3.5 的中點）：主桌沿玻璃牆（坐著面向客廳）、轉角延伸段往後牆方向放外接螢幕（螢幕朝前）
 var SHELF={x:TW.x+TW.t/2+0.36, z:DESK.z}; // 書架（WordVault）與梯子（Career）：靠高牆書房側、在書桌座位正後方（v1.6 跟著書桌移到中段）
 var WIN={x:5.15, y:3.05, w:4.9, h:2.4};  // 客廳後牆、廚房檯面上方（v1.6 右端收到 x=7.6，讓出右後角給樹；v1.5 為 5.3 寬）
-var BEANS=[{x:3.4,z:1.0,c:'rust',ry:0},{x:4.6,z:-0.3,c:'green',ry:-Math.PI/2}]; // v1.5 懶骨頭：咖啡桌左側與後側，坐面朝桌子（v1.7 跟著茶几後退）
+var BEANS=[{x:RUG_C.x-1.2,z:CT.z,c:'rust',ry:0},{x:RUG_C.x,z:CT.z-1.3,c:'green',ry:-Math.PI/2}]; // v1.7.3 跟著茶几（相對位置不變）
+// // v1.5 懶骨頭：咖啡桌左側與後側，坐面朝桌子（v1.7 跟著茶几後退）
 var ENTRY={x0:6.73, z0:3.05}; // v1.7 玄關：左緣＝機能核東牆（實牆，取代 v1.5 的矮鞋櫃隔間）；石材地板從這裡鋪到大門
 var CORE={x0:4.8, x1:6.73, z0:2.6, zm:3.6, z1:D/2, wcDoor:[3.65,4.45], stDoor:[2.65,3.55]}; // v1.7 機能核：後段儲藏室（z0～zm）、前段客化妝室（zm～z1，含淋浴）；四面牆全高（v1.7.1，同 TW.h，擋視線時各自淡出）；化妝室口袋拉門在西側、儲藏室隱藏門在東側（玄關）
 var SHOE={x0:6.85, x1:7.95, z0:4.95, z1:D/2, h:3.0}; // v1.7 玄關高鞋櫃：進門右手邊、貼前方落地窗；中下層放鞋、上層放包；避開大門門片掃過範圍
@@ -1257,8 +1261,12 @@ var SOFA={x:-W/2+0.45, z:-0.3}; // v1.7 臥室寬沙發：靠左牆、緊接梳�
 var NSTAND={x:BEDR.x+1.33, z:-D/2+0.45}; // v1.7 床頭櫃移到床的右側（左側讓給衣櫃）
 var PODC={x:-3.98, z:-4.35}; // v1.7 耳機小邊几（Podcast）：床右側、床頭櫃前方
 var CUSH={x:-5.6, z:0.2}; // v1.7 坐墊（Mental Tool）與小圓毯：臥室中央區塊（沙發移到左牆後）
-var SDESK={x0:-1.45, x1:1.35, z0:-D/2, z1:-D/2+0.7, h:1.0}; // v1.7.1 書房後牆長桌：沿便利貼板那面牆（植物右側到書房右端），存錢筒放桌上右端
-var SCORNER={x:-2.95}; // v1.7.1 書房後牆左角（高牆×後牆的轉角）：月曆＋第二個數字鐘
+var SDESK={x0:-2.62, x1:1.42, z0:-D/2, z1:-D/2+0.7, h:1.0}; // v1.7.3 加長：左端接高牆側書櫃、右端到玻璃牆（約 4.0）；原本在左段的裝飾植物移到書房前段
+var SPLANT={x:-2.2, z:2.95}; // v1.7.3 書房裝飾植物：書房前段、走廊矮牆邊（讓出後牆給長桌）
+// // v1.7.1 書房後牆長桌：沿便利貼板那面牆（植物右側到書房右端），存錢筒放桌上右端
+var BALP=[{x:-3.0,z:6.6,sc:0.7,k:'bush'},{x:-1.6,z:BAL.z1-0.4,sc:0.65,k:'grass'},{x:0.0,z:BAL.z1-0.45,sc:1.05,k:'tall'}, // v1.7.3 陽台新增植物：淋雨區三盆
+  {x:3.0,z:BAL.z1-0.35,sc:0.6,k:'grass'},{x:4.9,z:BAL.z1-0.45,sc:0.8,k:'bush'}]; // 遮蔽區兩盆（避開躺椅、曬太陽點）
+var RCAL={z:-1.2}; // v1.7.3 月曆＋第二個數字鐘：客廳右牆（明信片串 z 0.35～2.85 與寵物窩之間的空牆）；書房後角空出來
 var TWSHELF=[[-D/2+0.08,-2.97],[-0.12,CZ0-0.1]]; // v1.7.1 高牆書房側的空位補滿書櫃（z 範圍；中間是原書架與梯子）
 var PAINT={z:4.5}; // v1.6 走廊底端（左牆，x=-W/2）掛畫，裝飾、不可點
 // 物品包圍盒（世界座標）：給提示框定位與高牆淡出判斷用
@@ -1282,9 +1290,9 @@ function tallBlocks(c){
   return false;
 }
 // v1.7.1 機能核牆淡出：相機到任一物品（或寵物）的視線穿過這面牆（3D 包圍盒，線段與盒子相交）就淡出
-function coreBlocks(c,b){
-  var pts=TW_PTS.slice(); if(pet.root) pts.push({x:pet.pos.x,y:pet.pos.y+0.35,z:pet.pos.z});
-  for(var i=0;i<pts.length;i++){ var p=pts[i], t0=0, t1=1, ok=true;
+function coreBlocks(c,b,keep){ // keep＝只看哪些點（v1.7.3 書櫃只看書房側）
+  var pts=TW_PTS.slice(); PETS.forEach(function(q){ if(q.root) pts.push({x:q.pos.x,y:q.pos.y+0.35,z:q.pos.z}); }); // v1.7.3 多隻：每一隻都算
+  for(var i=0;i<pts.length;i++){ var p=pts[i], t0=0, t1=1, ok=true; if(keep && !keep(p)) continue;
     [['x','x0','x1'],['y','y0','y1'],['z','z0','z1']].forEach(function(a){ if(!ok) return; var d=p[a[0]]-c[a[0]], lo=b[a[1]], hi=b[a[2]];
       if(Math.abs(d)<1e-9){ if(c[a[0]]<lo||c[a[0]]>hi) ok=false; return; }
       var u=(lo-c[a[0]])/d, v=(hi-c[a[0]])/d; if(u>v){ var w=u; u=v; v=w; } t0=Math.max(t0,u); t1=Math.min(t1,v); if(t0>t1) ok=false; });
@@ -1404,7 +1412,8 @@ function mergeStatic(root){
 function decoPlant(x,z,sc,kind){
   var g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(sc); decor.add(g);
   cyl(0.3,0.23,0.5,8,C.tan,0,0.25,0,g); cyl(0.28,0.28,0.03,8,C.soil,0,0.5,0,g,{cast:false});
-  if(kind==='tall'){ cyl(0.035,0.045,1.1,5,C.stem,0,1.05,0,g);
+  if(kind==='grass'){ for(var gi=0;gi<9;gi++){ var ga=gi/9*Math.PI*2, gr=0.06+(gi%3)*0.07; mesh(new T.ConeGeometry(0.05,0.55+(gi%4)*0.12,4),gi%2?C.leafL:C.leaf,Math.cos(ga)*gr,0.78+(gi%4)*0.06,Math.sin(ga)*gr,g,{rx:Math.sin(ga)*0.35,rz:-Math.cos(ga)*0.35}); } } // v1.7.3 細葉草（陽台）
+  else   if(kind==='tall'){ cyl(0.035,0.045,1.1,5,C.stem,0,1.05,0,g);
     [[0.3,1.25,0.1,0.32],[-0.28,1.45,-0.05,0.3],[0.12,1.75,-0.2,0.34],[-0.1,1.1,0.25,0.26],[0.05,2.0,0.1,0.28]].forEach(function(l,i){ mesh(new T.IcosahedronGeometry(l[3],0),i%2?C.leafL:C.leaf,l[0],l[1],l[2],g); });
   }else{ [[0,0.75,0,0.36],[0.22,0.68,0.12,0.24],[-0.2,0.7,-0.1,0.26],[0.05,0.95,-0.12,0.22]].forEach(function(l,i){ mesh(new T.IcosahedronGeometry(l[3],0),i%2?C.leafL:C.leaf,l[0],l[1],l[2],g); }); }
   g.updateMatrixWorld(true);
@@ -1431,14 +1440,15 @@ function beanGeo(){ // 豆袋：球體頂點位移（後方 -x 較高、前上�
   g.computeVertexNormals(); return g;
 }
 // v1.6 臥室時鐘改數字鐘（例如 16:40）：外框與底座合併在 decor，數字畫在畫布貼圖上；每次畫面重繪時檢查（clockUpdate），分鐘變了才重畫貼圖；另外每分鐘最多補畫 1 格，分頁隱藏時不畫
-var clockCv=null, clockTex=null, clockMin=-1, CLOCK={x:-5.4, y:4.74, z:-D/2+0.04}; // v1.7.1 臥室窗加大後，鐘移到窗簾桿上方
-var CLOCKS=[CLOCK, {x:SCORNER.x, y:3.05, z:-D/2+0.04}]; // v1.7.1 書房後角（月曆上方）加第二個，共用同一張畫布貼圖（只畫一次）
+var clockCv=null, clockTex=null, clockMin=-1, CLOCK={x:-W/2+0.04, y:2.45, z:(DRESS.z0+DRESS.z1)/2, ry:Math.PI/2, wall:'left'}; // v1.7.3 臥室鐘移到梳妝台鏡子上方（左牆，跟著左牆淡出）
+var CLOCKS=[CLOCK, {x:W/2-0.04, y:3.25, z:RCAL.z, ry:-Math.PI/2}]; // 第二個在客廳右牆月曆上方；兩個共用同一張畫布貼圖（只畫一次）
 function buildClock(){
   clockCv=document.createElement('canvas'); clockCv.width=256; clockCv.height=112;
   clockTex=new T.CanvasTexture(clockCv); clockTex.colorSpace=T.SRGBColorSpace;
-  CLOCKS.forEach(function(k){
-    box(1.06,0.5,0.08,C.woodD,k.x,k.y,k.z,decor,{cast:false}); // 外框
-    var sc=mesh(new T.PlaneGeometry(0.92,0.38), new T.MeshBasicMaterial({map:clockTex}), k.x, k.y, k.z+0.045, decor, {cast:false});
+  CLOCKS.forEach(function(k){ var wl=k.wall==='left'?lwObj:null, g=new T.Group(); g.position.set(k.x,k.y,k.z); g.rotation.y=k.ry||0; (wl?wl.group:decor).add(g);
+    var fm=new T.MeshLambertMaterial({color:C.woodD, transparent:!!wl, opacity:1}), sm=new T.MeshBasicMaterial({map:clockTex, transparent:!!wl, opacity:1}); if(wl) wl.mats.push(fm,sm);
+    box(1.06,0.5,0.08,fm,0,0,0,g,{cast:false}); // 外框
+    var sc=mesh(new T.PlaneGeometry(0.92,0.38), sm, 0, 0, 0.045, g, {cast:false});
     sc.userData.glass=true; });
   clockMin=-1; clockUpdate();
 }
@@ -1463,7 +1473,8 @@ function buildApartment(){
   var r1=cyl(1.0,1.0,0.02,16,C.rugIn,CUSH.x,0.03,CUSH.z,decor,{cast:false}); r1.userData.walk=true;
   var m1=box(0.75,0.02,1.1,C.tan,W/2-0.5,0.016,4.1,decor,{cast:false}); m1.userData.walk=true; // 大門腳踏墊（玄關內）
   // 裝飾植物：書房、客廳、陽台（v1.7 Mental 盆栽移到客廳玻璃牆邊，見 ITEMS mental）
-  decoPlant(-2.0,-5.05,0.85,'bush'); decoPlant(TREE.x,TREE.z,0.95,'tall'); decoPlant(BAL.x0+0.5,BAL.z1-0.45,0.85,'bush'); decoPlant(BAL_WET_X+0.6,BAL.z1-0.45,0.95,'tall'); // v1.6 陽台第二盆移到遮蔽區左端（讓出右前方的躺椅）； v1.5：臥室後牆那盆拿掉（浴室與床頭櫃佔用）、書房植物讓位給 L 型桌、客廳的樹移到右牆邊、陽台第二盆移到右端（讓出躺椅前的走道）
+  BALP.forEach(function(b){ decoPlant(b.x,b.z,b.sc,b.k); }); // v1.7.3 陽台加植物
+  decoPlant(SPLANT.x,SPLANT.z,0.85,'bush'); decoPlant(TREE.x,TREE.z,0.95,'tall'); decoPlant(BAL.x0+0.5,BAL.z1-0.45,0.85,'bush'); decoPlant(BAL_WET_X+0.6,BAL.z1-0.45,0.95,'tall'); // v1.6 陽台第二盆移到遮蔽區左端（讓出右前方的躺椅）； v1.5：臥室後牆那盆拿掉（浴室與床頭櫃佔用）、書房植物讓位給 L 型桌、客廳的樹移到右牆邊、陽台第二盆移到右端（讓出躺椅前的走道）
   // v1.6 陽台：客廳前陽台區右前方，兩張躺椅擺在一起（前＝閱讀躺椅，第 19 件物品見 ITEMS reading；後＝寵物躺椅，裝飾），頭端都朝右，右側小邊桌＋落地燈
   var l2=new T.Group(); l2.position.set(LG2.x,0,LG2.z); loungeParts(l2,2.0,0.9,C.greenL); flatInto(l2,decor);
   var stx=LG.x+1.3, stz=(LG.z+LG2.z)/2+0.1; // 小邊桌：兩張躺椅頭端右側中間
@@ -1491,15 +1502,17 @@ function buildApartment(){
     [0.1,0.85,1.6,2.35].forEach(function(y0,ri){ var z=z0+0.1, i=0; while(true){ var h=0.45+((i*13+ri*7)%5)*0.04, t=0.1+((i*5)%3)*0.03; if(z+t>z1-0.1) break;
       if((i+ri)%9!==8) box(0.42,h,t,fm(cols[(i+ri*2)%cols.length]),x+0.02,y0+h/2,z+t/2,g); z+=t+0.025; i++; } }); // 每 9 本空一格，不會排得太滿
     var bx={x0:x-0.36,x1:x+0.36,y0:0,y1:3.03,z0:z0,z1:z1};
-    walls.push({group:g, mats:Object.keys(mc).map(function(k){ return mc[k]; }), test:function(c){ return coreBlocks(c,bx); }, cur:1, tgt:1}); });
+    // v1.7.3 修正「轉動畫面時看不到」：原本牆後（臥室）的物品也算，高牆一淡出它就跟著淡到 0.07；改成只看書房這一側的物品、最低 0.35
+    walls.push({group:g, mats:Object.keys(mc).map(function(k){ return mc[k]; }), test:function(c){ return coreBlocks(c,bx,function(q){ return q.x>TW.x+TW.t/2; }); }, cur:1, tgt:1, min:0.35}); });
   // v1.7 機能核（客廳前段、玄關左側）：後段儲藏室、前段客化妝室（淋浴＋乾濕分離）；東牆＝玄關左緣，一整面實牆
   // v1.7.1 機能核四面牆改成全高（比照臥室｜書房高牆 TW.h，原為 1.1 矮牆）；每一面各自淡出：擋到後方物品或寵物的視線時淡出、淡出時不擋點擊（規則同 tallBlocks）
-  var CH=TW.h, cw=function(l,along,x,z,y0){ y0=y0||0; var g=new T.Group(); shell.add(g);
-    var m=new T.MeshLambertMaterial({color:C.wallB, transparent:true, opacity:1}), cm=new T.MeshLambertMaterial({color:C.woodL, transparent:true, opacity:1}), hh=CH-y0;
-    if(along) box(l,hh,0.1,m,x,y0+hh/2,z,g,{cast:false}); else box(0.1,hh,l,m,x,y0+hh/2,z,g,{cast:false});
-    if(along) box(l+0.02,0.05,0.14,cm,x,CH+0.025,z,g,{cast:false}); else box(0.14,0.05,l+0.02,cm,x,CH+0.025,z,g,{cast:false});
-    var bx = along ? {x0:x-l/2,x1:x+l/2,z0:z-0.05,z1:z+0.05,y0:y0,y1:CH} : {x0:x-0.05,x1:x+0.05,z0:z-l/2,z1:z+l/2,y0:y0,y1:CH};
-    var o={group:g, mats:[m,cm], test:function(c){ return coreBlocks(c,bx); }, cur:1, tgt:1}; walls.push(o); return o; };
+  // v1.7.3 改用臥室｜書房高牆同一個建構 makeWall（同色 C.wallB、厚 TW.t、踢腳板、木頂蓋、擋視線時淡出）；門楣不要踢腳板
+  var CH=TW.h, ht=TW.t/2, cw=function(l,along,x,z,y0){ y0=y0||0; var hh=CH-y0, w=along?l:TW.t, d=along?TW.t:l;
+    var bx = along ? {x0:x-l/2,x1:x+l/2,z0:z-ht,z1:z+ht,y0:y0,y1:CH} : {x0:x-ht,x1:x+ht,z0:z-l/2,z1:z+l/2,y0:y0,y1:CH};
+    var o=makeWall(w,hh,d,x,y0+hh/2,z,C.wallB,function(c){ return coreBlocks(c,bx); });
+    if(y0>0){ var bb=o.group.children[1]; o.group.remove(bb); bb.geometry.dispose(); o.mats.splice(1,1); }
+    var cm=new T.MeshLambertMaterial({color:C.woodL, transparent:true, opacity:1}); box(w+0.04,0.05,d+0.04,cm,x,CH+0.025,z,o.group,{cast:false}); o.mats.push(cm); // 頂蓋同 TW
+    return o; };
   var cxw=CORE.x1-CORE.x0, ccx=(CORE.x0+CORE.x1)/2;
   cw(cxw+0.1,true,ccx,CORE.z0); cw(cxw,true,ccx,CORE.zm); // 後牆（面客廳）、儲藏室｜化妝室隔間
   var ew=cw(CORE.z1-CORE.z0,false,CORE.x1,(CORE.z0+CORE.z1)/2); // 東牆（玄關側，實牆）
@@ -1507,8 +1520,8 @@ function buildApartment(){
   cw(CORE.wcDoor[1]-CORE.wcDoor[0],false,CORE.x0,(CORE.wcDoor[0]+CORE.wcDoor[1])/2,2.1); // 門楣（門洞高 2.1 以上）
   box(0.06,1.0,0.04,C.woodD,CORE.x0,0.5,CORE.wcDoor[1]-0.02,decor,{cast:false}); // 口袋拉門門片邊緣（拉進牆裡）
   var sm=new T.MeshLambertMaterial({color:C.woodD, transparent:true, opacity:1}), hm=new T.MeshLambertMaterial({color:C.metalD, transparent:true, opacity:1}); ew.mats.push(sm,hm);
-  [CORE.stDoor[0],CORE.stDoor[1]].forEach(function(z){ box(0.02,2.05,0.015,sm,CORE.x1+0.055,1.04,z,ew.group,{cast:false}); }); box(CORE.stDoor[1]-CORE.stDoor[0],0.015,0.02,sm,CORE.x1+0.055,2.07,(CORE.stDoor[0]+CORE.stDoor[1])/2,ew.group,{cast:false,ry:Math.PI/2}); // 儲藏室隱藏門門縫（玄關側，門高 2.05）
-  box(0.02,0.04,0.16,hm,CORE.x1+0.06,1.0,CORE.stDoor[1]-0.15,ew.group,{cast:false}); // 隱藏門把手（跟著東牆淡出）
+  [CORE.stDoor[0],CORE.stDoor[1]].forEach(function(z){ box(0.02,2.05,0.015,sm,CORE.x1+ht+0.005,1.04,z,ew.group,{cast:false}); }); box(CORE.stDoor[1]-CORE.stDoor[0],0.015,0.02,sm,CORE.x1+ht+0.005,2.07,(CORE.stDoor[0]+CORE.stDoor[1])/2,ew.group,{cast:false,ry:Math.PI/2}); // 儲藏室隱藏門門縫（玄關側，門高 2.05）
+  box(0.02,0.04,0.16,hm,CORE.x1+ht+0.01,1.0,CORE.stDoor[1]-0.15,ew.group,{cast:false}); // 隱藏門把手（跟著東牆淡出）
   var wt=canvasTex(128,128,function(g,w,h){ g.fillStyle=C.paperW; g.fillRect(0,0,w,h); g.fillStyle='rgba(60,70,80,.18)'; for(var i=0;i<=4;i++){ g.fillRect(i*w/4-1,0,2,h); g.fillRect(0,i*h/4-1,w,2); } });
   var wf=mesh(new T.PlaneGeometry(cxw-0.1,CORE.z1-CORE.zm-0.1),new T.MeshLambertMaterial({map:wt}),ccx,0.013,(CORE.zm+CORE.z1)/2,decor,{rx:-Math.PI/2,cast:false}); wf.userData.walk=true; // 化妝室磁磚地板
   box(1.15,0.12,0.98,C.paperW,CORE.x0+0.63,0.06,CORE.z1-0.55,decor); // 淋浴盤（貼前方霧面落地窗）
@@ -2507,7 +2520,7 @@ var PET_OBST=[ // v1.6 格局
   [WARD.x0-1,WARD.z0-0.05,WARD.x1+0.03,WARD.z1+0.03],[DRESS.x0-1,DRESS.z0,DRESS.x1+0.03,DRESS.z1], // v1.7 臥室左牆：高衣櫃、梳妝台
   [SOFA.x-1.45,SOFA.z-1.27,SOFA.x+0.47,SOFA.z+1.27], // 臥室寬沙發（v1.7 靠左牆，含扶手）
   [BATH.x0-1,BATH.z0-0.08,BATH.x1+0.08,BATH.z1+0.08], // 浴室（寵物不進去，整間當障礙）
-  [DESK.x-0.7,DESK.z-1.95,DESK.x+0.5,DESK.z+1.2],[DESK.x-1.3,DESK.z-0.7,DESK.x-0.6,DESK.z+0.1],[-2.4,-5.5,-1.6,-4.6],[SHELF.x-0.4,SHELF.z-0.88,SHELF.x+0.4,SHELF.z+0.88],[SHELF.x-0.4,SHELF.z-2.0,SHELF.x+0.5,SHELF.z-1.1], // 書房：L 型桌、椅子、植物、書架、梯子
+  [DESK.x-0.7,DESK.z-1.95,DESK.x+0.5,DESK.z+1.2],[DESK.x-1.3,DESK.z-0.7,DESK.x-0.6,DESK.z+0.1],[SPLANT.x-0.4,SPLANT.z-0.4,SPLANT.x+0.4,SPLANT.z+0.4],[SHELF.x-0.4,SHELF.z-0.88,SHELF.x+0.4,SHELF.z+0.88],[SHELF.x-0.4,SHELF.z-2.0,SHELF.x+0.5,SHELF.z-1.1], // 書房：L 型桌、椅子、植物、書架、梯子
   [SDESK.x0-0.05,-D/2-0.05,SDESK.x1+0.05,SDESK.z1+0.05],[SHELF.x-0.4,TWSHELF[0][0]-0.1,SHELF.x+0.4,TWSHELF[0][1]],[SHELF.x-0.4,TWSHELF[1][0],SHELF.x+0.4,TWSHELF[1][1]+0.1], // v1.7.1 書房後牆長桌、高牆側補滿的書櫃
   [1.6,-5.55,2.55,-4.7],[2.45,-5.55,5.45,-4.75],[ISL.x0-0.05,ISL.z0,ISL.x1+0.05,ISL.z1+0.05],[5.62,-4.65,6.08,-2.2], // 客廳：冰箱、後檯面、中島、吧台椅（v1.6 4 張）
   [MENTAL_P.x-0.45,MENTAL_P.z-0.5,MENTAL_P.x+0.45,MENTAL_P.z+0.45], // v1.7 Mental 盆栽（客廳右後角、樹旁）
@@ -2518,6 +2531,7 @@ var PET_OBST=[ // v1.6 格局
   // 落地窗：固定扇（拉開處可通過）見下方 bdoorSegs()
   [LG.x-0.9,LG.z-0.37,LG.x+0.9,LG.z+0.35],[LG2.x-1.02,D/2,LG2.x+1.02,LG2.z+0.47],[LG.x+1.0,D/2,W/2,LG.z+0.15],[LG.x-0.7,LG.z+0.3,LG.x-0.2,LG.z+0.78], // 陽台：兩張躺椅（並排）、頭端右側邊桌與落地燈、書堆
   [BAL.x0+0.05,BAL.z1-0.9,BAL.x0+0.95,BAL.z1],[BAL_WET_X+0.15,BAL.z1-0.9,BAL_WET_X+1.05,BAL.z1]]; // 陽台盆栽
+BALP.forEach(function(b){ var r=0.33*b.sc+0.05; PET_OBST.push([b.x-r,b.z-r,b.x+r,Math.min(BAL.z1,b.z+r)]); }); // v1.7.3 陽台新增植物
 bdoorSegs().forEach(function(g){ PET_OBST.push([g[0]-0.05,BDOOR.z-0.08,g[1]+0.05,BDOOR.z+0.08]); });
 BEANS.forEach(function(b){ PET_OBST.push([b.x-0.65,b.z-0.6,b.x+0.65,b.z+0.6]); });
 [TW,GLASS].forEach(function(w){ PET_OBST.push([w.x-w.t/2-0.03,w.z0-0.05,w.x+w.t/2+0.03,w.z1+0.03]); });
@@ -2828,7 +2842,7 @@ function toCell(x,z){ return [Math.max(0,Math.min(GNX-1,Math.round((x-PET_FLOOR.
 // 舊版在「找不到路」或起終點落在牆的另一側時，會退回直線（findPath 的 [s,g] 後備、終點格子允許從任何方向進入、最後一段直接接到目標），寵物就直線穿牆。
 // 新版：所有移動只在「主要連通區」的格子上走（從客廳中央整片 flood fill，依品種半徑重算）；起點、終點都先接到連通區裡最近、且中間不穿牆的格子；
 // 找不到就停在原地或走到最近可到的格子，永遠不直線穿過去。高處休息點（躺椅、懶骨頭、床尾、窩）只在最後／第一段用跳躍接上，跳躍段也不准穿牆。
-var NAVC={}, NAV_ANCHOR={x:3.6, z:-1.4}; // v1.7 連通區依半徑分開快取（多隻時品種不同、半徑不同）
+var NAVC={}, NAV_ANCHOR={x:3.0, z:-3.0}; // v1.7.3 錨點改到中島左側開闊處（原 (3.6,-1.4) 太靠近後移的懶骨頭） // v1.7 連通區依半徑分開快取（多隻時品種不同、半徑不同）
 var DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 function navGrid(){
   var R=petR(), key=R.toFixed(4)+(WET?'w':''); if(NAVC[key]) return NAVC[key];
