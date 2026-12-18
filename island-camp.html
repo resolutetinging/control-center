@@ -346,10 +346,10 @@ var terrain;
 
 // 遠方山稜（一圈低多邊形山，霧讓它們變淡）
 (function(){
-  for(var i=0;i<16;i++){ var a=i/16*Math.PI*2+hash01('ra'+i)*0.3, d=55+hash01('rd'+i)*35, hgt=14+hash01('rh'+i)*20, r=16+hash01('rr'+i)*14;
-    var m=cyl(0.4,r,hgt,5+Math.floor(hash01('rs'+i)*3),mat(i%2?C.ridge:C.ridgeFar,{flatShading:true}),Math.sin(a)*d,-12+hgt/2,Math.cos(a)*d-10,world,{cast:false,recv:false});
+  for(var i=0;i<16;i++){ var a=i/16*Math.PI*2+hash01('ra'+i)*0.3, d=130+hash01('rd'+i)*70, hgt=26+hash01('rh'+i)*26, r=34+hash01('rr'+i)*26;
+    var m=cyl(0.4,r,hgt,5+Math.floor(hash01('rs'+i)*3),mat(i%2?C.ridge:C.ridgeFar,{flatShading:true}),Math.sin(a)*d,-14+hgt/2,Math.cos(a)*d,world,{cast:false,recv:false});
     m.rotation.y=hash01('ry'+i)*3;
-    if(hgt>26) cyl(0.3,r*0.22,hgt*0.18,5,mat(C.snow,{flatShading:true}),m.position.x,-12+hgt*0.92,m.position.z,world,{cast:false,recv:false}); }
+    if(hgt>40) cyl(0.3,r*0.2,hgt*0.2,5,mat(C.snow,{flatShading:true}),m.position.x,-14+hgt*0.91,m.position.z,world,{cast:false,recv:false}); }
 })();
 
 // 星空與月亮（夜晚）
@@ -359,11 +359,12 @@ var stars=mesh(new T.SphereGeometry(300,24,12), new T.MeshBasicMaterial({map:can
 var moon=mesh(new T.SphereGeometry(5,20,14), new T.MeshBasicMaterial({color:'#efe9d6', fog:false}), -90,110,-220, scene,{cast:false,recv:false});
 
 // 雲海：平台下方一整片雲（雲團＋底層雲毯）
-var sea=new T.Group(); world.add(sea); var seaMats=[], seaPuffs=[];
+var sea=new T.Group(); world.add(sea); var seaMats=[], seaPuffs=[], haze=null;
 (function(){
   var tex=canvasTex(512,512,function(g,w,h){ var gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.55,'rgba(255,255,255,.92)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
   var blanket=new T.MeshLambertMaterial({color:'#ffffff', map:tex, transparent:true, depthWrite:false}); seaMats.push(blanket);
   mesh(new T.CircleGeometry(160,48),blanket,0,-3.0,0,sea,{cast:false,recv:false,rx:-Math.PI/2});
+  var hz=new T.MeshBasicMaterial({color:'#ffffff', map:tex, transparent:true, opacity:0.55, depthWrite:false}); haze=mesh(new T.CircleGeometry(120,40),hz,0,-9,0,world,{cast:false,recv:false,rx:-Math.PI/2}); // 沒有雲海時山腳一層淡淡的霧（顏色跟地平線）
   var pm=new T.MeshLambertMaterial({color:'#ffffff'}); seaMats.push(pm);
   for(var i=0;i<70;i++){ var a=hash01('ca'+i)*Math.PI*2, d=11+Math.pow(hash01('cd'+i),0.7)*70, s=2.2+hash01('cs'+i)*4.5;
     var m=mesh(new T.SphereGeometry(1,12,8),pm,Math.sin(a)*d,-2.7+hash01('cy'+i)*0.9,Math.cos(a)*d,sea,{cast:false,recv:false}); m.scale.set(s*1.4,s*0.38,s);
@@ -392,8 +393,8 @@ var FIRE_G, flames=[], embers;
   for(var j=0;j<5;j++){ var la=j/5*Math.PI*2, lg=cyl(0.055,0.06,0.95,6,j%2?C.wood:C.woodD,Math.cos(la)*0.18,0.28,Math.sin(la)*0.18,fg); lg.rotation.set(0,-la,0); lg.rotateZ(0.62); }
   embers=mesh(new T.CircleGeometry(0.34,14),new T.MeshBasicMaterial({color:'#e2632b', transparent:true, opacity:0.8}),0,0.03,0,fg,{cast:false,recv:false,rx:-Math.PI/2});
   var fcols=['#f08a3c','#f6b24a','#fbe08a'];
-  [[0,0,0.3,1.0],[0.09,0.05,0.2,0.75],[-0.08,-0.06,0.18,0.7],[0.02,-0.02,0.13,0.55]].forEach(function(f,k){
-    var m=mesh(new T.ConeGeometry(f[2],f[3],7),new T.MeshBasicMaterial({color:fcols[Math.min(2,k)], transparent:true, opacity:0.88, depthWrite:false}),f[0],0,f[1],fg,{cast:false,recv:false});
+  [[0,0,0.2,0.9,0],[0.12,0.06,0.13,0.62,0],[-0.11,-0.05,0.13,0.58,0],[0.03,-0.13,0.11,0.5,1],[-0.04,0.12,0.11,0.48,1],[0.01,0.0,0.1,0.62,2]].forEach(function(f,k){
+    var m=mesh(new T.ConeGeometry(f[2],f[3],6),new T.MeshBasicMaterial({color:fcols[f[4]], transparent:true, opacity:0.82, depthWrite:false}),f[0],0,f[1],fg,{cast:false,recv:false});
     flames.push({m:m, h:f[3], ph:k*1.7}); });
   // 兩張折疊椅（面向營火）
   CHAIRS.forEach(function(c,ci){ var g=new T.Group(); g.position.set(c.x,gy(c.x,c.z),c.z); g.rotation.y=c.ry; world.add(g);
@@ -435,11 +436,11 @@ function applySky(){
   var h=hourNow(), ph=phaseOf(h), s=SKY[ph]; PH=ph; SEA=seaCalc(h);
   var top=gradeHex(s.top), hor=gradeHex(s.hor), st=document.documentElement.style;
   st.setProperty('--skyT',top); st.setProperty('--skyH',hor);
-  scene.fog=new T.Fog(hor, 45, 150);
+  scene.fog=new T.Fog(hor, 70, 260);
   hemi.color.set(s.hs); hemi.groundColor.set(s.hg); hemi.intensity=s.hi; amb.intensity=s.amb;
   sun.color.set(s.sun); sun.intensity=s.sunI; sun.position.set(s.pos[0],s.pos[1],s.pos[2]); sun.target.position.set(0,0,0);
   stars.visible=ph==='night'; moon.visible=ph==='night';
-  sea.visible=SEA.on; seaMats.forEach(function(m){ m.color.set(gradeHex(s.cloud)); });
+  sea.visible=SEA.on; haze.visible=!SEA.on; haze.material.color.set(hor); seaMats.forEach(function(m){ m.color.set(gradeHex(s.cloud)); });
   var dk=s.dark; fireLight.intensity=dk*9*FIRE_K; lampLight.intensity=dk*5;
   lampMats.forEach(function(m){ m.color.set(dk>0?'#ffe2a6':'#e6e0d0'); });
   var sub=PHASE_NAME[ph]+'・'+(SEA.on?'今天看得到雲海':'今天沒有雲海')+'・營火'+(COMBAT==null?'中等':'戰力 '+COMBAT);
@@ -879,6 +880,7 @@ window.__island={
 // ════════ 啟動 ════════
 resize();
 applySky();
+fireTick(0);
 initPets();
 resetView();
 renderer.shadowMap.needsUpdate=true;
