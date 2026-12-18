@@ -354,7 +354,7 @@ var terrain;
 
 // 星空與月亮（夜晚）
 var stars=mesh(new T.SphereGeometry(300,24,12), new T.MeshBasicMaterial({map:canvasTex(2048,1024,function(g,w,h){ g.clearRect(0,0,w,h);
-  for(var i=0;i<1400;i++){ var x=hash01('sx'+i)*w, y=hash01('sy'+i)*h*0.55, r=hash01('sr'+i), a=0.35+hash01('sa'+i)*0.65; g.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')'; g.beginPath(); g.arc(x,y,r<0.9?0.8:1.6,0,7); g.fill(); } }),
+  for(var i=0;i<900;i++){ var x=hash01('sx'+i)*w, y=hash01('sy'+i)*h*0.5, r=hash01('sr'+i), a=0.5+hash01('sa'+i)*0.5; g.fillStyle='rgba(255,252,240,'+a.toFixed(2)+')'; g.beginPath(); g.arc(x,y,r<0.85?2.2:3.6,0,7); g.fill(); } }),
   side:T.BackSide||1, transparent:true, depthWrite:false, fog:false}),0,0,0,scene,{cast:false,recv:false});
 var moon=mesh(new T.SphereGeometry(5,20,14), new T.MeshBasicMaterial({color:'#efe9d6', fog:false}), -90,110,-220, scene,{cast:false,recv:false});
 
@@ -365,10 +365,11 @@ var sea=new T.Group(); world.add(sea); var seaMats=[], seaPuffs=[], haze=null;
   var blanket=new T.MeshLambertMaterial({color:'#ffffff', map:tex, transparent:true, depthWrite:false}); seaMats.push(blanket);
   mesh(new T.CircleGeometry(160,48),blanket,0,-3.0,0,sea,{cast:false,recv:false,rx:-Math.PI/2});
   var hz=new T.MeshBasicMaterial({color:'#ffffff', map:tex, transparent:true, opacity:0.55, depthWrite:false}); haze=mesh(new T.CircleGeometry(120,40),hz,0,-9,0,world,{cast:false,recv:false,rx:-Math.PI/2}); // 沒有雲海時山腳一層淡淡的霧（顏色跟地平線）
-  var pm=new T.MeshLambertMaterial({color:'#ffffff'}); seaMats.push(pm);
-  for(var i=0;i<70;i++){ var a=hash01('ca'+i)*Math.PI*2, d=11+Math.pow(hash01('cd'+i),0.7)*70, s=2.2+hash01('cs'+i)*4.5;
-    var m=mesh(new T.SphereGeometry(1,12,8),pm,Math.sin(a)*d,-2.7+hash01('cy'+i)*0.9,Math.cos(a)*d,sea,{cast:false,recv:false}); m.scale.set(s*1.4,s*0.38,s);
-    seaPuffs.push({m:m, a:a, d:d, sp:0.004+hash01('cv'+i)*0.006}); }
+  var pm=new T.MeshLambertMaterial({color:'#ffffff', transparent:true, opacity:0.93}); seaMats.push(pm);
+  for(var i=0;i<46;i++){ var a=hash01('ca'+i)*Math.PI*2, d=11+Math.pow(hash01('cd'+i),0.8)*55, s=1.1+hash01('cs'+i)*1.6; // 一朵雲＝3–4 顆壓扁的球，貼在雲毯上
+    var cg=new T.Group(); cg.position.set(Math.sin(a)*d,-3.05,Math.cos(a)*d); cg.rotation.y=hash01('cr'+i)*3; sea.add(cg);
+    for(var j=0;j<3+(i%2);j++){ var m=mesh(new T.SphereGeometry(1,12,8),pm,(j-1.2)*s*0.9,0,(hash01('cj'+i+j)-0.5)*s,cg,{cast:false,recv:false}); var k=s*(0.75+hash01('ck'+i+j)*0.5); m.scale.set(k*1.2,k*0.42,k); }
+    seaPuffs.push({m:cg, a:a, d:d, sp:0.004+hash01('cv'+i)*0.006}); }
 })();
 
 // ── 營地物件 ──
