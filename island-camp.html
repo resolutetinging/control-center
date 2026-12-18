@@ -361,10 +361,13 @@ var STAR_URL=(function(){ var cv=document.createElement('canvas'); cv.width=1200
 // 雲海：平台下方一整片雲（雲團＋底層雲毯）
 var sea=new T.Group(); world.add(sea); var seaMats=[], seaPuffs=[], haze=null;
 (function(){
-  var tex=canvasTex(512,512,function(g,w,h){ var gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.55,'rgba(255,255,255,.92)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
-  var blanket=new T.MeshLambertMaterial({color:'#ffffff', map:tex, transparent:true, depthWrite:false}); seaMats.push(blanket);
-  mesh(new T.CircleGeometry(160,48),blanket,0,-3.0,0,sea,{cast:false,recv:false,rx:-Math.PI/2});
-  var hz=new T.MeshBasicMaterial({color:'#ffffff', map:tex, transparent:true, opacity:0.55, depthWrite:false}); haze=mesh(new T.CircleGeometry(120,40),hz,0,-9,0,world,{cast:false,recv:false,rx:-Math.PI/2}); // 沒有雲海時山腳一層淡淡的霧（顏色跟地平線）
+  // 12-18：原本用放射漸層貼圖做邊緣淡出，iPhone WebKit 在大面積半透明貼圖上出現彩色雜訊；改成多層同心圓疊加（不用貼圖），中心較實、往外漸淡
+  function softDisc(R,y0,dy,n,op,Ctor,parent,list){ var g=new T.Group(); g.position.y=y0; parent.add(g);
+    for(var i=0;i<n;i++){ var r=R*(0.55+0.45*(n-i)/n), m=new Ctor({color:'#ffffff', transparent:true, opacity:op, depthWrite:false}); list.push(m);
+      mesh(new T.CircleGeometry(r,48),m,0,i*dy,0,g,{cast:false,recv:false,rx:-Math.PI/2}); }
+    return g; }
+  softDisc(160,-3.0,0.004,8,0.32,T.MeshLambertMaterial,sea,seaMats);
+  var hazeMats=[]; haze=softDisc(120,-9,0.004,6,0.14,T.MeshBasicMaterial,world,hazeMats); haze.userData.mats=hazeMats; // 沒有雲海時山腳一層淡淡的霧（顏色跟地平線）
   var pm=new T.MeshLambertMaterial({color:'#ffffff', transparent:true, opacity:0.93}); seaMats.push(pm);
   for(var i=0;i<46;i++){ var a=hash01('ca'+i)*Math.PI*2, d=11+Math.pow(hash01('cd'+i),0.8)*55, s=1.1+hash01('cs'+i)*1.6; // 一朵雲＝3–4 顆壓扁的球，貼在雲毯上
     var cg=new T.Group(); cg.position.set(Math.sin(a)*d,-3.05,Math.cos(a)*d); cg.rotation.y=hash01('cr'+i)*3; sea.add(cg);
@@ -441,7 +444,7 @@ function applySky(){
   hemi.color.set(s.hs); hemi.groundColor.set(s.hg); hemi.intensity=s.hi; amb.intensity=s.amb;
   sun.color.set(s.sun); sun.intensity=s.sunI; sun.position.set(s.pos[0],s.pos[1],s.pos[2]); sun.target.position.set(0,0,0);
   document.body.classList.toggle('stars', ph==='night' && !!STAR_URL); if(STAR_URL) st.setProperty('--stars','url('+STAR_URL+')');
-  sea.visible=SEA.on; haze.visible=!SEA.on; haze.material.color.set(hor); seaMats.forEach(function(m){ m.color.set(gradeHex(s.cloud)); });
+  sea.visible=SEA.on; haze.visible=!SEA.on; haze.userData.mats.forEach(function(m){ m.color.set(hor); }); seaMats.forEach(function(m){ m.color.set(gradeHex(s.cloud)); });
   var dk=s.dark; fireLight.intensity=dk*9*FIRE_K; lampLight.intensity=dk*5;
   lampMats.forEach(function(m){ m.color.set(dk>0?'#ffe2a6':'#e6e0d0'); });
   var sub=PHASE_NAME[ph]+'・'+(SEA.on?'今天看得到雲海':'今天沒有雲海')+'・營火'+(COMBAT==null?'中等':'戰力 '+COMBAT);
