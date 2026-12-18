@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%220.9em%22 font-size=%2290%22>⛺</text></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Camp｜Control Center</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#e8e4de;--bg2:#ede9e3;--card:#f4f1ec;--ink:#28261f;--sub:#55514a;--faint:#7a7570;--border:rgba(40,38,32,.09);--bstr:rgba(40,38,32,.16);--deep:#5c7a96;--panel:rgba(244,241,236,.9);--skyT:#9dbcd6;--skyH:#e6eef2}
+html,body{height:100%;overflow:hidden}
+body{background:linear-gradient(180deg,var(--skyT) 0%,var(--skyH) 72%,var(--skyH) 100%);color:var(--ink);font-family:Verdana,-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',sans-serif;font-style:normal}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;z-index:0}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));pointer-events:none;z-index:10}
+.top>*{pointer-events:auto}
+.back{height:36px;padding:0 13px 0 11px;border-radius:100px;background:var(--panel);border:1px solid var(--bstr);box-shadow:0 2px 12px rgba(40,38,32,.1);display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);text-decoration:none;white-space:nowrap}
+.back:hover{background:var(--card)}
+.ttl{background:var(--panel);border:1px solid var(--bstr);border-radius:100px;padding:7px 14px;pointer-events:none}
+h1{font-size:14px;font-weight:600;letter-spacing:.06em;display:inline}
+h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:8px;letter-spacing:.03em}
+.corner{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:12}
+.ib{width:32px;height:32px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--bstr);color:var(--sub);font:inherit;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ib:focus-visible,.back:focus-visible,.panel button:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11.5px;color:var(--faint);background:var(--panel);border:1px solid var(--border);border-radius:100px;padding:6px 14px;white-space:nowrap;z-index:5;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 40px);transform:translateX(-50%) translateY(8px);background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:11px 16px;font-size:12.5px;box-shadow:0 8px 28px rgba(40,38,32,.18);opacity:0;transition:.2s;z-index:30;max-width:92vw;text-align:center;pointer-events:none;line-height:1.55;color:var(--ink)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast b{font-weight:600}
+#toast small{display:block;color:var(--faint);font-size:11px}
+.panel{position:fixed;right:12px;top:64px;bottom:56px;width:290px;background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:12px 14px;overflow:auto;z-index:15;display:none;box-shadow:0 8px 28px rgba(40,38,32,.14);color:var(--ink)}
+.panel.show{display:block}
+.panel h3{font-size:12px;color:var(--faint);font-weight:600;letter-spacing:.08em;margin:2px 0 8px}
+.panel h4{font-size:12.5px;font-weight:600;margin:12px 0 4px}
+.panel ul{list-style:none}
+.panel li{font-size:12px;line-height:1.6;color:var(--sub);padding:2px 0 2px 12px;position:relative}
+.panel li::before{content:'・';position:absolute;left:0;color:var(--faint)}
+.panel p{font-size:11px;color:var(--faint);line-height:1.6;margin-top:10px}
+#ctxMsg,#noGL{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:14px 18px;font-size:12.5px;color:var(--sub);z-index:38;box-shadow:0 8px 28px rgba(40,38,32,.16);text-align:center;line-height:1.7}
+#ctxMsg.show,#noGL.show{display:block}
+#noGL a{color:var(--deep)}
+body.stars{background:var(--stars) center top/cover no-repeat,linear-gradient(180deg,var(--skyT) 0%,var(--skyH) 72%,var(--skyH) 100%)}
+body.dark{--border:rgba(255,255,255,.1);--bstr:rgba(255,255,255,.2)}
+body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+@media (max-width:600px){
+  h1 small{display:block;margin:2px 0 0}
+  .top{gap:6px;padding:10px}
+  .panel{left:12px;right:12px;width:auto;top:auto;bottom:96px;max-height:56vh}
+  #hint{font-size:11px;bottom:56px;white-space:normal;width:88vw;text-align:center}
+}
+</style>
+</head><body>
+<canvas id="cv" tabindex="0" aria-label="3D 露營場：拖曳轉動，滾輪或雙指縮放，右鍵或 Shift 加拖曳平移；點寵物選取、點地面叫牠過去，按住寵物可抱起移動"></canvas>
+<div class="top">
+  <a class="back" href="./room.html" aria-label="回房間" title="回房間">&#8592; 回房間</a>
+  <div class="ttl"><h1>露營場<small id="sub"></small></h1></div>
+</div>
+<div class="corner">
+  <button class="ib" id="bReset" type="button" aria-label="回正（回到預設視角）" title="回正">&#8635;</button>
+  <button class="ib" id="bInfo" type="button" aria-label="這裡的規則說明" title="說明" aria-expanded="false" aria-controls="info">&#9432;</button>
+</div>
+<section id="info" class="panel" aria-label="露營場說明">
+  <h3>露營場</h3>
+  <ul><li>山上的一塊營地，週末來坐坐就好，不用做任何事。</li><li>這頁只讀資料、不存任何東西：色調與寵物跟房間一樣，在房間裡改。</li></ul>
+  <h4>雲海什麼時候出現</h4>
+  <ul id="seaRules"></ul>
+  <h4>晝夜</h4>
+  <ul><li>依這台裝置的時間：5–7 點日出、7 點到 16 點半白天、16 點半到 19 點黃昏、19 點以後夜晚（有星空）。</li><li>黃昏、夜晚與日出時，營火和營燈會亮。</li></ul>
+  <h4>營火</h4>
+  <ul id="fireRules"></ul>
+  <h4>寵物</h4>
+  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻）。</li><li>點寵物選取，再點地面叫牠走過去；到不了的地方會走到最近可以到的位置。</li><li>按住寵物可以抱起來移動，放下的地方不能站時會放回最近可以站的地方。</li><li>上下右後方的觀景台只能走坡道；不會走到崖邊。</li></ul>
+  <p>資料都由既有紀錄推算；天氣用房間已存的快取，這頁不連網抓天氣。</p>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="hint">拖曳轉動・右鍵或 Shift 拖曳平移・點寵物選取、點地面叫牠過去・按住寵物抱起</div>
+<div id="ctxMsg" role="status" aria-live="polite">畫面暫時中斷，正在恢復…</div>
+<div id="noGL" role="status">這台裝置無法顯示 3D 露營場（WebGL 未啟用）。<br><a href="./room.html">回房間</a></div>
+
+<script src="vendor/three-r187-room.min.js"></script>
+<script>
+(function(){
+'use strict';
+// ════════ 露營場（小島第一座）：只讀 localStorage，不新增、不寫入任何 key（cc_track.js 除外） ════════
+var q=new URLSearchParams(location.search);
+var reduceMotion=!!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var isTouch=!!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function _localDateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+var TODAY=_localDateKey(new Date());
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsJSON(k){ var r=lsGet(k); if(r==null) return null; try{ return JSON.parse(r); }catch(e){ return null; } }
+function isObj(o){ return !!o && typeof o==='object' && !Array.isArray(o); }
+function numIn(v,lo,hi){ if(v===null||v===undefined||v===''||typeof v==='boolean'||typeof v==='object') return null; var n=Number(v); return (Number.isFinite(n)&&n>=lo&&n<=hi)?n:null; }
+var DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+function okDate(s){ return typeof s==='string' && DATE_RE.test(s); }
+function utcOf(s){ return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)); }
+function dayDiff(a,b){ return Math.round((utcOf(b)-utcOf(a))/86400000); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function lerp(a,b,k){ return a+(b-a)*k; }
+function sstep(a,b,v){ var t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }
+function hash01(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return (h>>>0)/4294967296; }
+
+// ── 讀房間的 key（只讀）：cc_room_v1.pet（同 room.html cleanRoom 的寵物部分）、cc_room_device_v1.theme／wxLoc／wx ──
+var ROOM_KEY='cc_room_v1', DEV_KEY='cc_room_device_v1';
+var WX_LOCS=[{id:'taipei',name:'台北'},{id:'taoyuan',name:'桃園'}]; // 與 room.html WX_LOCS 的 id 一致（這頁不抓天氣，只讀快取）
+var BREEDS={cat:[{id:'black',name:'黑貓'},{id:'calico',name:'三花'},{id:'tortie',name:'玳瑁'}], dog:[{id:'shiba',name:'柴犬'},{id:'golden',name:'黃金獵犬'},{id:'samoyed',name:'薩摩耶'}]};
+var THEME_IDS=['linen','cream','cool','graphite'];
+function breedOk(type,b){ return (BREEDS[type]||[]).some(function(x){ return x.id===b; }); }
+function readPets(){ // 規則同 room.html cleanRoom：type／breed＝第一隻；multi===true 且 list 全部合法（≤3、品種不重複）才多隻
+  var o=lsJSON(ROOM_KEY), first={type:'cat',breed:'black'}, list;
+  if(isObj(o) && isObj(o.pet) && (o.pet.type==='cat'||o.pet.type==='dog')) first={type:o.pet.type, breed:breedOk(o.pet.type,o.pet.breed)?o.pet.breed:BREEDS[o.pet.type][0].id};
+  var qp=q.get('pet'); if(qp==='cat'||qp==='dog'){ first={type:qp, breed:breedOk(qp,q.get('breed'))?q.get('breed'):BREEDS[qp][0].id}; } // 測試參數只覆蓋第一隻
+  list=[first];
+  if(isObj(o) && isObj(o.pet) && o.pet.multi===true && Array.isArray(o.pet.list) && o.pet.list.length && o.pet.list.length<=3){
+    var L=[first], bad=false;
+    o.pet.list.forEach(function(e){ if(!isObj(e) || (e.type!=='cat'&&e.type!=='dog') || !breedOk(e.type,e.breed)){ bad=true; return; } if(!L.some(function(x){ return x.breed===e.breed; })) L.push({type:e.type, breed:e.breed}); });
+    if(!bad && L.length<=3) list=L; }
+  return list;
+}
+function wxCode(v){ return (typeof v==='number' && isFinite(v) && Math.floor(v)===v && v>=0 && v<=99) ? v : null; }
+function readDev(){
+  var o=lsJSON(DEV_KEY), r={theme:'linen', loc:WX_LOCS[0].id, wx:null};
+  if(!isObj(o)) return r;
+  if(THEME_IDS.indexOf(o.theme)>=0) r.theme=o.theme;
+  if(WX_LOCS.some(function(l){ return l.id===o.wxLoc; })) r.loc=o.wxLoc;
+  if(isObj(o.wx) && isObj(o.wx[r.loc])){ var e=o.wx[r.loc], t=numIn(e.t,0,Date.now()+6e4), x={t:t, code:null, fc:null};
+    if(t!==null && wxCode(e.code)!==null) x.code=e.code;
+    if(isObj(e.fc) && okDate(e.fc.d) && wxCode(e.fc.c)!==null) x.fc={d:e.fc.d, c:e.fc.c};
+    r.wx=x; }
+  return r;
+}
+var SLEEP_STALE_DAYS=2;
+function readCombat(){ // 照抄 room.html readCombat：parseInt(sas_combat_weighted)（近 3 晚加權戰力），超過 2 天沒更新當沒資料
+  var d=lsGet('sas_combat_date'); if(okDate(d)){ var dd=dayDiff(d,TODAY); if(dd<-1||dd>SLEEP_STALE_DAYS) return null; }
+  var v=parseInt(lsGet('sas_combat_weighted')||'0',10); return (v>=1&&v<=100)?v:null;
+}
+var DEV=readDev();
+var themeKey=(THEME_IDS.indexOf(q.get('theme'))>=0) ? q.get('theme') : DEV.theme; // ?theme= 測試用，只當次
+var PET_CFG=readPets();
+var COMBAT=readCombat();
+
+// ── 營火大小：戰力 1–100 → 0.56–1.5 倍；沒資料＝1（中等） ──
+var FIRE_NO_DATA=1.0;
+function fireScaleOf(c){ return c==null ? FIRE_NO_DATA : 0.55+c/100*0.95; }
+var FIRE_K=fireScaleOf(COMBAT);
+
+// ── 晝夜：本機時間（?hour= 測試用） ──
+function hourNow(){ var hq=numIn(q.get('hour'),0,23.99); if(hq!==null) return hq; var d=new Date(); return d.getHours()+d.getMinutes()/60; }
+function phaseOf(h){ return (h>=5&&h<7)?'dawn':(h>=7&&h<16.5)?'day':(h>=16.5&&h<19)?'dusk':'night'; }
+var PHASE_NAME={dawn:'日出',day:'白天',dusk:'黃昏',night:'夜晚'};
+
+// ── 雲海規則（「偶爾」）：天氣基礎機率 × 時段倍率，和當天固定的擲骰比較（同一天重新整理結果一樣） ──
+var SEA_BASE={fog:0.85, overcast:0.5, rain:0.45, snow:0.4, storm:0.25, partly:0.3, clear:0.2, none:0.3};
+var SEA_BASE_NAME={fog:'起霧',overcast:'多雲或陰天',rain:'下雨或毛毛雨',snow:'下雪',storm:'雷雨',partly:'晴時多雲',clear:'晴天',none:'沒有天氣資料'};
+var SEA_TIME=[{from:5,to:10,k:1.4,name:'清晨 5–10 點'},{from:16,to:20,k:1.15,name:'傍晚 16–20 點'},{from:10,to:16,k:0.6,name:'白天 10–16 點'},{from:20,to:29,k:0.9,name:'夜裡 20 點到隔天 5 點'}];
+var SEA_MAX=0.95, WX_FRESH_MS=6*3600e3;
+function wxKind(c){ if(c==null) return 'none'; if(c===45||c===48) return 'fog'; if(c===2||c===3) return 'overcast'; if(c===1) return 'partly'; if(c===0) return 'clear';
+  if(c>=95) return 'storm'; if((c>=71&&c<=77)||c===85||c===86) return 'snow'; if((c>=51&&c<=67)||(c>=80&&c<=82)) return 'rain'; return 'overcast'; }
+function seaTimeOf(h){ var hh=h<5?h+24:h; for(var i=0;i<SEA_TIME.length;i++) if(hh>=SEA_TIME[i].from && hh<SEA_TIME[i].to) return SEA_TIME[i]; return SEA_TIME[3]; }
+function seaCalc(h){
+  var w=DEV.wx, code=null, src='none';
+  if(w && w.code!=null && w.t!=null && Date.now()-w.t<WX_FRESH_MS){ code=w.code; src='now'; }
+  else if(w && w.fc && w.fc.d===TODAY){ code=w.fc.c; src='fc'; }
+  var kind=wxKind(code), tm=seaTimeOf(h), p=Math.min(SEA_MAX, SEA_BASE[kind]*tm.k), roll=hash01('sea|'+TODAY);
+  var on=roll<p, qs=q.get('sea'); if(qs==='1') on=true; else if(qs==='0') on=false;
+  return {on:on, p:p, roll:roll, kind:kind, src:src, time:tm.name};
+}
+
+// ── 色調（讀房間的設定，只讀）：UI 色同 room.html THEMES[].ui；場景顏色依色調混色 ──
+var UI={
+  linen:{ bg:'#e5e3e0', bg2:'#eae8e6', card:'#f2f0ee', ink:'#262521', sub:'#52504d', faint:'#787573', deep:'#6a7a88', panel:'rgba(244,241,236,.9)' },
+  cream:{ bg:'#ebe7e0', bg2:'#efebe5', card:'#f5f2ed', ink:'#3a3732', sub:'#5f5a53', faint:'#7d7871', deep:'#74828e', panel:'rgba(246,243,238,.9)' },
+  cool:{ bg:'#e3e6e8', bg2:'#e9ebed', card:'#f3f4f5', ink:'#22262a', sub:'#4c5257', faint:'#737a80', deep:'#5a7186', panel:'rgba(243,244,245,.9)' },
+  graphite:{ bg:'#4b4f54', bg2:'#41454a', card:'#33363a', ink:'#f1f0ed', sub:'#d3d1cc', faint:'#b3b1ac', deep:'#8fb0c8', panel:'rgba(51,54,58,.94)', dark:true }
+};
+var GRADE={ linen:{to:'#b3aca2',k:0.16,dk:1}, cream:{to:'#d6cfc3',k:0.38,dk:1.04}, cool:{to:'#93a1ad',k:0.22,dk:0.98}, graphite:{to:'#50555c',k:0.34,dk:0.8} };
+var BASE={ grass:'#87976a', grassD:'#6c7c57', grassL:'#a1ab7e', dirt:'#a08a6b', soil:'#6f5b48', soilD:'#56473a', rock:'#9c978e', rockD:'#78736b', rockL:'#b9b4aa',
+  wood:'#8c6c4c', woodD:'#5f4734', woodL:'#b39270', tent:'#c7a057', tentD:'#a2803d', tentIn:'#3b342b', pine:'#4e6a55', pineD:'#3c5544', pineL:'#61806a',
+  chair:'#5f7487', chairB:'#c88a55', metal:'#4c4f52', mat:'#b98563', matB:'#e4d8c3', ridge:'#7e8e9c', ridgeFar:'#a3b0bb', snow:'#eef0ef', stone:'#8d8880', ash:'#4a4440', mug:'#d9cfbf' };
+var SKY={ // 天色（top＝天頂、hor＝地平線，也是霧色）與光線
+  dawn:{top:'#8fa6bf', hor:'#efc6a0', sun:'#ffd2a6', sunI:1.15, hs:'#dde1e4', hg:'#6e6656', hi:0.95, amb:0.22, pos:[-15,5,-4], dark:0.55, cloud:'#f4dcc8'},
+  day:{top:'#9dbcd6', hor:'#e7eef1', sun:'#fff4e2', sunI:2.0, hs:'#eef3f6', hg:'#7d7a62', hi:1.15, amb:0.25, pos:[6,16,8], dark:0, cloud:'#f3f5f6'},
+  dusk:{top:'#6f86a0', hor:'#edb48a', sun:'#ffbf8a', sunI:1.05, hs:'#cdd1d8', hg:'#5e5548', hi:0.8, amb:0.2, pos:[15,4.5,-3], dark:0.7, cloud:'#efcaa8'},
+  night:{top:'#141c27', hor:'#2f3b4b', sun:'#a9bedb', sunI:0.5, hs:'#3f4d62', hg:'#1d1f22', hi:0.6, amb:0.2, pos:[-6,14,6], dark:1, cloud:'#64738a'}
+};
+var T=window.THREE;
+function gradeHex(h){ var g=GRADE[themeKey], c=new T.Color(h); c.lerp(new T.Color(g.to), g.k); c.multiplyScalar(g.dk); return '#'+c.getHexString(); }
+var C={}; for(var ck in BASE) C[ck]=gradeHex(BASE[ck]);
+(function(){ var u=UI[themeKey], st=document.documentElement.style; for(var k in u) if(k!=='dark') st.setProperty('--'+k,u[k]); document.body.classList.toggle('dark',!!u.dark); })();
+
+function hasGL(){ try{ var c=document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2')||c.getContext('webgl'))); }catch(e){ return false; } }
+if(!T || !hasGL()){ document.getElementById('noGL').classList.add('show'); return; }
+var canvas=document.getElementById('cv'), renderer;
+try{ renderer=new T.WebGLRenderer({canvas:canvas, antialias:true, alpha:true, powerPreference:'low-power'}); }
+catch(e){ document.getElementById('noGL').classList.add('show'); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, isTouch?1.5:2));
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFShadowMap; renderer.shadowMap.autoUpdate=false;
+var scene=new T.Scene();
+var camera=new T.PerspectiveCamera(34,1,0.5,420);
+var TARGET=new T.Vector3(0,0.4,0);
+
+// ── 小工具 ──
+function mat(c,o){ var m=new T.MeshLambertMaterial({color:c}); if(o){ for(var k in o) m[k]=o[k]; } return m; }
+function mesh(geo,c,x,y,z,parent,opt){ var m=new T.Mesh(geo,(c&&c.isMaterial)?c:mat(c)); m.position.set(x||0,y||0,z||0); opt=opt||{};
+  m.castShadow=opt.cast!==false; m.receiveShadow=opt.recv!==false; if(opt.rx) m.rotation.x=opt.rx; if(opt.ry) m.rotation.y=opt.ry; if(opt.rz) m.rotation.z=opt.rz; if(parent) parent.add(m); return m; }
+function box(w,h,d,c,x,y,z,p,o){ return mesh(new T.BoxGeometry(w,h,d),c,x,y,z,p,o); }
+function cyl(rt,rb,h,seg,c,x,y,z,p,o){ return mesh(new T.CylinderGeometry(rt,rb,h,seg),c,x,y,z,p,o); }
+function canvasTex(w,h,draw){ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d'),w,h); var t=new T.CanvasTexture(cv); t.colorSpace=T.SRGBColorSpace; return t; }
+function disposeTree(o){ o.traverse(function(n){ if(n.geometry) n.geometry.dispose(); if(n.material){ var ms=Array.isArray(n.material)?n.material:[n.material]; ms.forEach(function(m){ if(m.map) m.map.dispose(); m.dispose(); }); } }); }
+function attr(arr,n){ var P=new T.PlaneGeometry(1,1,1,1), A=P.attributes.position.constructor; P.dispose(); return new A(arr,n); } // 打包檔沒匯出 BufferAttribute：借 PlaneGeometry 的建構子
+
+// ════════ 地形：從山體切下來的一塊平台（16×12），高度場＝網格三角面，寵物 y 用同一套三角內插，腳一定貼地 ════════
+var BX0=-8, BX1=8, BZ0=-6, BZ1=6, HS=0.25, HNX=64, HNZ=48, BASE_Y=-1.7;
+var TER_H=1.3; // 右後方觀景台高度；只能從坡道上下
+var CAMP={x:-2.0, z:-0.3, h:0.05, r0:3.4, r1:5.0}; // 營地整平範圍
+var RAMP={x0:1.0, x1:4.2, z0:-4.25, z1:-2.35, fall:0.35};
+function hf(x,z){
+  var h=0.12*Math.sin(x*0.45+0.6)*Math.cos(z*0.5)+0.05*Math.sin(x*1.3+z*0.8)+0.3*sstep(-1.5,-6,z);
+  var dx=x-CAMP.x, dz=z-CAMP.z, f=1-sstep(CAMP.r0,CAMP.r1,Math.sqrt(dx*dx+dz*dz)); h=h*(1-f)+CAMP.h*f;
+  var ter=TER_H*sstep(3.7,4.3,x)*sstep(-0.7,-1.3,z);
+  var rz=sstep(RAMP.z0-RAMP.fall,RAMP.z0,z)*sstep(RAMP.z1+RAMP.fall,RAMP.z1,z), rx=clamp((x-RAMP.x0)/(RAMP.x1-RAMP.x0),0,1);
+  return h+Math.max(ter,TER_H*rx*rz);
+}
+var HG=new Float32Array((HNX+1)*(HNZ+1));
+for(var iz=0;iz<=HNZ;iz++) for(var ix=0;ix<=HNX;ix++) HG[ix+iz*(HNX+1)]=hf(BX0+ix*HS,BZ0+iz*HS);
+function hAt(ix,iz){ return HG[ix+iz*(HNX+1)]; }
+function groundY(x,z){ // 與地形網格的兩個三角面完全一致（PlaneGeometry 分割：a-b-d／b-c-d）
+  var fx=(clamp(x,BX0,BX1)-BX0)/HS, fz=(clamp(z,BZ0,BZ1)-BZ0)/HS, ix=Math.min(HNX-1,Math.floor(fx)), iz=Math.min(HNZ-1,Math.floor(fz)); fx-=ix; fz-=iz;
+  var ha=hAt(ix,iz), hb=hAt(ix,iz+1), hc=hAt(ix+1,iz+1), hd=hAt(ix+1,iz);
+  return (fx+fz<=1) ? ha+(hd-ha)*fx+(hb-ha)*fz : hc+(hb-hc)*(1-fx)+(hd-hc)*(1-fz);
+}
+function slopeAt(x,z){ var e=0.1; return Math.max(Math.abs(groundY(x+e,z)-groundY(x-e,z)), Math.abs(groundY(x,z+e)-groundY(x,z-e)))/(2*e); }
+
+// ── 障礙（寵物中心到外框距離須 ≥ 寵物半徑）：c＝圓 {x,z,r}、b＝矩形 {x0,z0,x1,z1}；h＝高度（抱著經過時抬高用） ──
+var TENT={x:-4.2, z:-2.6, w:2.4, d:2.6, h:1.75};
+var FIRE={x:-0.6, z:0.9, r:0.78};
+var CHAIRS=[{x:-2.15,z:1.95,ry:Math.atan2(-0.6+2.15,0.9-1.95)},{x:0.95,z:2.15,ry:Math.atan2(-0.6-0.95,0.9-2.15)}];
+var TABLE={x:2.0, z:-1.45, w:1.6, d:0.9, h:0.78};
+var POLE={x:-2.55, z:-1.0};
+var WOOD={x:-2.45, z:-3.4};
+var PINES=[[-6.9,-4.9,1.15],[-7.0,1.4,1.0],[-6.5,4.5,1.2],[-1.6,-5.0,1.05],[0.5,-5.2,1.25],[6.9,-5.1,1.1],[5.0,-5.3,0.9],[7.0,3.4,1.2],[5.1,4.8,0.95],[7.1,0.6,0.85],[-4.6,4.9,0.8],[-7.1,-2.2,0.9]];
+var ROCKS=[[3.1,3.8,0.55,0.6],[-3.3,4.5,0.45,0.5],[6.3,-2.05,0.5,0.55],[-0.2,-3.7,0.4,0.45],[2.6,-5.2,0.42,0.4],[-5.9,2.9,0.35,0.35],[7.2,-3.6,0.4,0.5]];
+var OBST=[
+  {k:'b', name:'帳篷', x0:TENT.x-TENT.w/2-0.1, z0:TENT.z-TENT.d/2-0.25, x1:TENT.x+TENT.w/2+0.1, z1:TENT.z+TENT.d/2+0.12, h:TENT.h},
+  {k:'c', name:'營火', x:FIRE.x, z:FIRE.z, r:FIRE.r, h:0.9},
+  {k:'b', name:'木桌', x0:TABLE.x-TABLE.w/2-0.05, z0:TABLE.z-TABLE.d/2-0.05, x1:TABLE.x+TABLE.w/2+0.05, z1:TABLE.z+TABLE.d/2+0.05, h:TABLE.h+0.35},
+  {k:'c', name:'營燈柱', x:POLE.x, z:POLE.z, r:0.2, h:1.9},
+  {k:'b', name:'木柴堆', x0:WOOD.x-0.4, z0:WOOD.z-0.32, x1:WOOD.x+0.4, z1:WOOD.z+0.32, h:0.5}
+];
+CHAIRS.forEach(function(c){ OBST.push({k:'c', name:'折疊椅', x:c.x, z:c.z, r:0.48, h:0.95}); });
+PINES.forEach(function(p){ OBST.push({k:'c', name:'松樹', x:p[0], z:p[1], r:0.5*p[2]+0.1, h:5*p[2]}); });
+ROCKS.forEach(function(r){ OBST.push({k:'c', name:'岩石', x:r[0], z:r[1], r:r[2]+0.05, h:r[3]}); });
+function obstDist(o,x,z){ if(o.k==='c'){ var dx=x-o.x, dz=z-o.z; return Math.sqrt(dx*dx+dz*dz)-o.r; }
+  var ddx=Math.max(o.x0-x,0,x-o.x1), ddz=Math.max(o.z0-z,0,z-o.z1); if(ddx===0&&ddz===0) return -Math.min(x-o.x0,o.x1-x,z-o.z0,o.z1-z); return Math.sqrt(ddx*ddx+ddz*ddz); }
+var EDGE_M=0.25, SLOPE_MAX=0.62; // 寵物身體離平台邊緣至少 0.25；坡度（高度差／水平距離）上限
+function inBlock(x,z,R){ var m=EDGE_M+R; return x>=BX0+m && x<=BX1-m && z>=BZ0+m && z<=BZ1-m; }
+function standable(x,z,R){ // 可站立：在平台內、不碰任何物體、身體下方地面夠平（中心與四周 0.7R 的高度差）
+  if(!inBlock(x,z,R)) return false;
+  for(var i=0;i<OBST.length;i++) if(obstDist(OBST[i],x,z)<R) return false;
+  if(slopeAt(x,z)>SLOPE_MAX) return false;
+  var h0=groundY(x,z), r=R*0.7, lim=SLOPE_MAX*r+0.04;
+  return Math.abs(groundY(x+r,z)-h0)<=lim && Math.abs(groundY(x-r,z)-h0)<=lim && Math.abs(groundY(x,z+r)-h0)<=lim && Math.abs(groundY(x,z-r)-h0)<=lim;
+}
+// ── 尋路格網（0.2），依寵物半徑分開快取；只走主連通區，BFS 不切角；找不到路就不動（沒有直線後備） ──
+var NG=0.2, GNX=Math.round((BX1-BX0)/NG)+1, GNZ=Math.round((BZ1-BZ0)/NG)+1, NAVC={}, NAV_ANCHOR={x:-1.2,z:-0.9};
+function cx(i){ return BX0+i*NG; } function cz(j){ return BZ0+j*NG; }
+function segClear(ax,az,bx,bz,R){ var dx=bx-ax, dz=bz-az, n=Math.max(1,Math.ceil(Math.sqrt(dx*dx+dz*dz)/0.05)); for(var k=1;k<=n;k++){ if(!standable(ax+dx*k/n, az+dz*k/n, R)) return false; } return true; }
+function navGrid(R){
+  var key=R.toFixed(3); if(NAVC[key]) return NAVC[key];
+  var free=new Uint8Array(GNX*GNZ), comp=new Uint8Array(GNX*GNZ), i, j;
+  for(j=0;j<GNZ;j++) for(i=0;i<GNX;i++) free[i+j*GNX]=standable(cx(i),cz(j),R)?1:0;
+  var best=-1, bd=1e9; for(j=0;j<GNZ;j++) for(i=0;i<GNX;i++){ if(!free[i+j*GNX]) continue; var d=Math.pow(cx(i)-NAV_ANCHOR.x,2)+Math.pow(cz(j)-NAV_ANCHOR.z,2); if(d<bd){ bd=d; best=i+j*GNX; } }
+  var qu=[best]; if(best>=0) comp[best]=1;
+  while(qu.length){ var c=qu.shift(), ci=c%GNX, cj=(c-ci)/GNX;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dd){ var ni=ci+dd[0], nj=cj+dd[1]; if(ni<0||nj<0||ni>=GNX||nj>=GNZ) return; var n=ni+nj*GNX; if(!free[n]||comp[n]) return;
+      if(!segClear(cx(ci),cz(cj),cx(ni),cz(nj),R)) return; comp[n]=1; qu.push(n); }); }
+  NAVC[key]={free:free, comp:comp}; return NAVC[key];
+}
+function nearestComp(x,z,R,needLine){ // 主連通區內離 (x,z) 最近的格子；needLine＝從 (x,z) 直線過去不能碰任何東西
+  var nv=navGrid(R), ci=Math.round((x-BX0)/NG), cj=Math.round((z-BZ0)/NG), best=null, bd=1e9;
+  for(var rad=0;rad<Math.max(GNX,GNZ);rad++){
+    for(var j=cj-rad;j<=cj+rad;j++) for(var i=ci-rad;i<=ci+rad;i++){ if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==rad) continue; if(i<0||j<0||i>=GNX||j>=GNZ) continue; var n=i+j*GNX; if(!nv.comp[n]) continue;
+      var d=Math.pow(cx(i)-x,2)+Math.pow(cz(j)-z,2); if(d>=bd) continue; if(needLine && !segClear(x,z,cx(i),cz(j),R)) continue; bd=d; best={i:i,j:j,x:cx(i),z:cz(j)}; }
+    if(best && (rad*NG)*(rad*NG)>bd+1e-9) break; if(needLine && rad>12 && !best) break; }
+  return best;
+}
+function reachable(x,z,R){ if(!standable(x,z,R)) return false; var c=nearestComp(x,z,R,true); return !!c && Math.hypot(c.x-x,c.z-z)<=NG*1.5; }
+function findPath(from,to,R){ // from＝目前位置；to＝目標（不可站或不可達時改到最近可達格）
+  var nv=navGrid(R), s=nearestComp(from.x,from.z,R,true); if(!s) return null;
+  var tgt=reachable(to.x,to.z,R) ? {x:to.x,z:to.z} : null, g=nearestComp(to.x,to.z,R,!!tgt); if(!g) return null;
+  var S=s.i+s.j*GNX, G=g.i+g.j*GNX, prev=new Int32Array(GNX*GNZ).fill(-1), qu=[S]; prev[S]=S;
+  while(qu.length){ var c=qu.shift(); if(c===G) break; var ci=c%GNX, cj=(c-ci)/GNX;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dd){ var ni=ci+dd[0], nj=cj+dd[1]; if(ni<0||nj<0||ni>=GNX||nj>=GNZ) return; var n=ni+nj*GNX; if(!nv.comp[n]||prev[n]>=0) return;
+      if(!segClear(cx(ci),cz(cj),cx(ni),cz(nj),R)) return; prev[n]=c; qu.push(n); }); }
+  if(prev[G]<0) return null;
+  var cells=[], c2=G; while(c2!==S){ cells.push(c2); c2=prev[c2]; } cells.push(S); cells.reverse();
+  var pts=[{x:from.x,z:from.z}]; cells.forEach(function(c){ var ci=c%GNX; pts.push({x:cx(ci), z:cz((c-ci)/GNX)}); });
+  if(tgt) pts.push(tgt);
+  var out=[pts[0]], k=0; // 拉直：從目前點往後找最遠、直線不碰東西的點
+  while(k<pts.length-1){ var far=k+1; for(var m=pts.length-1;m>k+1;m--){ if(segClear(pts[k].x,pts[k].z,pts[m].x,pts[m].z,R)){ far=m; break; } } out.push(pts[far]); k=far; }
+  if(out.length>=2 && Math.hypot(out[1].x-out[0].x,out[1].z-out[0].z)<1e-6) out.splice(1,1);
+  return out;
+}
+
+// ════════ 場景建構 ════════
+var world=new T.Group(); scene.add(world);
+var hemi=new T.HemisphereLight('#eef3f6','#7d7a62',1.15); scene.add(hemi);
+var amb=new T.AmbientLight('#ffffff',0.25); scene.add(amb);
+var sun=new T.DirectionalLight('#fff4e2',2.0); sun.castShadow=true; var smz=isTouch?1024:2048; sun.shadow.mapSize.set(smz,smz);
+sun.shadow.camera.left=-12; sun.shadow.camera.right=12; sun.shadow.camera.top=12; sun.shadow.camera.bottom=-12; sun.shadow.camera.near=1; sun.shadow.camera.far=60; sun.shadow.bias=-0.0015; sun.shadow.normalBias=0.03;
+scene.add(sun); scene.add(sun.target);
+var fireLight=new T.PointLight('#ff9a4a',0,10,1.5); fireLight.position.set(FIRE.x,groundY(FIRE.x,FIRE.z)+0.9,FIRE.z); scene.add(fireLight);
+var lampLight=new T.PointLight('#ffd89a',0,7,1.6); scene.add(lampLight);
+var lampMats=[];
+
+// 地面（頂點色：草地、營地踩過的土、坡道土路、陡坡岩面）
+var terrain;
+(function(){
+  var geo=new T.PlaneGeometry(BX1-BX0,BZ1-BZ0,HNX,HNZ), pos=geo.attributes.position.array, col=new Float32Array(pos.length), c=new T.Color();
+  var cg=new T.Color(C.grass), cgd=new T.Color(C.grassD), cgl=new T.Color(C.grassL), cdirt=new T.Color(C.dirt), crock=new T.Color(C.rock), crockd=new T.Color(C.rockD);
+  for(var iz=0;iz<=HNZ;iz++) for(var ix=0;ix<=HNX;ix++){ var i=ix+iz*(HNX+1), x=BX0+ix*HS, z=BZ0+iz*HS;
+    pos[i*3]=x; pos[i*3+1]=hAt(ix,iz); pos[i*3+2]=z;
+    var n=hash01(ix+','+iz); c.copy(cg).lerp(n<0.5?cgd:cgl,Math.abs(n-0.5)*0.7);
+    var fd=Math.hypot(x-FIRE.x,z-FIRE.z), td=Math.hypot(x-TENT.x,z-(TENT.z+1.6));
+    c.lerp(cdirt, Math.max(1-sstep(1.0,2.1,fd), 0.75*(1-sstep(0.4,1.4,td)))*0.85);
+    var onRamp=(x>RAMP.x0-0.2&&x<RAMP.x1+0.3&&z>RAMP.z0+0.15&&z<RAMP.z1-0.15)?1:0; if(onRamp) c.lerp(cdirt,0.55);
+    var sl=slopeAt(x,z); c.lerp(n<0.5?crock:crockd, sstep(0.7,1.2,sl));
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
+  geo.setAttribute('color',attr(col,3)); geo.attributes.position.needsUpdate=true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
+  terrain=mesh(geo,mat('#ffffff',{vertexColors:true}),0,0,0,world,{cast:false});
+  terrain.userData.ground=true;
+  // 剖面側面：草皮邊、土層、岩層（頂點色漸層）
+  var rowsY=[null,-0.16,-0.75,BASE_Y], rowsC=[C.grassD,C.soil,C.soilD,C.rockD];
+  function side(n,fx,fz){ var g=new T.PlaneGeometry(1,1,n,3), p=g.attributes.position.array, cc=new Float32Array(p.length), cl=new T.Color();
+    for(var r=0;r<4;r++) for(var k=0;k<=n;k++){ var i=k+r*(n+1), xy=fx(k), top=groundY(xy[0],xy[1]); p[i*3]=xy[0]; p[i*3+2]=xy[1];
+      p[i*3+1]= r===0 ? top : r===1 ? top-0.16 : rowsY[r]+(r===2? 0.12*Math.sin(k*0.9):0); cl.set(rowsC[r]); var jn=hash01('s'+k+'|'+r+'|'+n)*0.12-0.06; cl.offsetHSL(0,0,jn); cc[i*3]=cl.r; cc[i*3+1]=cl.g; cc[i*3+2]=cl.b; }
+    g.setAttribute('color',attr(cc,3)); g.computeVertexNormals(); g.computeBoundingSphere();
+    mesh(g,mat('#ffffff',{vertexColors:true, side:T.DoubleSide, flatShading:true}),0,0,0,world,{cast:false}); }
+  side(HNX,function(k){ return [BX0+k*HS,BZ1]; }); side(HNX,function(k){ return [BX0+k*HS,BZ0]; });
+  side(HNZ,function(k){ return [BX0,BZ0+k*HS]; }); side(HNZ,function(k){ return [BX1,BZ0+k*HS]; });
+  // 平台下方的山體（往下變寬、岩面凹凸），雲海出現時從雲裡冒出來
+  var mg=new T.CylinderGeometry(6*Math.SQRT2,13,12,4,6,true); mg.rotateY(Math.PI/4); mg.scale((BX1-BX0)/12,1,1);
+  var mp=mg.attributes.position.array, top=6;
+  for(var v=0;v<mp.length;v+=3){ if(mp[v+1]>top-0.01) continue; var hh=hash01(mp[v].toFixed(2)+'|'+mp[v+1].toFixed(2)+'|'+mp[v+2].toFixed(2)), k=(top-mp[v+1])/12;
+    mp[v]+=(hh-0.5)*1.6*k; mp[v+2]+=(hash01('z'+hh)-0.5)*1.6*k; mp[v+1]+=(hash01('y'+hh)-0.5)*0.8*k; }
+  mg.computeVertexNormals();
+  mesh(mg,mat(C.rockD,{flatShading:true}),0,BASE_Y-6,0,world,{cast:false});
+})();
+
+// 遠方山稜（一圈低多邊形山，霧讓它們變淡）
+(function(){
+  for(var i=0;i<16;i++){ var a=i/16*Math.PI*2+hash01('ra'+i)*0.3, d=130+hash01('rd'+i)*70, hgt=26+hash01('rh'+i)*26, r=34+hash01('rr'+i)*26;
+    var m=cyl(0.4,r,hgt,5+Math.floor(hash01('rs'+i)*3),mat(i%2?C.ridge:C.ridgeFar,{flatShading:true}),Math.sin(a)*d,-14+hgt/2,Math.cos(a)*d,world,{cast:false,recv:false});
+    m.rotation.y=hash01('ry'+i)*3;
+    if(hgt>40) cyl(0.3,r*0.2,hgt*0.2,5,mat(C.snow,{flatShading:true}),m.position.x,-14+hgt*0.91,m.position.z,world,{cast:false,recv:false}); }
+})();
+
+// 星空與月亮（夜晚）：畫在背景上（預設視角往下看，3D 天空球的上半部不會入鏡）
+var STAR_URL=(function(){ var cv=document.createElement('canvas'); cv.width=1200; cv.height=700; var g=cv.getContext('2d');
+  for(var i=0;i<260;i++){ var x=hash01('sx'+i)*1200, y=Math.pow(hash01('sy'+i),1.4)*620, r=hash01('sr'+i), a=0.35+hash01('sa'+i)*0.6; g.fillStyle='rgba(255,250,236,'+a.toFixed(2)+')'; g.beginPath(); g.arc(x,y,r<0.85?0.9:1.6,0,7); g.fill(); }
+  g.fillStyle='rgba(239,233,214,.95)'; g.beginPath(); g.arc(1010,90,22,0,7); g.fill(); g.globalCompositeOperation='destination-out'; g.beginPath(); g.arc(1021,82,20,0,7); g.fill(); g.globalCompositeOperation='source-over'; // 彎月（挖掉一塊，透出天色）
+  try{ return cv.toDataURL('image/png'); }catch(e){ return ''; } })();
+// 雲海：平台下方一整片雲（雲團＋底層雲毯）
+var sea=new T.Group(); world.add(sea); var seaMats=[], seaPuffs=[], haze=null;
+(function(){
+  // 12-18：原本用放射漸層貼圖做邊緣淡出，iPhone WebKit 在大面積半透明貼圖上出現彩色雜訊；改成多層同心圓疊加（不用貼圖），中心較實、往外漸淡
+  function softDisc(R,y0,dy,n,op,Ctor,parent,list){ var g=new T.Group(); g.position.y=y0; parent.add(g);
+    for(var i=0;i<n;i++){ var r=R*(0.55+0.45*(n-i)/n), m=new Ctor({color:'#ffffff', transparent:true, opacity:op, depthWrite:false}); list.push(m);
+      mesh(new T.CircleGeometry(r,48),m,0,i*dy,0,g,{cast:false,recv:false,rx:-Math.PI/2}); }
+    return g; }
+  softDisc(160,-3.0,0.004,8,0.32,T.MeshLambertMaterial,sea,seaMats);
+  var hazeMats=[]; haze=softDisc(120,-9,0.004,6,0.14,T.MeshBasicMaterial,world,hazeMats); haze.userData.mats=hazeMats; // 沒有雲海時山腳一層淡淡的霧（顏色跟地平線）
+  var pm=new T.MeshLambertMaterial({color:'#ffffff', transparent:true, opacity:0.93}); seaMats.push(pm);
+  for(var i=0;i<46;i++){ var a=hash01('ca'+i)*Math.PI*2, d=11+Math.pow(hash01('cd'+i),0.8)*55, s=1.1+hash01('cs'+i)*1.6; // 一朵雲＝3–4 顆壓扁的球，貼在雲毯上
+    var cg=new T.Group(); cg.position.set(Math.sin(a)*d,-3.05,Math.cos(a)*d); cg.rotation.y=hash01('cr'+i)*3; sea.add(cg);
+    for(var j=0;j<3+(i%2);j++){ var m=mesh(new T.SphereGeometry(1,12,8),pm,(j-1.2)*s*0.9,0,(hash01('cj'+i+j)-0.5)*s,cg,{cast:false,recv:false}); var k=s*(0.75+hash01('ck'+i+j)*0.5); m.scale.set(k*1.2,k*0.42,k); }
+    seaPuffs.push({m:cg, a:a, d:d, sp:0.004+hash01('cv'+i)*0.006}); }
+})();
+
+// ── 營地物件 ──
+function gy(x,z){ return groundY(x,z); }
+var FIRE_G, flames=[], embers;
+(function buildCamp(){
+  // 帳篷：三角柱（門朝營火）＋深色門洞＋地布＋營繩
+  var tg=new T.Group(); tg.position.set(TENT.x,gy(TENT.x,TENT.z),TENT.z); world.add(tg);
+  var r=TENT.h/1.5;
+  var body=mesh(new T.CylinderGeometry(r,r,TENT.d,3),C.tent,0,r*0.5,0,tg,{rx:-Math.PI/2}); body.scale.x=TENT.w/(r*1.732);
+  var door=mesh(new T.CircleGeometry(r*0.62,3,Math.PI/2),new T.MeshLambertMaterial({color:C.tentIn}),0,r*0.5-r*0.19,TENT.d/2+0.012,tg,{cast:false}); door.scale.x=TENT.w/(r*1.732);
+  var flap=mesh(new T.CircleGeometry(r*0.64,3,Math.PI/2),new T.MeshLambertMaterial({color:C.tentD, side:T.DoubleSide}),0.32,r*0.5-r*0.18,TENT.d/2+0.12,tg,{cast:false}); flap.scale.x=TENT.w/(r*1.732)*0.55; flap.rotation.y=-0.7;
+  box(TENT.w+0.5,0.03,TENT.d+0.5,C.tentD,0,0.015,0,tg,{cast:false});
+  cyl(0.03,0.03,TENT.d+0.3,6,C.woodD,0,TENT.h,0,tg,{rx:Math.PI/2});
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ var x0=s[0]*TENT.w*0.25, z0=s[1]*TENT.d*0.5, x1=s[0]*(TENT.w*0.5+0.35), z1=s[1]*(TENT.d*0.5+0.18); var y0=TENT.h*0.5;
+    var len=Math.hypot(x1-x0,y0,z1-z0), rope=cyl(0.008,0.008,len,4,C.mug,(x0+x1)/2,y0/2,(z0+z1)/2,tg,{cast:false}); rope.lookAt(new T.Vector3(tg.position.x+x1,tg.position.y,tg.position.z+z1)); rope.rotateX(Math.PI/2);
+    cyl(0.025,0.02,0.18,5,C.metal,x1,0.05,z1,tg,{cast:false}); });
+  // 營火：石圈＋柴堆＋火焰（大小＝戰力）＋餘燼
+  var fg=new T.Group(); fg.position.set(FIRE.x,gy(FIRE.x,FIRE.z),FIRE.z); world.add(fg); FIRE_G=fg;
+  for(var i=0;i<9;i++){ var a=i/9*Math.PI*2, s=mesh(new T.IcosahedronGeometry(0.17,0),mat(i%2?C.stone:C.rockL,{flatShading:true}),Math.cos(a)*0.6,0.08,Math.sin(a)*0.6,fg); s.scale.set(1.2,0.75,1); s.rotation.y=a; }
+  mesh(new T.CircleGeometry(0.5,16),mat(C.ash),0,0.015,0,fg,{cast:false,rx:-Math.PI/2});
+  for(var j=0;j<5;j++){ var la=j/5*Math.PI*2, lg=cyl(0.055,0.06,0.95,6,j%2?C.wood:C.woodD,Math.cos(la)*0.18,0.28,Math.sin(la)*0.18,fg); lg.rotation.set(0,-la,0); lg.rotateZ(0.62); }
+  embers=mesh(new T.CircleGeometry(0.34,14),new T.MeshBasicMaterial({color:'#e2632b', transparent:true, opacity:0.8}),0,0.03,0,fg,{cast:false,recv:false,rx:-Math.PI/2});
+  var fcols=['#f08a3c','#f6b24a','#fbe08a'];
+  [[0,0,0.2,0.9,0],[0.12,0.06,0.13,0.62,0],[-0.11,-0.05,0.13,0.58,0],[0.03,-0.13,0.11,0.5,1],[-0.04,0.12,0.11,0.48,1],[0.01,0.0,0.1,0.62,2]].forEach(function(f,k){
+    var m=mesh(new T.ConeGeometry(f[2],f[3],6),new T.MeshBasicMaterial({color:fcols[f[4]], transparent:true, opacity:0.82, depthWrite:false}),f[0],0,f[1],fg,{cast:false,recv:false});
+    flames.push({m:m, h:f[3], ph:k*1.7}); });
+  // 兩張折疊椅（面向營火）
+  CHAIRS.forEach(function(c,ci){ var g=new T.Group(); g.position.set(c.x,gy(c.x,c.z),c.z); g.rotation.y=c.ry; world.add(g);
+    var cloth=ci?C.chairB:C.chair;
+    [[-0.26,1],[0.26,1],[-0.26,-1],[0.26,-1]].forEach(function(s){ var leg=cyl(0.018,0.018,0.62,5,C.metal,s[0],0.27,s[1]*0.12,g); leg.rotation.x=s[1]*0.45; });
+    box(0.6,0.05,0.5,cloth,0,0.42,0,g); var back=box(0.6,0.52,0.05,cloth,0,0.7,-0.26,g); back.rotation.x=-0.2;
+    [-1,1].forEach(function(s){ box(0.04,0.04,0.48,C.metal,s*0.32,0.56,0,g,{cast:false}); }); });
+  // 野餐墊（營火與椅子之間，可走）
+  var mt=canvasTex(128,128,function(g,w,h){ g.fillStyle=C.matB; g.fillRect(0,0,w,h); g.fillStyle=C.mat; for(var i=0;i<8;i++) for(var j=0;j<8;j++) if((i+j)%2) g.fillRect(i*16,j*16,16,16); });
+  var mx=-0.55, mz=2.55; mesh(new T.PlaneGeometry(1.7,1.1),new T.MeshLambertMaterial({map:mt}),mx,gy(mx,mz)+0.02,mz,world,{cast:false,rx:-Math.PI/2,rz:0.08});
+  // 木桌＋營燈＋馬克杯＋小鍋
+  var tb=new T.Group(); tb.position.set(TABLE.x,gy(TABLE.x,TABLE.z),TABLE.z); world.add(tb);
+  for(var s2=0;s2<5;s2++) box(TABLE.w,0.05,TABLE.d/5-0.02,s2%2?C.wood:C.woodL,0,TABLE.h,-TABLE.d/2+TABLE.d/10+s2*TABLE.d/5,tb);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ box(0.07,TABLE.h,0.07,C.woodD,s[0]*(TABLE.w/2-0.1),TABLE.h/2,s[1]*(TABLE.d/2-0.1),tb); });
+  function lantern(par,x,y,z){ var lg=new T.Group(); lg.position.set(x,y,z); par.add(lg);
+    cyl(0.1,0.11,0.05,10,C.metal,0,0.025,0,lg); var gm=new T.MeshBasicMaterial({color:'#e8e2d2'}); lampMats.push(gm); cyl(0.075,0.075,0.2,10,gm,0,0.15,0,lg,{cast:false});
+    cyl(0.05,0.1,0.06,10,C.metal,0,0.28,0,lg); mesh(new T.TorusGeometry(0.06,0.008,4,10,Math.PI),C.metal,0,0.31,0,lg,{cast:false}); return lg; }
+  lantern(tb,-0.45,TABLE.h+0.025,0.05);
+  cyl(0.05,0.045,0.1,10,C.mug,0.2,TABLE.h+0.075,0.15,tb); cyl(0.11,0.1,0.12,12,C.metal,0.45,TABLE.h+0.085,-0.12,tb);
+  // 營燈柱（帳篷旁，掛一盞燈）
+  var py=gy(POLE.x,POLE.z); cyl(0.04,0.05,1.9,6,C.woodD,POLE.x,py+0.95,POLE.z,world); box(0.4,0.04,0.04,C.woodD,POLE.x+0.18,py+1.86,POLE.z,world);
+  var hl=lantern(world,POLE.x+0.34,py+1.42,POLE.z); hl.userData.pole=true;
+  lampLight.position.set(POLE.x+0.34,py+1.6,POLE.z);
+  // 木柴堆
+  for(var w2=0;w2<6;w2++){ var lw=cyl(0.08,0.08,0.75,7,w2%2?C.wood:C.woodL,WOOD.x,gy(WOOD.x,WOOD.z)+0.08+Math.floor(w2/3)*0.15,WOOD.z-0.17+(w2%3)*0.17+(w2>=3?0.08:0),world); lw.rotation.z=Math.PI/2; }
+  // 松樹／冷杉
+  PINES.forEach(function(p,i){ var g=new T.Group(), s=p[2]; g.position.set(p[0],gy(p[0],p[1])-0.05,p[1]); g.scale.setScalar(s); world.add(g);
+    cyl(0.12,0.16,1.0,6,C.woodD,0,0.5,0,g); var narrow=i%3===0;
+    for(var k=0;k<4;k++){ var rr=(narrow?0.95:1.25)*(1-k*0.2), hh=1.5-k*0.15; mesh(new T.ConeGeometry(rr,hh,7),mat(k%2?C.pine:(narrow?C.pineD:C.pineL),{flatShading:true}),0,1.0+k*0.85+hh/2-0.2,0,g); } });
+  // 岩石
+  ROCKS.forEach(function(r,i){ var m=mesh(new T.IcosahedronGeometry(r[2],0),mat(i%2?C.rock:C.rockL,{flatShading:true}),r[0],gy(r[0],r[1])+r[3]*0.35,r[1],world); m.scale.set(1,r[3]/r[2]*0.85,0.9); m.rotation.y=hash01('rk'+i)*3; });
+  // 坡道兩側的木樁邊
+  for(var t2=0;t2<7;t2++){ var x=RAMP.x0+0.3+t2*0.5; [RAMP.z0+0.02,RAMP.z1-0.02].forEach(function(z){ cyl(0.05,0.05,0.35,6,C.woodD,x,gy(x,z)+0.12,z,world,{cast:false}); }); }
+})();
+
+// ════════ 晝夜、雲海、營火 ════════
+var PH=null, SEA=null;
+function applySky(){
+  var h=hourNow(), ph=phaseOf(h), s=SKY[ph]; PH=ph; SEA=seaCalc(h);
+  var top=gradeHex(s.top), hor=gradeHex(s.hor), st=document.documentElement.style;
+  st.setProperty('--skyT',top); st.setProperty('--skyH',hor);
+  scene.fog=new T.Fog(hor, 70, 260);
+  hemi.color.set(s.hs); hemi.groundColor.set(s.hg); hemi.intensity=s.hi; amb.intensity=s.amb;
+  sun.color.set(s.sun); sun.intensity=s.sunI; sun.position.set(s.pos[0],s.pos[1],s.pos[2]); sun.target.position.set(0,0,0);
+  document.body.classList.toggle('stars', ph==='night' && !!STAR_URL); if(STAR_URL) st.setProperty('--stars','url('+STAR_URL+')');
+  sea.visible=SEA.on; haze.visible=!SEA.on; haze.userData.mats.forEach(function(m){ m.color.set(hor); }); seaMats.forEach(function(m){ m.color.set(gradeHex(s.cloud)); });
+  var dk=s.dark; fireLight.intensity=dk*9*FIRE_K; lampLight.intensity=dk*5;
+  lampMats.forEach(function(m){ m.color.set(dk>0?'#ffe2a6':'#e6e0d0'); });
+  var sub=PHASE_NAME[ph]+'・'+(SEA.on?'今天看得到雲海':'今天沒有雲海')+'・營火'+(COMBAT==null?'中等':'戰力 '+COMBAT);
+  document.getElementById('sub').textContent=sub;
+  renderer.shadowMap.needsUpdate=true;
+}
+function fireTick(t){ // 火焰閃動（只在連續重繪時算）
+  flames.forEach(function(f){ var k=FIRE_K*(1+0.12*Math.sin(t*9+f.ph)+0.06*Math.sin(t*23+f.ph*2)); f.m.scale.set(FIRE_K*(1+0.05*Math.sin(t*7+f.ph)),k,FIRE_K); f.m.position.y=0.08+f.h*k/2; });
+  if(PH) fireLight.intensity=SKY[PH].dark*9*FIRE_K*(1+0.1*Math.sin(t*11)+0.05*Math.sin(t*29));
+  embers.material.opacity=0.65+0.2*Math.sin(t*5);
+}
+function seaTick(dt){ if(!sea.visible) return; seaPuffs.forEach(function(p){ p.a+=p.sp*dt; p.m.position.x=Math.sin(p.a)*p.d; p.m.position.z=Math.cos(p.a)*p.d; }); }
+function rulesText(){
+  var ul=document.getElementById('seaRules'); ul.textContent='';
+  function li(t){ var e=document.createElement('li'); e.textContent=t; ul.appendChild(e); }
+  li('天氣讀房間已存的天氣快取（6 小時內的現況優先，否則用今天的預報）；沒有快取就當「沒有天氣資料」。');
+  li('天氣基本機率：'+['fog','overcast','rain','snow','partly','storm','clear','none'].map(function(k){ return SEA_BASE_NAME[k]+' '+Math.round(SEA_BASE[k]*100)+'%'; }).join('、')+'。');
+  li('時段倍率：'+SEA_TIME.map(function(t){ return t.name+' ×'+t.k; }).join('、')+'（清晨最容易看到），最高 '+Math.round(SEA_MAX*100)+'%。');
+  li('每天固定擲一次骰子，比機率小就有雲海，所以同一天重新整理結果一樣；沒有天氣資料時，大約 3 成的天數看得到。');
+  if(SEA) li('現在：'+SEA_BASE_NAME[SEA.kind]+'・'+SEA.time+'，機率 '+Math.round(SEA.p*100)+'%，'+(SEA.on?'看得到雲海':'沒有雲海')+'。');
+  var fu=document.getElementById('fireRules'); fu.textContent='';
+  [ '營火大小跟著戰力：讀 SAS Hub 的近 3 晚加權戰力（房間吊燈用的同一個數字），1–100 對應約 0.56–1.5 倍。',
+    '戰力超過 2 天沒更新或沒有資料時，營火是中等大小。',
+    '現在：'+(COMBAT==null?'沒有戰力資料，中等大小':'戰力 '+COMBAT+'，'+FIRE_K.toFixed(2)+' 倍')+'。' ].forEach(function(t){ var e=document.createElement('li'); e.textContent=t; fu.appendChild(e); });
+}
+
+// ════════ 寵物（造型與姿勢照抄 room.html buildPet／petApply；移動規則另寫，只走地面） ════════
+var PET_SCALE=1.75, PET_SPEED=0.92, PET_TURN=6;
+var BREED_DEF={
+  black: {kind:'cat', tl:0.42,ry:0.095,rz:0.09, leg:0.17,legR:0.024, neck:0.06, hr:0.092, mz:0.035, ear:'cat',  tail:'cat',    tailN:6, tailL:0.058,
+          pal:{A:'#262321',B:'#1c1a19',C:'#2e2a28',eye:'#b8d23a',pupil:'#0e0d0c',nose:'#3a302d',inner:'#4c403b'}},
+  calico:{kind:'cat', tl:0.42,ry:0.095,rz:0.09, leg:0.17,legR:0.024, neck:0.06, hr:0.092, mz:0.035, ear:'cat',  tail:'cat',    tailN:6, tailL:0.058,
+          pal:{A:'#f5f0e7',B:'#d8873b',C:'#f8f4ec',P:'#2b2725',eye:'#9fb54a',pupil:'#141210',nose:'#d29a88',inner:'#e9bba7'}},
+  shiba: {kind:'dog', tl:0.44,ry:0.1,  rz:0.095,leg:0.23,legR:0.03, neck:0.07, hr:0.1,  mz:0.065,ear:'erect',tail:'curl',   tailN:0, tailL:0,
+          pal:{A:'#c46f35',B:'#a95c29',C:'#f4e7d0',eye:'#2a211c',pupil:'#2a211c',nose:'#1f1a17',inner:'#f4e7d0'}},
+  golden:{kind:'dog', tl:0.64,ry:0.145,rz:0.135,leg:0.27,legR:0.047, neck:0.1,  hr:0.118,mz:0.11, ear:'flop', tail:'plume',  tailN:4, tailL:0.082,
+          pal:{A:'#d6a243',B:'#c48f35',C:'#e6b95e',eye:'#3a2417',pupil:'#3a2417',nose:'#161311',inner:'#c48f35'}},
+  tortie:{kind:'cat', tl:0.42,ry:0.095,rz:0.09, leg:0.17,legR:0.024, neck:0.06, hr:0.092, mz:0.035, ear:'cat',  tail:'cat',    tailN:6, tailL:0.058,
+          pal:{A:'#26201d',B:'#8e4826',C:'#2e2622',P:'#cf7d36',eye:'#d0a238',pupil:'#120f0d',nose:'#3d2b25',inner:'#5c3b30'}},
+  samoyed:{kind:'dog', tl:0.56,ry:0.135,rz:0.13, leg:0.25,legR:0.042, neck:0.1,  hr:0.11, mz:0.075,ear:'erect',tail:'curl',   tailN:0, tailL:0, curlR:0.085, curlT:0.055,
+          pal:{A:'#f2f0ea',B:'#e4e0d6',C:'#faf9f5',eye:'#1d1714',pupil:'#1d1714',nose:'#161311',inner:'#e8d6cc'}}
+};
+function petRof(b){ var d=BREED_DEF[b]; return (d.tl*0.5+0.06)*PET_SCALE*0.8; }
+function ell(r,c,x,y,z,sx,sy,sz,p,seg){ var s=seg||18; var m=mesh(new T.SphereGeometry(r,s,Math.max(6,Math.round(s*0.66))),c,x,y,z,p,{cast:false}); m.scale.set(sx,sy,sz); return m; }
+function capY(r1,r2,len,c,p,seg){ var s=seg||10; cyl(r1,r2,len,s,c,0,-len/2,0,p,{cast:false}); ell(r1,c,0,0,0,1,1,1,p,s); ell(r2,c,0,-len,0,1,1,1,p,s); }
+function newPose(){ return {lie:1,curl:0,headUp:0,bow:0,phase:0,rollX:0,crouch:0,hop:0,lean:0,headYaw:0,tailYaw:0,paddle:0,gait:0,wagFast:0,tailUp:-1,swipe:0,sit:0,yawn:0,sniff:0,scratch:0,lick:0,knead:0}; }
+function buildPet(pet){ // 照抄 room.html buildPet（品種造型、長毛、三花／玳瑁貼圖），拿掉房間專用的部分
+  var petBreed=pet.breed, d=BREED_DEF[petBreed], pal=d.pal, cat=d.kind==='cat', A=pal.A, B=pal.B, Cc=pal.C;
+  var root=new T.Group(), P={};
+  var standLen=d.tl+d.hr*2+d.mz+0.06, standH=d.leg+d.ry*2+d.hr*1.6;
+  P.shadow=mesh(new T.CircleGeometry(standLen*0.5,24), new T.MeshBasicMaterial({color:'#000000',transparent:true,opacity:0.16,depthWrite:false}),0,0.006,0,root,{cast:false,recv:false,rx:-Math.PI/2});
+  P.shadow.scale.set(1,0.62,1);
+  var pad=isTouch?0.08:0.02;
+  pet.hit=mesh(new T.BoxGeometry(standLen+pad,standH*0.85+pad,d.rz*2.6+pad), new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,opacity:0}),d.hr*0.6,standH*0.42,0,root,{cast:false,recv:false});
+  pet.hit.userData.pet=pet;
+  P.body=new T.Group(); root.add(P.body);
+  P.fur=[];
+  var fs=7; function frand(){ fs=(fs*16807)%2147483647; return fs/2147483647; }
+  function tuft(par,x,y,z,len,r,rx,rz,col){ var tg=new T.Group(); tg.position.set(x,y,z); tg.rotation.set(rx,0,rz); par.add(tg);
+    var m=mesh(new T.ConeGeometry(r,len,4,1,true),col,0,len/2,0,tg,{cast:false}); m.scale.z=0.55; m.userData.fur=true;
+    P.fur.push({g:tg, rz:rz, ph:(x*37+y*23+z*41)%6.283}); return tg; }
+  function furPatch(par,x,y,z,sx,sy,sz,n,len,r,rx,rz,col){ for(var i=0;i<n;i++) tuft(par, x+(frand()-0.5)*sx, y+(frand()-0.5)*sy, z+(frand()-0.5)*sz, len*(0.7+0.6*frand()), r*(0.8+0.4*frand()), rx+(frand()-0.5)*0.5, rz+(frand()-0.5)*0.4, col); }
+  P.bodyMesh=new T.Group(); P.body.add(P.bodyMesh);
+  var chestK=cat?1.0:1.1;
+  var calicoTex = petBreed==='calico' ? canvasTex(256,128,function(g,w,h){ g.fillStyle=A; g.fillRect(0,0,w,h);
+    function blob(x,y,rx,ry,col,a){ g.fillStyle=col; g.beginPath(); g.ellipse(x,y,rx,ry,a||0,0,7); g.fill(); if(x+rx>w){ g.beginPath(); g.ellipse(x-w,y,rx,ry,a||0,0,7); g.fill(); } if(x-rx<0){ g.beginPath(); g.ellipse(x+w,y,rx,ry,a||0,0,7); g.fill(); } }
+    [[30,30,46,30,0.2],[118,26,54,32,-0.1],[205,38,48,30,0.3],[160,58,30,20,0]].forEach(function(b){ blob(b[0],b[1],b[2],b[3],B,b[4]); });
+    [[62,22,34,22,0.4],[150,40,30,24,-0.3],[232,20,28,18,0.1]].forEach(function(b){ blob(b[0],b[1],b[2],b[3],pal.P,b[4]); });
+    g.fillStyle=A; g.fillRect(0,h*0.74,w,h*0.26); }) : null;
+  var furC = petBreed==='calico' ? new T.MeshLambertMaterial({map:calicoTex}) : petBreed==='tortie' ? new T.MeshLambertMaterial({map:canvasTex(256,128,function(g,w,h){ g.fillStyle=A; g.fillRect(0,0,w,h);
+    var cols=['#4a2a1a',B,'#4a2a1a',pal.P,'#3a2318',B];
+    for(var i=0;i<110;i++){ var x=(i*97.3)%w, y=(i*53.7+((i*i)%17)*3)%h, r=1.5+((i*7)%6); g.fillStyle=cols[i%5]; g.globalAlpha=0.55+((i*13)%5)*0.09;
+      g.beginPath(); g.ellipse(x,y,r*1.6,r,((i*31)%6)*0.5,0,7); g.fill(); if(x+r*2>w){ g.beginPath(); g.ellipse(x-w,y,r*1.6,r,0,0,7); g.fill(); } }
+    g.globalAlpha=1; })}) : A;
+  ell(1,furC,0,0,0,d.tl*0.6,d.ry,d.rz,P.bodyMesh,24);
+  ell(1,furC,d.tl*0.2,d.ry*0.04,0,d.tl*0.34,d.ry*chestK,d.rz*chestK*0.98,P.bodyMesh,20);
+  if(petBreed==='shiba'){
+    ell(1,Cc,d.tl*0.02,-d.ry*0.42,0,d.tl*0.42,d.ry*0.5,d.rz*0.78,P.bodyMesh,14);
+    ell(1,Cc,d.tl*0.42,-d.ry*0.05,0,d.tl*0.14,d.ry*0.72,d.rz*0.8,P.bodyMesh,14);
+  }else if(petBreed==='golden'){
+    for(var f=0;f<4;f++) ell(1,Cc,d.tl*0.46-f*0.035,-d.ry*(0.5+f*0.2),0,0.055,0.075,d.rz*(0.72-f*0.12),P.bodyMesh,10);
+    ell(1,Cc,-d.tl*0.05,-d.ry*0.74,0,d.tl*0.32,d.ry*0.34,d.rz*0.62,P.bodyMesh,10);
+  }else if(petBreed==='samoyed'){
+    ell(1,Cc,d.tl*0.36,d.ry*0.25,0,d.tl*0.2,d.ry*1.15,d.rz*1.25,P.bodyMesh,14);
+    [-1,1].forEach(function(sz){ ell(1,Cc,-d.tl*0.08,-d.ry*0.1,sz*d.rz*0.55,d.tl*0.42,d.ry*0.75,d.rz*0.55,P.bodyMesh,12); });
+    ell(1,Cc,-d.tl*0.42,d.ry*0.05,0,d.tl*0.16,d.ry*0.8,d.rz*0.95,P.bodyMesh,12);
+  }
+  if(petBreed==='golden'||petBreed==='samoyed'){
+    furPatch(P.body, d.tl*0.42, -d.ry*0.5, 0, 0.1, 0.14, d.rz*1.3, 14, 0.07, 0.028, 0, Math.PI-0.35, Cc);
+    [-1,1].forEach(function(sz){ furPatch(P.body, -d.tl*0.02, -d.ry*0.78, sz*d.rz*0.35, d.tl*0.6, 0.03, d.rz*0.4, 6, 0.05, 0.024, sz*0.3, Math.PI-0.5, Cc); });
+  }
+  if(petBreed==='samoyed'){ for(var ai=0;ai<22;ai++){ var an=ai/22*Math.PI*2+(frand()-0.5)*0.2; tuft(P.body, d.tl*(0.38+frand()*0.06), d.ry*0.3+Math.cos(an)*d.ry*0.95, Math.sin(an)*d.rz*1.0, 0.08*(0.75+frand()*0.5), 0.04, an, 1.35+(frand()-0.5)*0.3, Cc); } }
+  P.neck=ell(1,furC,d.tl*0.44,d.ry*0.55,0,d.neck*0.9,d.neck*1.2,d.rz*0.75,P.body,14);
+  if(petBreed==='shiba') ell(1,Cc,d.tl*0.5,d.ry*0.35,0,d.neck*0.6,d.neck*0.9,d.rz*0.6,P.body,12);
+  if(petBreed==='golden') ell(1,Cc,d.tl*0.52,d.ry*0.2,0,d.neck*0.62,d.neck*1.1,d.rz*0.7,P.body,10);
+  P.head=new T.Group(); P.head.position.set(d.tl*0.5+d.neck*0.4, d.ry*0.55+d.neck*0.9, 0); P.body.add(P.head);
+  var hr=d.hr;
+  if(petBreed==='golden') ell(hr,A,0,0,0,1.0,0.92,1.1,P.head,18);
+  else if(petBreed==='samoyed') ell(hr,A,0,0,0,1.0,0.95,1.08,P.head,18);
+  else ell(hr,furC,0,0,0,cat?1.0:1.05,cat?0.9:0.92,cat?1.08:0.98,P.head,20);
+  if(petBreed==='samoyed'){ [-1,1].forEach(function(sz){ ell(hr,Cc,-hr*0.1,-hr*0.25,sz*hr*0.62,0.6,0.7,0.5,P.head,10);
+    tuft(P.head,-hr*0.25,-hr*0.3,sz*hr*0.8,hr*0.5,0.03,sz*1.2,1.0,Cc); tuft(P.head,-hr*0.45,-hr*0.05,sz*hr*0.75,hr*0.45,0.03,sz*1.1,1.2,Cc); }); }
+  if(petBreed==='calico'){ ell(hr,B,-hr*0.08,hr*0.3,hr*0.3,0.86,0.72,0.74,P.head,14); ell(hr,pal.P,-hr*0.14,hr*0.36,-hr*0.12,0.8,0.68,0.66,P.head,14); ell(hr,B,-hr*0.2,hr*0.5,-hr*0.42,0.5,0.4,0.4,P.head,10); }
+  if(petBreed==='shiba'){ [-1,1].forEach(function(sz){ ell(hr,Cc,hr*0.45,-hr*0.35,sz*hr*0.5,0.5,0.45,0.42,P.head,12); }); }
+  var mzCol = petBreed==='black'||petBreed==='tortie'?B : petBreed==='calico'?Cc : petBreed==='shiba'?Cc : petBreed==='samoyed'?Cc : A;
+  var mx=hr*0.72+d.mz*0.4, my=-hr*0.28;
+  if(cat){ [-1,1].forEach(function(sz){ ell(hr*0.32,mzCol,hr*0.78,-hr*0.3,sz*hr*0.17,0.8,0.7,0.9,P.head,12); }); ell(hr*0.24,mzCol,hr*0.76,-hr*0.48,0,0.7,0.6,0.9,P.head,10); }
+  else if(petBreed==='shiba'){ var m1=ell(1,mzCol,mx,my,0,d.mz*0.85,hr*0.34,hr*0.36,P.head,14); m1.rotation.z=-0.12; }
+  else if(petBreed==='golden'){
+    box(d.mz*1.3,hr*0.62,hr*0.82,mzCol,mx-0.004,my,0,P.head,{cast:false}); ell(1,mzCol,mx+d.mz*0.62,my,0,0.022,hr*0.3,hr*0.4,P.head,10);
+    ell(1,B,mx-0.01,my-hr*0.32,0,d.mz*0.55,hr*0.16,hr*0.34,P.head,8); }
+  else if(petBreed==='samoyed'){
+    var m2=ell(1,mzCol,mx,my,0,d.mz*0.85,hr*0.36,hr*0.4,P.head,12); m2.rotation.z=-0.08;
+    var smile=mesh(new T.TorusGeometry(hr*0.22,0.0045,4,12,Math.PI*0.9),pal.nose,mx+d.mz*0.25,my-hr*0.05,0,P.head,{cast:false}); smile.rotation.set(0,Math.PI/2,Math.PI*1.05); }
+  else { ell(1,mzCol,mx+0.005,my-0.005,0,d.mz*0.7,hr*0.42,hr*0.44,P.head,14); ell(1,B,mx-0.01,my-hr*0.3,0,d.mz*0.55,hr*0.18,hr*0.36,P.head,10); }
+  var nx = cat ? hr*1.02 : mx+d.mz*(petBreed==='shiba'?0.82:petBreed==='golden'?0.72:petBreed==='samoyed'?0.8:0.7), ny = cat ? -hr*0.18 : my+hr*(petBreed==='golden'?0.2:0.12);
+  ell(cat?0.014:(petBreed==='golden'?0.034:petBreed==='samoyed'?0.026:0.022),pal.nose,nx,ny,0,0.8,0.7,1.15,P.head,10);
+  P.mouth=ell(1,'#5b2f2c', cat?hr*0.84:mx+d.mz*0.2, cat?-hr*0.52:my-hr*0.3, 0, cat?hr*0.2:d.mz*0.6, hr*0.3, cat?hr*0.2:hr*0.3, P.head, 10);
+  P.mouth.userData.fur=true; P.mouthY=P.mouth.scale.y; P.mouthY0=P.mouth.position.y; P.mouth.visible=false;
+  P.eyes=[];
+  [-1,1].forEach(function(sz){
+    var gold=petBreed==='golden';
+    var eg=new T.Group(); eg.position.set(hr*(cat?0.78:gold?0.8:0.74), hr*(cat?0.16:gold?0.24:0.2), sz*hr*(cat?0.42:gold?0.48:0.44)); eg.rotation.y=-sz*0.35; P.head.add(eg);
+    if(cat){ ell(1,pal.eye,0,0,0,0.012,0.026,0.024,eg,12); ell(1,pal.pupil,0.009,0,0,0.006,0.02,0.007,eg,8); }
+    else { ell(1,pal.eye,0,0,0,0.012,0.021,0.02,eg,12); }
+    ell(0.006,'#ffffff',0.014,0.008,-sz*0.006,1,1,1,eg,6);
+    P.eyes.push(eg);
+  });
+  P.ears=[];
+  [-1,1].forEach(function(sz){
+    var eg=new T.Group(); P.head.add(eg); P.ears.push(eg);
+    if(d.ear==='cat'||d.ear==='erect'){
+      var eh=cat?0.072:petBreed==='samoyed'?0.07:0.082, er=cat?0.042:petBreed==='samoyed'?0.044:0.046;
+      eg.position.set(-hr*0.05, hr*0.78, sz*hr*0.5); eg.rotation.x=sz*0.28;
+      var o=mesh(new T.ConeGeometry(er,eh,12),petBreed==='calico'&&sz<0?pal.P:(petBreed==='calico'||(petBreed==='tortie'&&sz>0)?B:A),0,eh/2,0,eg,{cast:false}); o.scale.set(petBreed==='samoyed'?0.75:0.55,1,1);
+      var i=mesh(new T.ConeGeometry(er*0.62,eh*0.7,10),pal.inner,0.012,eh*0.4,0,eg,{cast:false}); i.scale.set(0.35,1,1);
+    }else{
+      eg.position.set(-hr*0.12, hr*0.62, sz*hr*0.92); eg.rotation.x=sz*0.1;
+      ell(1,B,0,-hr*0.5,sz*0.006,hr*0.36,hr*0.62,0.026,eg,12);
+      for(var ek=0;ek<3;ek++) tuft(eg,(ek-1)*hr*0.2,-hr*0.85,sz*0.008,hr*0.5,0.024,0,Math.PI+(ek-1)*0.15,B);
+    }
+  });
+  P.legs=[];
+  var paw = petBreed==='shiba'||petBreed==='calico'||petBreed==='samoyed' ? Cc : A;
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(s){
+    var front=s[0]>0, hip=new T.Group();
+    hip.position.set(s[0]*d.tl*0.36, -d.ry*0.25, s[1]*d.rz*0.6); P.body.add(hip);
+    var up=d.leg*0.5, lo=d.leg*0.5;
+    ell(1,A,0,-up*0.45,0,d.legR*(front?1.6:2.1),up*0.62,d.legR*(front?1.5:1.9),hip,12);
+    if(petBreed==='golden') ell(1,Cc,-d.legR*1.15,-up*(front?0.75:0.5),0,d.legR*(front?0.8:1.1),up*(front?0.45:0.55),d.legR*1.1,hip,8);
+    if(petBreed==='golden'||petBreed==='samoyed') furPatch(hip,-d.legR*1.0,-up*0.55,0,0.02,up*0.6,d.legR*1.2,petBreed==='golden'?4:3,0.06,0.024,0,Math.PI-0.95,Cc);
+    if(petBreed==='samoyed') ell(1,Cc,-d.legR*0.3,-up*0.45,0,d.legR*1.55,up*0.55,d.legR*1.5,hip,10);
+    var knee=new T.Group(); knee.position.set(0,-up,0); hip.add(knee);
+    capY(d.legR,d.legR*0.85,lo-d.legR,A,knee,10);
+    ell(d.legR*1.25,paw,d.legR*0.45,-lo+d.legR*0.15,0,1.25,0.7,1.05,knee,10);
+    P.legs.push({hip:hip,knee:knee,front:front,side:s[1]});
+  });
+  P.tail=new T.Group(); P.tail.rotation.order='YZX'; P.tail.position.set(-d.tl*0.52,d.ry*0.35,0); P.body.add(P.tail);
+  P.tailSegs=[];
+  if(d.tail==='curl'){
+    var tg=new T.Group(); tg.position.set(0.02,0.03,0); P.tail.add(tg); P.tailSegs.push(tg);
+    var cr=d.curlR||0.065, ct=d.curlT||0.034;
+    mesh(new T.TorusGeometry(cr,ct,10,18,Math.PI*1.55),A,0.04,cr+0.01,0,tg,{cast:false,rz:-0.75});
+    ell(ct*0.9,Cc,cr*1.55,cr+0.005,0,1,0.8,1,tg,10);
+    if(petBreed==='samoyed') for(var ci=0;ci<6;ci++){ var th=ci/5*Math.PI*1.4-0.75; tuft(tg,0.04+cr*Math.cos(th),cr+0.01+cr*Math.sin(th),0,0.06,0.034,0,th-Math.PI/2-0.5,Cc); }
+  }else{
+    var parent=P.tail, tc = petBreed==='calico' ? B : A;
+    for(var k=0;k<d.tailN;k++){
+      var sg=new T.Group(); if(k>0) sg.position.set(0,d.tailL,0); parent.add(sg); P.tailSegs.push(sg);
+      if(d.tail==='cat'){ var r1=0.022-k*0.0015; cyl(r1*0.92,r1,d.tailL,10,tc,0,d.tailL/2,0,sg,{cast:false}); ell(r1,tc,0,0,0,1,1,1,sg,8); if(k===d.tailN-1) ell(r1*0.95,tc,0,d.tailL,0,1,1,1,sg,8); }
+      else {
+        var rr=0.034-k*0.005; cyl(rr*0.85,rr,d.tailL,8,A,0,d.tailL/2,0,sg,{cast:false}); ell(rr,A,0,0,0,1,1,1,sg,8);
+        ell(1,Cc,-rr*1.2,d.tailL*0.5,0,0.05-k*0.007,d.tailL*0.8,0.034-k*0.004,sg,10);
+        furPatch(sg,-rr*0.9,d.tailL*0.5,0,0.01,d.tailL*0.8,0.03,3,0.08-k*0.01,0.028,0,Math.PI/2-0.55,Cc);
+      }
+      parent=sg;
+    }
+  }
+  root.traverse(function(n){ if(n.isMesh){ n.castShadow=false; n.receiveShadow=false; } });
+  root.scale.setScalar(PET_SCALE);
+  scene.add(root); pet.root=root; pet.p=P; pet.d=d;
+}
+var GAIT_A=0.42, GALLOP_A=0.65;
+function stepPhase(pet,dt,speed,amp){ var l=pet.d.leg*PET_SCALE; return dt*speed/(4*l*Math.sin(amp))*Math.PI*2; }
+function petApply(pet){ // 照抄 room.html petApply（姿勢）；位置一律用 pet.pos（地面）或抱著時的 pet.carry
+  var p=pet.p, d=pet.d, P=pet.pose; if(!p) return;
+  var lie=P.lie, bow=P.bow, curl=P.curl*(1-P.headUp*0.6), hu=P.headUp, t=pet.t;
+  var napping=pet.st==='rest' && pet.kind==='lie' && !pet.fid;
+  var br = (pet.st==='rest' && ACTIVE) ? Math.sin(t*Math.PI*2/3.8) : 0;
+  var gait=P.gait, ph=P.phase, drag=pet.st==='drag', paddle=P.paddle;
+  var amp = P.gallop ? GALLOP_A : GAIT_A;
+  var bob = gait ? Math.abs(Math.cos(ph))*(P.gallop?0.022:0.009) : 0;
+  if(drag) pet.root.position.set(pet.carry.x,pet.carry.y,pet.carry.z); else pet.root.position.copy(pet.pos);
+  pet.root.rotation.y=pet.ry;
+  p.shadow.position.y = drag ? -(pet.carry.y-groundY(pet.carry.x,pet.carry.z))/PET_SCALE+0.006 : 0.006;
+  var standY=d.leg+d.ry*0.3, lieY=d.ry*0.95;
+  p.body.position.y = lerp(standY, lieY, lie) - bow*d.ry*0.5 - P.crouch*d.leg*0.42 + bob + P.hop - (P.sit||0)*d.leg*0.3;
+  p.body.rotation.order='YXZ';
+  p.body.rotation.z = -bow*0.34 + P.crouch*0.06 + (gait? Math.sin(ph*2)*(P.gallop?0.06:0.015):0) + (P.sit||0)*0.55 - (P.sniff||0)*0.1;
+  p.body.rotation.x = P.rollX + P.lean + (gait&&!P.gallop? Math.sin(ph)*0.03:0);
+  p.body.rotation.y = P.pounceWiggle||0;
+  p.bodyMesh.scale.set(1-curl*0.08, 1+br*0.04*lie, 1+br*0.03*lie);
+  if(p.fur && p.fur.length){ var fa = gait ? (P.gallop?0.3:0.18) : 0.03*br, fp = gait ? ph*2 : t*3;
+    p.fur.forEach(function(f){ f.g.rotation.z = f.rz + fa*Math.sin(fp+f.ph); }); }
+  p.legs.forEach(function(L,i){
+    var off=(i===0||i===3)?0:Math.PI;
+    if(P.gallop) off=(L.front?0:Math.PI*0.6)+(L.side>0?0:0.5);
+    var s=Math.sin(ph+off), c=Math.cos(ph+off);
+    var sw = gait ? s*amp*(1-lie) : drag ? Math.sin(t*5+i)*0.18 : paddle ? Math.sin(t*10+i*1.7)*0.5 : 0;
+    var foldF=1.45, foldR=1.2;
+    var fold = lie*(L.front?foldF:foldR)*(1-paddle*0.65) + bow*(L.front?1.05:0.2) + P.crouch*(L.front?0.55:0.95);
+    var sit=P.sit||0, kx=0;
+    if(sit){ if(L.front) fold-= sit*0.55; else { fold+= sit*1.05; kx-= sit*1.4; } }
+    if(P.scratch && !L.front && L.side>0){ fold+= P.scratch*(2.0+Math.sin(t*24)*0.22); kx-= P.scratch*0.5; L.hip.position.y=-d.ry*0.25+P.scratch*d.leg*0.25; } else if(!L.front && L.side>0) L.hip.position.y=-d.ry*0.25;
+    if(P.lick && L.front && L.side>0){ fold+= P.lick*(2.15+Math.sin(t*7)*0.12); kx-= P.lick*2.1; }
+    if(P.knead && L.front){ fold-= P.knead*Math.max(0,Math.sin(t*6+(L.side>0?0:Math.PI)))*0.7; }
+    L.hip.rotation.z = sw + fold;
+    var kneeB = gait ? Math.max(0, c)*(L.front?-0.55:0.6) : 0;
+    L.knee.rotation.z = kneeB + lie*(L.front?-0.25:-0.9)*(1-paddle) + P.crouch*(L.front?-0.6:-1.4) + kx;
+    L.hip.scale.y = 1 - lie*(L.front ? 0.12 : 0.18)*(1-paddle);
+  });
+  var nod = gait ? Math.sin(ph*2-0.7)*(P.gallop?0.08:0.045) : 0;
+  p.head.rotation.order='YXZ';
+  p.head.rotation.z = -lie*0.22 + hu*(0.28+lie*0.3) + nod + bow*0.3 + P.crouch*0.25 + (P.yawn||0)*0.5 - (P.sniff||0)*(0.8+Math.sin(t*9)*0.06) - (P.lick||0)*(0.3+Math.sin(t*7)*0.1) - (P.sit||0)*0.3;
+  p.head.rotation.y = curl*0.9 + hu*0.35 + P.headYaw;
+  p.head.rotation.x = (P.rollX ? -Math.sin(P.rollX)*0.4 : 0) + (P.scratch||0)*0.35;
+  if(p.mouth){ p.mouth.visible=(P.yawn||0)>0.04; p.mouth.scale.y=p.mouthY*(0.25+0.75*(P.yawn||0)); p.mouth.position.y=p.mouthY0-(P.yawn||0)*p.mouthY*0.6; }
+  p.head.position.y = d.ry*0.55+d.neck*0.9 - lie*d.neck*0.5 - curl*0.02;
+  p.neck.rotation.z = -lie*0.4;
+  p.eyes.forEach(function(e){ e.scale.y = ((napping && hu<0.3) || (P.yawn||0)>0.5 || (P.lick||0)>0.6) ? 0.15 : 1; });
+  if(d.ear==='flop') p.ears.forEach(function(e){ e.rotation.z = gait ? Math.sin(ph*2-1.2)*0.12 : hu*0.15; });
+  var wagAmp = P.wagFast ? 0.55*P.wagFast : gait ? 0.2 : 0.05, wagW = P.wagFast ? 14 : gait ? ph : t*1.2;
+  var baseUp;
+  if(d.tail==='cat') baseUp = P.tailUp>=0 ? P.tailUp : lerp(0.85, 1.6, lie);
+  else if(d.tail==='plume') baseUp = lerp(1.38, 1.62, lie) - (P.wagFast?0.12:0) + (gait?0.05:0);
+  else baseUp = lerp(0, 0.6, lie);
+  p.tail.rotation.z = baseUp;
+  p.tail.rotation.y = curl*(d.tail==='curl'?0.4:0.9) + P.tailYaw + Math.sin(P.wagFast?t*wagW:wagW)*wagAmp*(d.tail==='curl'?0.6:0.5);
+  p.tailSegs.forEach(function(sg,i){
+    if(i===0) return;
+    var wv = Math.sin((P.wagFast?t*wagW:wagW) - i*0.7)*wagAmp*0.45;
+    var curlZ = d.tail==='cat' ? (lie>0.5 ? 0.12 : -0.2) : -0.06;
+    sg.rotation.z = curlZ*(P.tailUp>=0 && d.tail==='cat' ? 0.4 : 1);
+    sg.rotation.y = wv + curl*0.35*(d.tail==='cat'?1:0.5);
+  });
+}
+
+// ── 寵物休息點：營火旁趴下、帳篷口坐著、觀景台坐看雲、桌旁、草地曬太陽 ──
+var FACE_FIRE=function(x,z){ return Math.atan2(-(FIRE.z-z), FIRE.x-x); };
+var SPOTS=[
+  {id:'fireN', name:'營火旁', x:FIRE.x, z:FIRE.z-1.45, kind:'lie', face:'fire'},
+  {id:'fireW', name:'營火旁', x:FIRE.x-1.6, z:FIRE.z-0.35, kind:'lie', face:'fire'},
+  {id:'fireE', name:'營火旁', x:FIRE.x+1.55, z:FIRE.z-0.3, kind:'lie', face:'fire'},
+  {id:'tent', name:'帳篷口', x:TENT.x, z:TENT.z+TENT.d/2+0.9, kind:'sit', ry:-Math.PI/2},
+  {id:'look', name:'觀景台', x:6.0, z:-3.3, kind:'sit', ry:-Math.PI/2+0.3},
+  {id:'table', name:'木桌旁', x:TABLE.x, z:TABLE.z+1.15, kind:'lie', ry:0.2},
+  {id:'meadow', name:'草地', x:2.6, z:1.0, kind:'lie', ry:2.4},
+  {id:'mat', name:'野餐墊', x:-0.55, z:2.6, kind:'lie', ry:-0.4}
+];
+var FID_DUR={yawn:2.6, look:3.4, sniff:2.8, wag:2.2, lick:3.6};
+var PET_BREATHE_MS=30000, PET_AUTO_MS=18000;
+var PETS=[], PET_SEL=null, ACTIVE=false, lastInteract=performance.now();
+function makePet(cfg){ return {type:cfg.type, breed:cfg.breed, R:petRof(cfg.breed), root:null, hit:null, p:null, d:null, pos:new T.Vector3(), carry:new T.Vector3(), ry:0,
+  st:'rest', kind:'lie', spot:null, path:null, seg:0, t:Math.random()*10, restEnd:0, fid:null, pose:newPose(), replans:0, waitT:0, lastFid:null, moved:0, blocks:0}; }
+// ── 位置只經這兩個入口改變 ──
+function petPlaceAt(pet,x,z){ // 瞬間放置（初始化、放下）：不能站或不可達就放到主連通區最近的格子
+  if(!reachable(x,z,pet.R)){ var c=nearestComp(x,z,pet.R,false); if(!c) return false; x=c.x; z=c.z; }
+  pet.pos.set(x,groundY(x,z),z); return true; }
+function petStep(pet,x,z){ // 每格移動：下一點不能站（出界、碰物體、太陡）就不動
+  if(!standable(x,z,pet.R)){ pet.blocks++; return false; }
+  pet.pos.set(x,groundY(x,z),z); return true; }
+function spotTaken(sp,self){ return PETS.some(function(o){ if(o===self) return false; var s=o.st==='walk'&&o.spot ? o.spot : (o.st==='rest'?o.spot:null); return (s && s.id===sp.id) || Math.hypot(o.pos.x-sp.x,o.pos.z-sp.z)<o.R+self.R+0.2; }); }
+function spotFor(pet,sp){ if(standable(sp.x,sp.z,pet.R) && reachable(sp.x,sp.z,pet.R)) return sp; var c=nearestComp(sp.x,sp.z,pet.R,false); return c ? {id:sp.id,name:sp.name,x:c.x,z:c.z,kind:sp.kind,face:sp.face,ry:sp.ry} : null; }
+function startWalk(pet,tx,tz,spot){
+  var path=findPath(pet.pos,{x:tx,z:tz},pet.R);
+  if(!path || path.length<2){ if(pet.st==='walk') settle(pet,null); return false; }
+  pet.path=path; pet.seg=1; pet.st='walk'; pet.spot=spot||null; pet.fid=null; pet.waitT=0; return true; }
+function settle(pet,spot){ pet.st='rest'; pet.path=null; pet.spot=spot; pet.kind=spot?spot.kind:'lie';
+  if(spot){ pet.ry = spot.face==='fire' ? FACE_FIRE(pet.pos.x,pet.pos.z) : (spot.ry!=null?spot.ry:pet.ry); }
+  pet.restEnd=pet.t+3+Math.random()*5; }
+function petGoTo(pet,x,z){ pet.replans=0; return startWalk(pet,x,z,null); }
+function pickSpot(pet){ var c=SPOTS.filter(function(s){ return (!pet.spot || s.id!==pet.spot.id) && !spotTaken(s,pet); }); if(!c.length) return null; return spotFor(pet,c[Math.floor(Math.random()*c.length)]); }
+function otherBlocking(pet,x,z){ return PETS.some(function(o){ return o!==pet && o.st!=='drag' && Math.hypot(o.pos.x-x,o.pos.z-z)<(o.R+pet.R)*0.85 && Math.hypot(o.pos.x-x,o.pos.z-z)<Math.hypot(o.pos.x-pet.pos.x,o.pos.z-pet.pos.z); }); }
+function petUpdate(pet,dt,auto){
+  pet.t+=dt; var P=pet.pose;
+  if(pet.st==='drag'){ P.lie=lerp(P.lie,0,0.2); P.sit=lerp(P.sit,0,0.2); P.gait=0; return; }
+  if(pet.st==='walk'){
+    var tgt=pet.path[pet.seg], dx=tgt.x-pet.pos.x, dz=tgt.z-pet.pos.z, dist=Math.hypot(dx,dz), sp=PET_SPEED, mv=Math.min(dist,sp*dt);
+    var want=Math.atan2(-dz,dx), da=want-pet.ry; while(da>Math.PI) da-=Math.PI*2; while(da<-Math.PI) da+=Math.PI*2; pet.ry+=da*Math.min(1,PET_TURN*dt);
+    P.lie=lerp(P.lie,0,Math.min(1,dt*6)); P.sit=lerp(P.sit,0,Math.min(1,dt*6)); P.curl=lerp(P.curl,0,Math.min(1,dt*6)); P.yawn=0; P.sniff=0; P.headYaw=0; P.wagFast=0; P.headUp=0;
+    if(P.lie>0.15){ P.gait=0; return; } // 先站起來再走
+    P.gait=1;
+    if(dist>1e-6){ var nx=pet.pos.x+dx/dist*mv, nz=pet.pos.z+dz/dist*mv;
+      if(otherBlocking(pet,nx,nz)){ pet.waitT+=dt; P.gait=0; if(pet.waitT>1.6) settle(pet,null); return; }
+      pet.waitT=0;
+      if(!petStep(pet,nx,nz)){ P.gait=0; var g=pet.path[pet.path.length-1]; if(pet.replans<3){ pet.replans++; startWalk(pet,g.x,g.z,pet.spot); } else settle(pet,null); return; }
+      pet.moved+=mv; P.phase+=stepPhase(pet,dt,sp,GAIT_A); }
+    if(dist-mv<1e-4){ pet.seg++; if(pet.seg>=pet.path.length){ P.gait=0; settle(pet,pet.spot); } }
+    return; }
+  // 休息：姿勢依休息點；活動時間內偶爾做小動作或換位置
+  P.gait=0;
+  var k=Math.min(1,dt*4), tl=pet.kind==='lie'?1:0, ts=pet.kind==='sit'?1:0, tc=(pet.kind==='lie'&&pet.spot&&pet.spot.face==='fire'&&pet.d.kind==='cat')?0.7:0;
+  P.lie=lerp(P.lie,tl,k); P.sit=lerp(P.sit,ts,k); P.curl=lerp(P.curl,tc,k);
+  if(pet.fid){ var f=pet.fid; f.t+=dt; var u=Math.sin(Math.PI*clamp(f.t/f.dur,0,1));
+    P.yawn=f.type==='yawn'?u:0; P.sniff=f.type==='sniff'?u*0.8:0; P.headYaw=f.type==='look'?Math.sin(f.t*2.2)*0.6*u:0; P.wagFast=f.type==='wag'?u:0; P.lick=f.type==='lick'?u:0; P.headUp=f.type==='look'?u*0.5:0;
+    if(f.t>=f.dur){ pet.fid=null; P.yawn=P.sniff=P.headYaw=P.wagFast=P.lick=P.headUp=0; pet.restEnd=pet.t+2+Math.random()*4; } return; }
+  if(!auto || pet.t<pet.restEnd) return;
+  var r=Math.random();
+  if(r<0.4){ var s=pickSpot(pet); if(s){ pet.replans=0; if(startWalk(pet,s.x,s.z,s)) return; } }
+  if(r<0.85){ var list=['yawn','look','sniff', pet.d.kind==='dog'?'wag':'lick'].filter(function(x){ return x!==pet.lastFid; }); var ty=list[Math.floor(Math.random()*list.length)]; pet.lastFid=ty; pet.fid={type:ty,t:0,dur:FID_DUR[ty]}; return; }
+  pet.restEnd=pet.t+3+Math.random()*4;
+}
+function initPets(){
+  PET_CFG.forEach(function(cfg,i){ var pet=makePet(cfg); buildPet(pet); PETS.push(pet);
+    var order=['fireN','tent','fireE','look']; var sp=spotFor(pet,SPOTS.filter(function(s){ return s.id===order[i]; })[0]);
+    petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
+}
+// ── 抱起與放下：抱著時身體離地（經過矮物件抬到物件上方），不能進高物件、不能出平台；放下落在可站處，否則放回最近可站點 ──
+var DRAG_LIFT=0.35;
+function carryTo(pet,x,z){
+  var m=EDGE_M+0.05; x=clamp(x,BX0+m,BX1-m); z=clamp(z,BZ0+m,BZ1-m);
+  var top=0, tall=false; OBST.forEach(function(o){ if(obstDist(o,x,z)<0.15){ if(o.h>1.2) tall=true; else top=Math.max(top,o.h); } });
+  if(tall) return false; // 不穿過帳篷、樹、燈柱：停在邊緣
+  pet.carry.set(x, groundY(x,z)+DRAG_LIFT+top, z); return true; }
+function dragStart(pet){ pet.st='drag'; pet.path=null; pet.fid=null; pet.carry.copy(pet.pos); pet.carry.y+=DRAG_LIFT; }
+function dragDrop(pet){ if(pet.st!=='drag') return; petPlaceAt(pet,pet.carry.x,pet.carry.z); var sp=null;
+  SPOTS.forEach(function(s){ if(Math.hypot(s.x-pet.pos.x,s.z-pet.pos.z)<0.6) sp=s; }); settle(pet, sp ? {id:sp.id,name:sp.name,kind:sp.kind,face:sp.face,ry:sp.ry} : {id:'drop',kind:'lie',ry:pet.ry}); }
+
+// ════════ 相機與操作 ════════
+var controls=new T.OrbitControls(camera,canvas);
+controls.target.copy(TARGET); controls.enablePan=true; controls.screenSpacePanning=true; controls.panSpeed=0.9;
+controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minPolarAngle=0.3; controls.maxPolarAngle=1.42;
+controls.minDistance=8; controls.maxDistance=80; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
+if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點寵物選取、點地面叫牠過去・按住寵物抱起';
+var PAN_BOX={x0:BX0-1, x1:BX1+1, y0:-1, y1:4, z0:BZ0-1, z1:BZ1+1};
+controls.addEventListener('change', function(){ var t=controls.target, c=new T.Vector3(clamp(t.x,PAN_BOX.x0,PAN_BOX.x1),clamp(t.y,PAN_BOX.y0,PAN_BOX.y1),clamp(t.z,PAN_BOX.z0,PAN_BOX.z1)); if(c.distanceToSquared(t)>1e-12){ camera.position.add(c.clone().sub(t)); t.copy(c); } });
+function defView(){ return innerWidth/innerHeight<0.8 ? {az:0.35, pol:0.85} : {az:0.35, pol:1.0}; }
+function sph(az,pol,dist,c){ c=c||controls.target; return new T.Vector3(c.x+dist*Math.sin(pol)*Math.sin(az), c.y+dist*Math.cos(pol), c.z+dist*Math.sin(pol)*Math.cos(az)); }
+function fitDist(){ // 平台外框全部入鏡的最小距離（上方留給工具列、下方留給提示列）
+  var w=innerWidth, h=innerHeight, a=w/h, dv=defView(), cam=camera.clone(), v=new T.Vector3(); cam.aspect=a; cam.updateProjectionMatrix();
+  var mx=Math.max(12,w*0.04)/w*2, top=(a<0.8?120:72)/h*2, bot=64/h*2, pts=[];
+  [BX0,BX1].forEach(function(x){ [BZ0,BZ1].forEach(function(z){ [BASE_Y,TER_H+2.5].forEach(function(y){ pts.push([x,y,z]); }); }); });
+  function fits(d){ cam.position.copy(sph(dv.az,dv.pol,d,TARGET)); cam.lookAt(TARGET); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    return pts.every(function(p){ v.set(p[0],p[1],p[2]).project(cam); return v.x>-1+mx && v.x<1-mx && v.y<1-top && v.y>-1+bot; }); }
+  var lo=8, hi=80; for(var i=0;i<24;i++){ var mid=(lo+hi)/2; if(fits(mid)) hi=mid; else lo=mid; } return hi; }
+function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+function resetView(){ var dv=defView(); controls.target.copy(TARGET); camera.position.copy(sph(dv.az,dv.pol,fitDist(),TARGET)); controls.update(); kick(); }
+
+var ray=new T.Raycaster(), ndc=new T.Vector2();
+function rayAt(cx0,cy0){ ndc.set(cx0/innerWidth*2-1, -(cy0/innerHeight)*2+1); ray.setFromCamera(ndc,camera); }
+function petHitAt(cx0,cy0){ rayAt(cx0,cy0); var hs=ray.intersectObjects(PETS.map(function(p){ return p.hit; }),false); if(!hs.length) return null;
+  var gh=ray.intersectObject(terrain,false); if(gh.length && gh[0].distance<hs[0].distance-0.05) return null; return hs[0].object.userData.pet; }
+function groundAt(cx0,cy0){ rayAt(cx0,cy0); var h=ray.intersectObject(terrain,false); return h.length ? {x:h[0].point.x, z:h[0].point.z} : null; }
+function fireAt(cx0,cy0){ rayAt(cx0,cy0); var h=ray.intersectObject(FIRE_G,true), g=ray.intersectObject(terrain,false); return h.length && (!g.length || h[0].distance<=g[0].distance+0.01); }
+function selPet(){ return PETS.indexOf(PET_SEL)>=0 ? PET_SEL : PETS[0]; }
+var toastT=0;
+function showToast(title,detail){ var el=document.getElementById('toast'); el.textContent=''; var b=document.createElement('b'); b.textContent=title; el.appendChild(b);
+  if(detail){ var sm=document.createElement('small'); sm.textContent=detail; el.appendChild(sm); } el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('show'); },3200); }
+function breedName(b){ var n=''; ['cat','dog'].forEach(function(t){ BREEDS[t].forEach(function(x){ if(x.id===b) n=x.name; }); }); return n; }
+function noteInteract(){ lastInteract=performance.now(); kick(); }
+function onGroundTap(x,z){ var pet=selPet(); if(!pet) return false; noteInteract(); return petGoTo(pet,x,z); }
+var down=null, drag=null;
+canvas.addEventListener('pointerdown', function(e){ noteInteract(); if(e.button!==0 || e.shiftKey || e.metaKey || e.ctrlKey) return;
+  var pt=petHitAt(e.clientX,e.clientY); down={x:e.clientX,y:e.clientY,t:performance.now(),pet:pt,id:e.pointerId};
+  if(pt){ controls.enabled=false; } }, {capture:true});
+window.addEventListener('pointermove', function(e){ if(!down) return; noteInteract();
+  if(down.pet && !drag && Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){ drag=down.pet; dragStart(drag); canvas.style.cursor='grabbing'; }
+  if(drag){ var g=groundAt(e.clientX,e.clientY); if(g) carryTo(drag,g.x,g.z); kick(); } });
+window.addEventListener('pointerup', function(e){ if(!down) return; var d0=down; down=null; controls.enabled=true;
+  if(drag){ dragDrop(drag); drag=null; canvas.style.cursor='grab'; kick(); return; }
+  if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6 || performance.now()-d0.t>700) return;
+  if(d0.pet){ PET_SEL=d0.pet; d0.pet.fid={type:d0.pet.d.kind==='dog'?'wag':'look',t:0,dur:1.6}; showToast('選了'+breedName(d0.pet.breed),'點地面叫牠走過去'); kick(); return; }
+  if(fireAt(e.clientX,e.clientY)){ showToast('營火'+(COMBAT==null?'：中等大小':'：戰力 '+COMBAT), COMBAT==null?'沒有近期戰力資料':'近 3 晚加權戰力（SAS Hub），越高火越大'); return; }
+  var g=groundAt(e.clientX,e.clientY); if(g) onGroundTap(g.x,g.z); });
+window.addEventListener('pointercancel', function(){ if(drag){ dragDrop(drag); drag=null; } down=null; controls.enabled=true; });
+canvas.addEventListener('wheel', noteInteract, {passive:true});
+window.addEventListener('keydown', function(e){ noteInteract(); if(e.key==='Escape') togglePanel(false); });
+controls.addEventListener('change', kick);
+document.getElementById('bReset').addEventListener('click', resetView);
+var bInfo=document.getElementById('bInfo');
+function togglePanel(on){ var p=document.getElementById('info'); on = on==null ? !p.classList.contains('show') : on; p.classList.toggle('show',on); bInfo.setAttribute('aria-expanded',on?'true':'false'); if(on) rulesText(); }
+bInfo.addEventListener('click', function(){ togglePanel(); });
+canvas.style.cursor='grab';
+
+// ════════ 迴圈：互動後 30 秒內連續重繪（寵物自己動 18 秒內才開始新動作）；之後停；分頁隱藏一律停 ════════
+var running=false, lastT=0, idleFrames=0, frames=0, ctxLost=false;
+function renderOnce(){ if(document.hidden||ctxLost||disposed) return; renderer.render(scene,camera); frames++; }
+function kick(){ if(running||document.hidden||ctxLost||disposed) return; running=true; lastT=performance.now(); requestAnimationFrame(tick); }
+function tick(now){
+  if(document.hidden||ctxLost||disposed){ running=false; return; }
+  var dt=Math.min(0.05,(now-lastT)/1000); lastT=now; var since=now-lastInteract;
+  ACTIVE=!reduceMotion && since<PET_BREATHE_MS;
+  controls.update();
+  PETS.forEach(function(p){ if(ACTIVE || p.st==='drag' || p.st==='walk') petUpdate(p,dt,ACTIVE && since<PET_AUTO_MS); petApply(p); });
+  if(!reduceMotion){ fireTick(now/1000); seaTick(dt); }
+  renderer.render(scene,camera); frames++;
+  var busy=ACTIVE || drag || PETS.some(function(p){ return p.st==='walk'; });
+  if(busy) idleFrames=0; else idleFrames++;
+  if(idleFrames<8) requestAnimationFrame(tick); else running=false;
+}
+setInterval(function(){ if(document.hidden||disposed) return; var ph=PH, on=SEA&&SEA.on; applySky(); if(ph!==PH || on!==SEA.on) renderOnce(); }, 60e3); // 每分鐘檢查時段與雲海
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ applySky(); lastInteract=performance.now(); kick(); } });
+window.addEventListener('resize', function(){ resize(); kick(); });
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); ctxLost=true; running=false; document.getElementById('ctxMsg').classList.add('show'); });
+canvas.addEventListener('webglcontextrestored', function(){ location.reload(); });
+// 離開頁面：釋放 GPU 資源；從上一頁快取回來時重新載入
+var disposed=false;
+function cleanup(){ if(disposed) return; disposed=true; running=false; try{ disposeTree(scene); renderer.dispose(); controls.dispose(); renderer.forceContextLoss(); }catch(e){} }
+window.addEventListener('pagehide', cleanup);
+window.addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+// ════════ 測試介面（不讀寫任何 key） ════════
+function petInfo(p,i){ return {i:i, type:p.type, breed:p.breed, R:p.R, x:p.pos.x, y:p.pos.y, z:p.pos.z, st:p.st, spot:p.spot?p.spot.id:null, carry:p.st==='drag'?[p.carry.x,p.carry.y,p.carry.z]:null}; }
+function scr(x,y,z){ var v=new T.Vector3(x,y,z).project(camera); return {x:(v.x+1)/2*innerWidth, y:(1-v.y)/2*innerHeight}; }
+window.__island={
+  pets:function(){ return PETS.map(petInfo); },
+  select:function(i){ PET_SEL=PETS[i]||null; },
+  goTo:function(i,x,z){ var p=PETS[i]; if(!p) return false; noteInteract(); return petGoTo(p,x,z); },
+  tapWorld:function(x,z){ return onGroundTap(x,z); },
+  path:function(i){ var p=PETS[i]; return p&&p.path ? p.path.map(function(a){ return [a.x,a.z]; }) : null; },
+  drag:function(i){ var p=PETS[i]; if(p){ noteInteract(); dragStart(p); } }, dragTo:function(i,x,z){ var p=PETS[i]; return p&&p.st==='drag' ? carryTo(p,x,z) : false; }, drop:function(i){ var p=PETS[i]; if(p) dragDrop(p); },
+  sim:function(sec,opt){ opt=opt||{}; var dt=1/30, n=Math.round(sec/dt), log=[]; ACTIVE=true;
+    for(var k=0;k<n;k++){ PETS.forEach(function(p){ petUpdate(p,dt,opt.auto!==false); }); if(opt.log!==false) log.push(PETS.map(function(p){ return [p.pos.x,p.pos.y,p.pos.z,p.st]; })); }
+    PETS.forEach(function(p){ petApply(p); }); lastInteract=performance.now(); return log; },
+  groundY:groundY, slope:slopeAt, standable:function(i,x,z){ return standable(x,z,PETS[i]?PETS[i].R:0.4); }, reachable:function(i,x,z){ return reachable(x,z,PETS[i]?PETS[i].R:0.4); },
+  obstacles:function(){ return OBST.map(function(o){ return JSON.parse(JSON.stringify(o)); }); },
+  bounds:function(){ return {x0:BX0,x1:BX1,z0:BZ0,z1:BZ1,edge:EDGE_M,slopeMax:SLOPE_MAX,terraceH:TER_H,ramp:RAMP}; },
+  spots:function(){ return SPOTS.map(function(s){ return {id:s.id,x:s.x,z:s.z,kind:s.kind}; }); },
+  blocks:function(){ return PETS.map(function(p){ return p.blocks; }); },
+  screenOf:scr, petScreen:function(i){ var p=PETS[i]; return p ? scr(p.pos.x,p.pos.y+0.3,p.pos.z) : null; },
+  sky:function(){ return {phase:PH, hour:hourNow(), sea:SEA, fire:FIRE_K, combat:COMBAT, theme:themeKey}; },
+  frames:function(){ return frames; }, running:function(){ return running; }, calls:function(){ return renderer.info.render.calls; },
+  view:function(azDeg,polDeg,dist){ var dv=defView(); camera.position.copy(sph(azDeg!=null?azDeg*Math.PI/180:dv.az, polDeg!=null?polDeg*Math.PI/180:dv.pol, dist||fitDist(), controls.target)); controls.update(); renderOnce(); },
+  render:function(){ PETS.forEach(petApply); renderOnce(); }
+};
+
+// ════════ 啟動 ════════
+resize();
+applySky();
+fireTick(0);
+initPets();
+resetView();
+renderer.shadowMap.needsUpdate=true;
+renderOnce();
+})();
+</script>
+<script src="cc_track.js" data-cc-key="island-camp" data-cc-label="露營場"></script>
+</body></html>
