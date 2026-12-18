@@ -774,7 +774,7 @@ function dragDrop(pet){ if(pet.st!=='drag') return; petPlaceAt(pet,pet.carry.x,p
 var controls=new T.OrbitControls(camera,canvas);
 controls.target.copy(TARGET); controls.enablePan=true; controls.screenSpacePanning=true; controls.panSpeed=0.9;
 controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minPolarAngle=0.3; controls.maxPolarAngle=1.42;
-controls.minDistance=8; controls.maxDistance=48; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
+controls.minDistance=8; controls.maxDistance=80; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
 if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點寵物選取、點地面叫牠過去・按住寵物抱起';
 var PAN_BOX={x0:BX0-1, x1:BX1+1, y0:-1, y1:4, z0:BZ0-1, z1:BZ1+1};
 controls.addEventListener('change', function(){ var t=controls.target, c=new T.Vector3(clamp(t.x,PAN_BOX.x0,PAN_BOX.x1),clamp(t.y,PAN_BOX.y0,PAN_BOX.y1),clamp(t.z,PAN_BOX.z0,PAN_BOX.z1)); if(c.distanceToSquared(t)>1e-12){ camera.position.add(c.clone().sub(t)); t.copy(c); } });
@@ -786,7 +786,7 @@ function fitDist(){ // 平台外框全部入鏡的最小距離（上方留給工
   [BX0,BX1].forEach(function(x){ [BZ0,BZ1].forEach(function(z){ [BASE_Y,TER_H+2.5].forEach(function(y){ pts.push([x,y,z]); }); }); });
   function fits(d){ cam.position.copy(sph(dv.az,dv.pol,d,TARGET)); cam.lookAt(TARGET); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     return pts.every(function(p){ v.set(p[0],p[1],p[2]).project(cam); return v.x>-1+mx && v.x<1-mx && v.y<1-top && v.y>-1+bot; }); }
-  var lo=8, hi=60; for(var i=0;i<24;i++){ var mid=(lo+hi)/2; if(fits(mid)) hi=mid; else lo=mid; } return hi; }
+  var lo=8, hi=80; for(var i=0;i<24;i++){ var mid=(lo+hi)/2; if(fits(mid)) hi=mid; else lo=mid; } return hi; }
 function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 function resetView(){ var dv=defView(); controls.target.copy(TARGET); camera.position.copy(sph(dv.az,dv.pol,fitDist(),TARGET)); controls.update(); kick(); }
 
