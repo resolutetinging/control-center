@@ -156,7 +156,7 @@ var BASE={ sand:'#dcc9a5', sandD:'#cbb48e', sandL:'#e8dabd', sandWet:'#a8957a', 
   thatch:'#b99d63', thatchD:'#937a4b', thatchL:'#d1b67e', post:'#7d5f42', dune:'#e3d3b2' };
 var SKY={ // top／hor＝天頂／地平線（也是霧色）；seaN／seaD＝近岸／深處海色；foam＝浪花；glade＝反光帶顏色（gk＝強度）；disc＝日月位置
   dawn:{top:'#8fa6bf', hor:'#efc6a0', sun:'#ffd2a6', sunI:1.15, hs:'#dde1e4', hg:'#8a7e6a', hi:0.95, amb:0.22, pos:[-15,5,-6], seaS:'#9bb9ab', seaN:'#78a2a8', seaD:'#557994', foam:'#f6ebdf', glade:'#f7cfa2', gk:0.8, disc:{p:[-120,15,-330], r:9, c:'#ffdcb0'}},
-  day:{top:'#9dbcd6', hor:'#e7eef1', sun:'#fff4e2', sunI:2.0, hs:'#eef3f6', hg:'#9a9078', hi:1.15, amb:0.25, pos:[6,16,8], seaS:'#8fcbbf', seaN:'#5fa8b3', seaD:'#2f6f9a', foam:'#f8f9f5', glade:'#eef6f6', gk:0.4, disc:null},
+  day:{top:'#9dbcd6', hor:'#e7eef1', sun:'#fff4e2', sunI:2.0, hs:'#eef3f6', hg:'#9a9078', hi:1.15, amb:0.25, pos:[6,16,8], seaS:'#93c9bd', seaN:'#7cb3b5', seaD:'#3f7fa3', foam:'#f8f9f5', glade:'#eef6f6', gk:0.3, disc:null},
   dusk:{top:'#6f86a0', hor:'#edb48a', sun:'#ffbf8a', sunI:1.05, hs:'#cdd1d8', hg:'#76695a', hi:0.8, amb:0.2, pos:[15,4.5,-6], seaS:'#a3a69c', seaN:'#7f919c', seaD:'#4d6484', foam:'#f3dccb', glade:'#f5ad72', gk:0.95, disc:{p:[110,12,-330], r:10, c:'#ffbe86'}},
   night:{top:'#141c27', hor:'#2f3b4b', sun:'#a9bedb', sunI:0.5, hs:'#3f4d62', hg:'#22252a', hi:0.6, amb:0.2, pos:[-5,9,-12], seaS:'#2d4348', seaN:'#22384a', seaD:'#152433', foam:'#8193a8', glade:'#cfdbea', gk:0.9, disc:{p:[-55,26,-330], r:6, c:'#efe9d6'}}
 };
@@ -188,10 +188,10 @@ var BLANKET={x:1.55, z:4.7, w:1.7, d:1.15};
 var DRIFT=[{x:-5.6, z:3.7, len:2.4, a:0.25, r:0.13},{x:5.5, z:3.5, len:1.8, a:-0.45, r:0.11}];
 // 大樹（沙灘後緣與兩側）：palm＝椰子樹（彎曲樹幹、羽狀葉）；kt＝欖仁樹（層層水平枝）；br＝棋盤腳（圓頂樹冠、四角果）。lx／lz＝樹冠往哪裡傾
 var TREES=[
-  {k:'palm', x:-8.0, z:6.4, h:4.25, r:0.17, lx:1.15, lz:-0.15},
+  {k:'palm', x:-8.3, z:6.4, h:4.55, r:0.17, lx:0.95, lz:-0.15},
   {k:'kt', x:-13.4, z:9.4, h:5.0, r:0.24, cr:2.5},
   {k:'palm', x:-7.4, z:10.6, h:5.8, r:0.17, lx:0.5, lz:-0.3},
-  {k:'palm', x:9.6, z:5.2, h:4.35, r:0.18, lx:-1.1, lz:-0.2},
+  {k:'palm', x:9.6, z:5.2, h:4.65, r:0.18, lx:-1.1, lz:-0.2},
   {k:'br', x:11.6, z:8.9, h:4.2, r:0.27, cr:2.1},
   {k:'palm', x:14.2, z:11.5, h:6.2, r:0.18, lx:-0.45, lz:-0.3},
   {k:'kt', x:-4.6, z:17.6, h:5.4, r:0.25, cr:2.7},
