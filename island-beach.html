@@ -289,7 +289,7 @@ function seaCol(z,out){ var d=TIDE.cur-z; out.copy(cSeaS).lerp(cSeaN, sstep(0,7,
 function paintSea(){ var g=seaMesh.geometry, p=g.attributes.position.array, c=g.attributes.color.array; for(var v=0;v<c.length/3;v++){ seaCol(p[v*3+2],cS); c[v*3]=cS.r; c[v*3+1]=cS.g; c[v*3+2]=cS.b; } g.attributes.color.needsUpdate=true; }
 
 // 濕沙帶：一條貼在沙上的條帶，顏色每格依浪計算（不透明頂點色）
-var BAND_NX=220, BAND_NZ=32, band;
+var BAND_NX=200, BAND_NZ=28, band, BAND_TIDE=null, BAND_SAND=null;
 function colX(i,N){ var f=i/N*2-1, a=Math.abs(f); return Math.sign(f)*BX1*(0.35*a+0.65*Math.pow(a,2.2)); } // 欄位往中間密（看得到的那段浪花比較細）
 (function(){ var geo=new T.PlaneGeometry(1,1,BAND_NX,BAND_NZ); geo.setAttribute('color',attr(new Float32Array(geo.attributes.position.array.length),3));
   var nm=geo.attributes.normal.array, nl=Math.sqrt(1+SL*SL); for(var v=0;v<nm.length;v+=3){ nm[v]=0; nm[v+1]=1/nl; nm[v+2]=-SL/nl; } // 平面斜坡的法線（與沙地一致）
@@ -521,20 +521,21 @@ function waterTick(t){
     for(var j=0;j<=WASH_NZ;j++){ var f=j/WASH_NZ, v=i+j*(WASH_NX+1), z=zs+(wf-zs)*Math.pow(f,0.55);
       p[v*3]=x; p[v*3+1]=planeY(z)+0.014; p[v*3+2]=z;
       seaCol(z,cTmp); cTmp.lerp(cTmp2.copy(cFoam).lerp(cSeaN,0.5), sstep(0.25,0.8,f)*0.45);
-      cTmp.lerp(sandCol(x,z,cTmp3).lerp(SKYC.wet,0.85), sstep(0.3,0.93,f)*0.42); // 薄水透出底下的濕沙
+      cTmp.lerp(SKYC.wet, sstep(0.3,0.93,f)*0.42); // 薄水透出底下的濕沙
       cTmp.lerp(cFoam, Math.exp(-Math.pow((f-0.66)/0.07,2))*0.38*lace2*(w.rise?1:0.45)); // 浪前緣後面一條細碎泡沫
       cTmp.lerp(cFoam, sstep(0.82,1,f)*foamK*(0.62+0.38*lace)); // 浪前緣白色碎浪
       c[v*3]=cTmp.r; c[v*3+1]=cTmp.g; c[v*3+2]=cTmp.b; } }
   g.attributes.position.needsUpdate=true; g.attributes.color.needsUpdate=true;
   // 濕沙帶：常駐的潮濕區（最高浪到的地方以下）＋剛退浪的濕亮
-  var gb=band.geometry, pb=gb.attributes.position.array, cb=gb.attributes.color.array, z0=TIDE.cur-0.3, z1=TIDE.cur+0.26+WAVE.A+0.5;
+  var gb=band.geometry, pb=gb.attributes.position.array, cb=gb.attributes.color.array, z0=TIDE.cur-0.3, z1=TIDE.cur+0.26+WAVE.A+0.5, fill=BAND_TIDE!==TIDE.cur;
+  if(fill){ BAND_TIDE=TIDE.cur; BAND_SAND=BAND_SAND||new Float32Array(cb.length); } // 條帶位置只隨潮位變：沙色快取，潮位變了才重算
   for(var bi=0;bi<=BAND_NX;bi++){ var bx=colX(bi,BAND_NX), lo=wLow(bx), top=lo+WAVE.A*kx(bx);
     for(var bj=0;bj<=BAND_NZ;bj++){ var v2=bi+bj*(BAND_NX+1), bz=z0+(z1-z0)*bj/BAND_NZ;
-      pb[v2*3]=bx; pb[v2*3+1]=planeY(bz)+0.006; pb[v2*3+2]=bz;
+      if(fill){ pb[v2*3]=bx; pb[v2*3+1]=planeY(bz)+0.006; pb[v2*3+2]=bz; sandCol(bx,bz,cTmp); BAND_SAND[v2*3]=cTmp.r; BAND_SAND[v2*3+1]=cTmp.g; BAND_SAND[v2*3+2]=cTmp.b; }
       var fr=freshWet(bx,bz,t), damp=0.34*sstep(top+0.25,top-0.15,bz), wet=Math.max(damp,fr*0.95);
-      sandCol(bx,bz,cTmp); if(wet>0){ cTmp.lerp(SKYC.wet,wet); if(fr>0) cTmp.lerp(SKYC.gloss,fr*0.22); } if(WETR.foam>0) cTmp.lerp(cFoam,WETR.foam*0.85);
+      cTmp.setRGB(BAND_SAND[v2*3],BAND_SAND[v2*3+1],BAND_SAND[v2*3+2]); if(wet>0){ cTmp.lerp(SKYC.wet,wet); if(fr>0) cTmp.lerp(SKYC.gloss,fr*0.22); } if(WETR.foam>0) cTmp.lerp(cFoam,WETR.foam*0.85);
       cb[v2*3]=cTmp.r; cb[v2*3+1]=cTmp.g; cb[v2*3+2]=cTmp.b; } }
-  gb.attributes.position.needsUpdate=true; gb.attributes.color.needsUpdate=true;
+  if(fill) gb.attributes.position.needsUpdate=true; gb.attributes.color.needsUpdate=true;
   // 白浪：退浪最後 3.5 秒從外海往岸邊推，接著變成下一道浪
   var qd=clamp((w.u-(WAVE.P-3.5))/3.5,0,1), bzb=TIDE.cur-0.35-3.6*(1-qd), inten=Math.sin(Math.PI*qd)*0.5;
   breaker.position.set(0,seaY+0.02,bzb); breaker.visible=inten>0.01;
