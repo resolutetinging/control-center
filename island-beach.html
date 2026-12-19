@@ -71,7 +71,7 @@ body.drift .top>*{pointer-events:none}
 </div>
 <section id="info" class="panel" aria-label="沙灘說明">
   <h3>沙灘</h3>
-  <ul><li>一整片沙灘和一條完整的海平線，來這裡放空就好，不用做任何事。</li><li>這頁只讀資料、不存任何東西：色調與寵物跟房間一樣，在房間裡改。</li></ul>
+  <ul><li>一整片沙灘和一條完整的海平線，來這裡放空就好，不用做任何事。</li><li>沙灘後緣與兩側有椰子樹、欖仁樹和棋盤腳，左後方有一座小茅草屋；左右拖曳轉動就看得到。</li><li>這頁只讀資料、不存任何東西：色調與寵物跟房間一樣，在房間裡改。</li></ul>
   <h4>海浪與潮水</h4>
   <ul><li>海浪慢慢推上來再退回去，退浪後沙灘會留下一段濕亮的痕跡。</li><li>潮位依時段微調，夜裡潮水比較高，但不會淹到躺椅。</li></ul>
   <h4>晝夜與天氣</h4>
@@ -81,7 +81,7 @@ body.drift .top>*{pointer-events:none}
   <h4>讀書</h4>
   <ul><li>有在讀的書時，躺椅上會放一本攤開的書；沒有的話，木箱上放一本闔起來的書。</li><li>點書可以看書名和作者，資料讀 Scratchpad「讀過的書」，這裡不會改動。</li></ul>
   <h4>寵物</h4>
-  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻）。</li><li>點寵物選取，再點沙灘叫牠走過去；退浪時會跟著往前追幾步，浪上來就往後退，不會下水。</li><li>沒事的時候會回到躺椅旁趴著。</li></ul>
+  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻）。</li><li>點寵物選取，再點沙灘叫牠走過去；退浪時會跟著往前追幾步，浪上來就往後退，不會下水。</li><li>沒事的時候會回到躺椅旁趴著；下雨時改到小茅草屋下躲雨，一隻一個位置。</li></ul>
 </section>
 <section id="books" class="panel" aria-label="在讀的書">
   <button class="x" id="bBooksX" type="button" aria-label="關閉">&#10005;</button>
@@ -198,7 +198,7 @@ var TREES=[
   {k:'palm', x:5.6, z:18.4, h:6.0, r:0.17, lx:-0.3, lz:-0.5}
 ];
 // 小茅草屋（遮雨）：四根木柱＋斜茅草屋頂，半開放，屋內地面可站；下雨時寵物到屋下休息（每點一隻）
-var HUT={x:-9.8, z:4.2, w:3.5, d:2.1, post:0.08, eave:1.9, ridge:2.75, over:0.4};
+var HUT={x:-9.8, z:4.2, w:4.2, d:2.1, post:0.08, eave:1.9, ridge:2.75, over:0.4};
 // 細微起伏（z>3 才有，近海平面段不變）＋可走範圍後方的低矮沙丘（z 8.5 之後）＋遠處大沙丘
 var FLATZ=[[CHAIR.x,CHAIR.z,0.9,1.4],[CRATE.x,CRATE.z,0.6,0.6],[BLANKET.x,BLANKET.z,1.3,1.0],[UMB.x,UMB.z,0.4,0.4],[HUT.x,HUT.z,HUT.w/2+0.5,HUT.d/2+0.5]];
 function flatK(x,z){ var k=1; for(var i=0;i<FLATZ.length;i++){ var f=FLATZ[i], d=Math.max(Math.abs(x-f[0])-f[2],Math.abs(z-f[1])-f[3],0); if(d<0.9) k=Math.min(k,sstep(0,0.9,d)); } return k; }
@@ -279,14 +279,14 @@ var terrain;
 // 海面（不透明、頂點色：近岸淺、往外深，遠處交給霧；12-18 教訓：不用大面積半透明漸層貼圖）
 var seaMesh, SEA_NX=48, SEA_NZ=36, cSeaS=new T.Color(), cSeaN=new T.Color(), cSeaD=new T.Color(), cFoam=new T.Color(), cGlade=new T.Color(), cHaze=new T.Color(), cUnder=new T.Color(), GK=0.5;
 // d＝離岸距離：岸邊淺綠藍 → 中段 → 外海深藍，遠方往地平線色混一點（大氣霧感）
-function seaCol(z,out){ var d=TIDE.cur-z; out.copy(cSeaS).lerp(cSeaN, sstep(0,7,d)).lerp(cSeaD, sstep(5,60,d)); if(d>90) out.lerp(cHaze, sstep(90,360,d)*0.42); return out; }
+function seaCol(z,out){ var d=TIDE.cur-z; out.copy(cSeaS).lerp(cSeaN, sstep(0,7,d)).lerp(cSeaD, sstep(5,60,d)); if(d>90) out.lerp(cHaze, sstep(90,360,d)*0.42); if(d<3.5) out.lerp(cUnder,0.32*sstep(3.5,0,d)); return out; } // 淺水區透出一點沙底色（頂點色模擬，不用半透明）
 (function(){
   var geo=new T.PlaneGeometry(1,1,SEA_NX,SEA_NZ), p=geo.attributes.position.array;
   for(var j=0;j<=SEA_NZ;j++) for(var i=0;i<=SEA_NX;i++){ var v=i+j*(SEA_NX+1), f=i/SEA_NX*2-1; p[v*3]=Math.sign(f)*Math.pow(Math.abs(f),1.6)*400; p[v*3+1]=0; p[v*3+2]=1.5-Math.pow(1-j/SEA_NZ,2.2)*362; }
   geo.setAttribute('color',attr(new Float32Array(p.length),3)); geo.computeVertexNormals(); geo.computeBoundingSphere();
   seaMesh=mesh(geo,new T.MeshBasicMaterial({vertexColors:true}),0,0,0,world,{cast:false,recv:false});
 })();
-function paintSea(){ var g=seaMesh.geometry, p=g.attributes.position.array, c=g.attributes.color.array; for(var v=0;v<c.length/3;v++){ var z=p[v*3+2], d=TIDE.cur-z; seaCol(z,cS); if(d<3.5) cS.lerp(cUnder,0.32*sstep(3.5,0,d)); c[v*3]=cS.r; c[v*3+1]=cS.g; c[v*3+2]=cS.b; } g.attributes.color.needsUpdate=true; } // 淺水區透出一點沙底色（頂點色模擬，不用半透明）
+function paintSea(){ var g=seaMesh.geometry, p=g.attributes.position.array, c=g.attributes.color.array; for(var v=0;v<c.length/3;v++){ seaCol(p[v*3+2],cS); c[v*3]=cS.r; c[v*3+1]=cS.g; c[v*3+2]=cS.b; } g.attributes.color.needsUpdate=true; }
 
 // 濕沙帶：一條貼在沙上的條帶，顏色每格依浪計算（不透明頂點色）
 var BAND_NX=220, BAND_NZ=32, band;
@@ -571,9 +571,15 @@ var SPOTS=[
 ];
 var HOME=['chairF','chairL','crate'];
 // 下雨：休息點換成茅草屋下三個點（每點一隻、間距大於兩隻最大寵物半徑和），閒置時回自己的那一點；不下雨照原本回躺椅旁
-var SPOTS_DRY=SPOTS.slice(), HUT_GAP=1.22, RAINY=false;
+var SPOTS_DRY=SPOTS.slice(), HUT_GAP=1.3, HUT_STAGE_Z=HUT.z-HUT.d/2-0.8, HUT_TRIES=10, RAINY=false;
 var HUT_SPOTS=[-1,0,1].map(function(s,i){ return {id:'hut'+i, name:'茅草屋下', x:HUT.x+s*HUT_GAP, z:HUT.z-0.2, kind:'lie', face:'sea'}; });
 function homeIdOf(i){ return RAINY ? HUT_SPOTS[i%HUT_SPOTS.length].id : HOME[i%HOME.length]; }
+// 下雨時每次要回屋下前重新分配：已在屋下某一點休息的就是那一點；其餘的照目前位置由左到右分到空著的點（不會互相交叉擋路）
+function atHut(o){ if(o.st!=='rest') return null; for(var i=0;i<HUT_SPOTS.length;i++){ if(Math.hypot(o.pos.x-HUT_SPOTS[i].x,o.pos.z-HUT_SPOTS[i].z)<0.4) return HUT_SPOTS[i]; } return null; }
+function rainAssign(){ var taken={}, rest=[];
+  PETS.forEach(function(o){ var h=atHut(o); if(h && !taken[h.id]){ taken[h.id]=1; o.homeId=h.id; } else rest.push(o); });
+  var free=HUT_SPOTS.filter(function(s){ return !taken[s.id]; }); rest.sort(function(a,b){ return a.pos.x-b.pos.x; });
+  rest.forEach(function(o,k){ if(free[k]) o.homeId=free[k].id; }); }
 function setRain(on){ on=!!on; if(on===RAINY) return; RAINY=on; SPOTS.length=0; (on?HUT_SPOTS:SPOTS_DRY).forEach(function(s){ SPOTS.push(s); });
   var ord=PETS.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }); // 由左到右分配，走進屋下時比較不會互相擋
   ord.forEach(function(p,k){ p.homeId = on ? HUT_SPOTS[k%HUT_SPOTS.length].id : HOME[PETS.indexOf(p)%HOME.length]; p.homeTries=0; }); }
@@ -612,8 +618,11 @@ function chaseTick(t,auto){ var w=waveAt(t), was=lastRise; lastRise=w.rise; if(!
   var c=PETS.filter(function(p){ return p.st==='rest' && !p.flee; }); if(!c.length) return;
   var p=c[Math.floor(hash01('cp'+w.n)*c.length)], x=clamp(p.pos.x+(hash01('cx'+w.n)-0.5)*1.5,WALK.x0+1,WALK.x1-1);
   petGoTo(p,x,wLow(x,TIDE.nav)+needOf(p.R)+0.2+WAVE.A*0.25*hash01('cz'+w.n)); }
-function homeTick(p,auto){ if(auto || p.st!=='rest' || p.flee || p.homeTries>=3 || p.t<p.restEnd) return; p.homeTries++; // 最多試 3 次（被別隻擋住時再走一次）
-  var sp=spotFor(p,spotById(p.homeId)); if(sp && Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)>0.4) petGoTo(p,sp.x,sp.z); }
+function homeTick(p,auto){ if(auto || p.st!=='rest' || p.flee || p.homeTries>=(RAINY?HUT_TRIES:3) || p.t<p.restEnd) return; p.homeTries++; // 最多試 3 次（被別隻擋住時再走一次）；下雨多試幾次
+  if(RAINY) rainAssign();
+  var sp=spotFor(p,spotById(p.homeId)); if(!sp || Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)<=0.4) return;
+  if(RAINY && Math.abs(sp.x-p.pos.x)>0.3) petGoTo(p,sp.x,HUT_STAGE_Z); // 下雨：先走到自己那一點的正前方，再直直走進屋下（不會從別隻旁邊擠過去）
+  else petGoTo(p,sp.x,sp.z); }
 function stepPets(dt,t,auto){
   chaseTick(t,auto);
   PETS.forEach(function(p){ waveGuard(p,dt,t); if(!p.flee) petUpdate(p,dt,auto); homeTick(p,auto); });
