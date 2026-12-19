@@ -498,7 +498,7 @@ function audStop(fade){ clearInterval(AUD.timer); AUD.timer=0; var c=AUD.ctx, m=
   if(fade){ try{ m.gain.cancelScheduledValues(c.currentTime); m.gain.setTargetAtTime(0,c.currentTime,0.08); }catch(e){} setTimeout(function(){ try{ c.close(); }catch(e){} },400); }
   else { try{ c.close(); }catch(e){} } }
 var bSnd=document.getElementById('bSnd');
-function sndUI(){ bSnd.innerHTML=AUD.on?'&#128266;':'&#128263;'; bSnd.setAttribute('aria-pressed',AUD.on?'true':'false'); bSnd.setAttribute('aria-label','海浪聲（目前'+(AUD.on?'開啟':'關閉')+'）'); }
+function sndUI(){ bSnd.textContent=AUD.on?'\u{1F50A}':'\u{1F507}'; bSnd.setAttribute('aria-pressed',AUD.on?'true':'false'); bSnd.setAttribute('aria-label','海浪聲（目前'+(AUD.on?'開啟':'關閉')+'）'); }
 function toggleSound(on){ on = on==null ? !AUD.on : !!on; AUD.on=on; if(on){ if(!audStart()){ AUD.on=false; showToast('這個瀏覽器不支援即時合成聲音'); } } else audStop(true); sndUI(); }
 bSnd.addEventListener('click', function(e){ e.stopPropagation(); noteInteract(); toggleSound(); });
 window.addEventListener('pointerdown', function(){ if(AUD.waitTap && AUD.ctx){ AUD.waitTap=false; try{ AUD.ctx.resume(); }catch(e){} } }, true); // iPhone：回到頁面後第一次點畫面才恢復出聲
