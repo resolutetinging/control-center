@@ -948,7 +948,7 @@ var ITEMS = [
     box(0.08,0.16,0.14,C.gold,-0.16,1.12,0.45,g);
     mesh(new T.TorusGeometry(0.05,0.015,4,10,Math.PI),C.newsInk,-0.16,1.2,0.45,g,{ry:Math.PI/2});
     var tex=canvasTex(160,80,function(c,w,h){ c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.strokeStyle=C.woodD; c.lineWidth=4; c.strokeRect(2,2,w-4,h-4);
-      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText(GROW.islandkey?'小島':'之後',w/2,53); });
+      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText((GROW.islandkey||GROW.beachkey)?'小島':'之後',w/2,53); });
     box(0.02,0.36,0.66,C.woodD,-0.12,2.25,0,g,{cast:false});
     texPlane(0.6,0.3,tex,-0.135,2.25,0,g,{ry:-Math.PI/2});
  }},
