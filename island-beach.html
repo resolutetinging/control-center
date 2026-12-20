@@ -71,7 +71,7 @@ body.drift .top>*{pointer-events:none}
 </div>
 <section id="info" class="panel" aria-label="沙灘說明">
   <h3>沙灘</h3>
-  <ul><li>一整片沙灘和一條完整的海平線，來這裡放空就好，不用做任何事。</li><li>這頁只讀資料、不存任何東西：色調與寵物跟房間一樣，在房間裡改。</li></ul>
+  <ul><li>一整片沙灘和一條完整的海平線，來這裡放空就好，不用做任何事。</li><li>兩側的椰子樹、欖仁樹和棋盤腳把沙灘框起來，左邊靠海處有一座小茅草屋；左右拖曳轉動還看得到更多樹。</li><li>這頁只讀資料、不存任何東西：色調與寵物跟房間一樣，在房間裡改。</li></ul>
   <h4>海浪與潮水</h4>
   <ul><li>海浪慢慢推上來再退回去，退浪後沙灘會留下一段濕亮的痕跡。</li><li>潮位依時段微調，夜裡潮水比較高，但不會淹到躺椅。</li></ul>
   <h4>晝夜與天氣</h4>
@@ -81,7 +81,7 @@ body.drift .top>*{pointer-events:none}
   <h4>讀書</h4>
   <ul><li>有在讀的書時，躺椅上會放一本攤開的書；沒有的話，木箱上放一本闔起來的書。</li><li>點書可以看書名和作者，資料讀 Scratchpad「讀過的書」，這裡不會改動。</li></ul>
   <h4>寵物</h4>
-  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻）。</li><li>點寵物選取，再點沙灘叫牠走過去；退浪時會跟著往前追幾步，浪上來就往後退，不會下水。</li><li>沒事的時候會回到躺椅旁趴著。</li></ul>
+  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻）。</li><li>點寵物選取，再點沙灘叫牠走過去；退浪時會跟著往前追幾步，浪上來就往後退，不會下水。</li><li>沒事的時候會回到躺椅旁趴著；下雨時改到小茅草屋下躲雨，一隻一個位置。</li></ul>
 </section>
 <section id="books" class="panel" aria-label="在讀的書">
   <button class="x" id="bBooksX" type="button" aria-label="關閉">&#10005;</button>
@@ -119,7 +119,8 @@ function hourNow(){ return HOUR_OVR!=null ? HOUR_OVR : ISL.hourNow(q); }
 // ── 天氣（只讀房間快取：6 小時內的現況優先，否則今天的預報）→ clear／cloudy／rain／fog；?wx= 測試用 ──
 var WX_FRESH_MS=6*3600e3, WX_NAME={clear:'晴',cloudy:'陰',rain:'細雨',fog:'起霧',none:''};
 function wxKind(c){ if(c==null) return 'none'; if(c===45||c===48) return 'fog'; if(c<=1) return 'clear'; if((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95) return 'rain'; return 'cloudy'; }
-function wxNow(){ var qs=q.get('wx'); if(qs==='clear'||qs==='cloudy'||qs==='rain'||qs==='fog') return qs;
+var WX_OVR=null; // 測試介面 setWx 用
+function wxNow(){ if(WX_OVR) return WX_OVR; var qs=q.get('wx'); if(qs==='clear'||qs==='cloudy'||qs==='rain'||qs==='fog') return qs;
   var w=DEV.wx, code=null; if(w && w.code!=null && w.t!=null && Date.now()-w.t<WX_FRESH_MS) code=w.code; else if(w && w.fc && w.fc.d===TODAY) code=w.fc.c;
   return wxKind(code); }
 
@@ -150,12 +151,14 @@ var READING=readingNow();
 // ── 場景顏色（依色調混色）與天色 ──
 var BASE={ sand:'#dcc9a5', sandD:'#cbb48e', sandL:'#e8dabd', sandWet:'#a8957a', grass:'#a3a27a', grassD:'#7f875f',
   wood:'#8c6c4c', woodD:'#5f4734', woodL:'#b39270', drift:'#b7aa98', driftD:'#8f8576', chair:'#efe8da', chairF:'#6f8aa0', blanket:'#d9b28a', blanketB:'#f1e8d6',
-  umb:'#d8c3a0', umbB:'#7f9cb2', metal:'#6a6d70', mug:'#e3ddd0', bookC:'#6f8ea6', bookP:'#f4efe4', shell:'#efe2d6', shellP:'#e2c4b6' };
+  umb:'#d8c3a0', umbB:'#7f9cb2', metal:'#6a6d70', mug:'#e3ddd0', bookC:'#6f8ea6', bookP:'#f4efe4', shell:'#efe2d6', shellP:'#e2c4b6',
+  palmT:'#8f7a5e', palmTD:'#6c5a45', frond:'#6d8e4c', frondD:'#52703a', frondY:'#98a35a', coco:'#6f6438', leaf:'#5c7d43', leafD:'#43603a', leafL:'#7c9a55', leafR:'#b46a3e', bark:'#7b6a58', fruit:'#a7ad68',
+  thatch:'#b99d63', thatchD:'#937a4b', thatchL:'#d1b67e', post:'#7d5f42', dune:'#e3d3b2' };
 var SKY={ // top／hor＝天頂／地平線（也是霧色）；seaN／seaD＝近岸／深處海色；foam＝浪花；glade＝反光帶顏色（gk＝強度）；disc＝日月位置
-  dawn:{top:'#8fa6bf', hor:'#efc6a0', sun:'#ffd2a6', sunI:1.15, hs:'#dde1e4', hg:'#8a7e6a', hi:0.95, amb:0.22, pos:[-15,5,-6], seaN:'#86a7aa', seaD:'#557994', foam:'#f6ebdf', glade:'#f7cfa2', gk:0.8, disc:{p:[-120,15,-330], r:9, c:'#ffdcb0'}},
-  day:{top:'#9dbcd6', hor:'#e7eef1', sun:'#fff4e2', sunI:2.0, hs:'#eef3f6', hg:'#9a9078', hi:1.15, amb:0.25, pos:[6,16,8], seaN:'#7cb3b5', seaD:'#3f7fa3', foam:'#f8f9f5', glade:'#dfeef2', gk:0, disc:null},
-  dusk:{top:'#6f86a0', hor:'#edb48a', sun:'#ffbf8a', sunI:1.05, hs:'#cdd1d8', hg:'#76695a', hi:0.8, amb:0.2, pos:[15,4.5,-6], seaN:'#8b97a0', seaD:'#4d6484', foam:'#f3dccb', glade:'#f5ad72', gk:0.95, disc:{p:[110,12,-330], r:10, c:'#ffbe86'}},
-  night:{top:'#141c27', hor:'#2f3b4b', sun:'#a9bedb', sunI:0.5, hs:'#3f4d62', hg:'#22252a', hi:0.6, amb:0.2, pos:[-5,9,-12], seaN:'#26394a', seaD:'#152433', foam:'#8193a8', glade:'#cfdbea', gk:0.9, disc:{p:[-55,26,-330], r:6, c:'#efe9d6'}}
+  dawn:{top:'#8fa6bf', hor:'#efc6a0', sun:'#ffd2a6', sunI:1.15, hs:'#dde1e4', hg:'#8a7e6a', hi:0.95, amb:0.22, pos:[-15,5,-6], seaS:'#9bb9ab', seaN:'#78a2a8', seaD:'#557994', foam:'#f6ebdf', glade:'#f7cfa2', gk:0.8, disc:{p:[-120,15,-330], r:9, c:'#ffdcb0'}},
+  day:{top:'#9dbcd6', hor:'#e7eef1', sun:'#fff4e2', sunI:2.0, hs:'#eef3f6', hg:'#9a9078', hi:1.15, amb:0.25, pos:[6,16,8], seaS:'#93c9bd', seaN:'#7cb3b5', seaD:'#3f7fa3', foam:'#f8f9f5', glade:'#eef6f6', gk:0.3, disc:null},
+  dusk:{top:'#6f86a0', hor:'#edb48a', sun:'#ffbf8a', sunI:1.05, hs:'#cdd1d8', hg:'#76695a', hi:0.8, amb:0.2, pos:[15,4.5,-6], seaS:'#a3a69c', seaN:'#7f919c', seaD:'#4d6484', foam:'#f3dccb', glade:'#f5ad72', gk:0.95, disc:{p:[110,12,-330], r:10, c:'#ffbe86'}},
+  night:{top:'#141c27', hor:'#2f3b4b', sun:'#a9bedb', sunI:0.5, hs:'#3f4d62', hg:'#22252a', hi:0.6, amb:0.2, pos:[-5,9,-12], seaS:'#2d4348', seaN:'#22384a', seaD:'#152433', foam:'#8193a8', glade:'#cfdbea', gk:0.9, disc:{p:[-55,26,-330], r:6, c:'#efe9d6'}}
 };
 var GREY={dawn:'#b7b2ad', day:'#b5bbc0', dusk:'#a7a39f', night:'#2b3038'}; // 陰雨天往這個灰混
 var T=window.THREE;
@@ -176,8 +179,35 @@ var TARGET=new T.Vector3(0,0.6,1.8);
 
 // ════════ 地形：海在 -z、陸地在 +z；水面 y＝SL×(潮位+1)。近海一段沙灘是完全平的斜面（濕沙帶與浪的條帶貼在上面） ════════
 var SL=0.06; // 沙灘坡度
-var BX0=-60, BX1=60, BZ0=-6, BZ1=30, HS=0.6, HNX=200, HNZ=60;
-function hf(x,z){ return SL*(z+1) + sstep(3,8,z)*(0.05*Math.sin(x*0.55+z*0.8)+0.04*Math.sin(x*1.3-z*0.6)) + sstep(15,24,z)*(0.75+0.25*Math.sin(x*0.21+1)); }
+var BX0=-60, BX1=60, BZ0=-6, BZ1=30, HS=0.4, HNX=300, HNZ=90;
+// ── 物件位置（地形的細微起伏在物件底下抹平，所以先定義） ──
+var CHAIR={x:-1.2, z:4.4, w:0.72, l:1.9};
+var UMB={x:-2.15, z:5.25};
+var CRATE={x:-0.35, z:4.75, w:0.46, d:0.42, h:0.42};
+var BLANKET={x:1.55, z:4.7, w:1.7, d:1.15};
+var DRIFT=[{x:-8.9, z:4.4, len:2.4, a:0.25, r:0.13},{x:5.5, z:3.5, len:1.8, a:-0.45, r:0.11}];
+// 大樹（沙灘後緣與兩側）：palm＝椰子樹（彎曲樹幹、羽狀葉）；kt＝欖仁樹（層層水平枝）；br＝棋盤腳（圓頂樹冠、四角果）。lx／lz＝樹冠往哪裡傾
+var TREES=[
+  {k:'palm', x:-2.6, z:10.6, h:7.6, r:0.14, lx:-0.4, lz:0.05},
+  {k:'palm', x:-10.2, z:5.0, h:5.3, r:0.15, lx:-0.45, lz:-0.1},
+  {k:'kt', x:-3.5, z:9.7, h:4.3, r:0.24, cr:2.6},
+  {k:'palm', x:-9.6, z:7.2, h:5.6, r:0.15, lx:-1.6, lz:-0.2},
+  {k:'palm', x:-8.4, z:7.2, h:5.8, r:0.17, lx:0.2, lz:-0.4},
+  {k:'kt', x:-11.6, z:9.2, h:5.0, r:0.24, cr:2.5},
+  {k:'palm', x:2.3, z:9.9, h:7.8, r:0.14, lx:0.12, lz:0.05},
+  {k:'br', x:3.7, z:6.5, h:4.0, r:0.24, cr:1.9},
+  {k:'palm', x:5.9, z:3.0, h:5.2, r:0.17, lx:0.55, lz:-0.1},
+  {k:'palm', x:10.6, z:8.0, h:6.0, r:0.18, lx:-0.3, lz:-0.3},
+  {k:'kt', x:-4.6, z:17.6, h:5.4, r:0.25, cr:2.7}
+];
+// 小茅草屋（遮雨）：四根木柱＋斜茅草屋頂，半開放，屋內地面可站；下雨時寵物到屋下休息（每點一隻）
+var HUT={x:-4.95, z:3.0, w:3.9, d:2.1, post:0.08, eave:1.3, ridge:2.0, over:0.4};
+// 細微起伏（z>3 才有，近海平面段不變）＋可走範圍後方的低矮沙丘（z 8.5 之後）＋遠處大沙丘
+var FLATZ=[[CHAIR.x,CHAIR.z,0.9,1.4],[CRATE.x,CRATE.z,0.6,0.6],[BLANKET.x,BLANKET.z,1.3,1.0],[UMB.x,UMB.z,0.4,0.4],[HUT.x,HUT.z,HUT.w/2+0.5,HUT.d/2+0.5]];
+function flatK(x,z){ var k=1; for(var i=0;i<FLATZ.length;i++){ var f=FLATZ[i], d=Math.max(Math.abs(x-f[0])-f[2],Math.abs(z-f[1])-f[3],0); if(d<0.9) k=Math.min(k,sstep(0,0.9,d)); } return k; }
+function sandRip(x,z){ if(z<3) return 0; return sstep(3,6,z)*(0.03*Math.sin(z*2.7+0.9*Math.sin(x*0.45)+x*0.3)+0.012*Math.sin(x*2.9-z*1.3))*flatK(x,z); } // 風吹出來的沙紋：大致平行、微微彎曲
+function hummock(x,z){ return 0.34*sstep(8.5,12,z)*(0.5+0.5*Math.sin(x*0.42+0.8))*(0.6+0.4*Math.sin(x*0.17+z*0.3)); }
+function hf(x,z){ return SL*(z+1) + sstep(3,8,z)*(0.05*Math.sin(x*0.55+z*0.8)+0.04*Math.sin(x*1.3-z*0.6)) + sandRip(x,z) + hummock(x,z) + sstep(15,24,z)*(0.75+0.25*Math.sin(x*0.21+1)); }
 var HF=ISL.heightField({x0:BX0, x1:BX1, z0:BZ0, z1:BZ1, hs:HS, nx:HNX, nz:HNZ, hf:hf}), hAt=HF.hAt, groundY=HF.groundY, slopeAt=HF.slopeAt;
 function planeY(z){ return SL*(z+1); } // 近海平面段（z<3）與 groundY 完全一致
 
@@ -199,17 +229,14 @@ var EDGE_M=0.25, SLOPE_MAX=0.5;
 var WALK={x0:-12, x1:12, z0:-4, z1:7.8}; // 寵物可走範圍（之外是沙丘與遠處沙灘）
 
 // ── 物件位置與障礙（寵物中心到外框距離須 ≥ 寵物半徑） ──
-var CHAIR={x:-1.2, z:4.4, w:0.72, l:1.9};
-var UMB={x:-2.15, z:5.25};
-var CRATE={x:-0.35, z:4.75, w:0.46, d:0.42, h:0.42};
-var BLANKET={x:1.55, z:4.7, w:1.7, d:1.15};
-var DRIFT=[{x:-5.6, z:3.7, len:2.4, a:0.25, r:0.13},{x:5.5, z:3.5, len:1.8, a:-0.45, r:0.11}];
 var OBST=[
   {k:'b', name:'躺椅', x0:CHAIR.x-CHAIR.w/2-0.04, z0:CHAIR.z-CHAIR.l/2-0.04, x1:CHAIR.x+CHAIR.w/2+0.04, z1:CHAIR.z+CHAIR.l/2+0.04, h:0.9},
   {k:'c', name:'陽傘桿', x:UMB.x, z:UMB.z, r:0.12, h:2.4},
   {k:'b', name:'木箱', x0:CRATE.x-CRATE.w/2-0.03, z0:CRATE.z-CRATE.d/2-0.03, x1:CRATE.x+CRATE.w/2+0.03, z1:CRATE.z+CRATE.d/2+0.03, h:0.62}
 ];
 DRIFT.forEach(function(d){ var n=Math.ceil(d.len/0.3); for(var i=0;i<=n;i++){ var s=-d.len/2+d.len*i/n; OBST.push({k:'c', name:'漂流木', x:d.x+Math.cos(d.a)*s, z:d.z-Math.sin(d.a)*s, r:d.r+0.08, h:0.3}); } });
+TREES.forEach(function(t){ OBST.push({k:'c', name:'樹幹', x:t.x, z:t.z, r:t.r+0.06, h:t.h}); });
+[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ OBST.push({k:'c', name:'茅草屋柱', x:HUT.x+s[0]*HUT.w/2, z:HUT.z+s[1]*HUT.d/2, r:HUT.post+0.05, h:HUT.eave}); });
 var STAND=ISL.makeStandable({x0:WALK.x0, x1:WALK.x1, z0:WALK.z0, z1:WALK.z1, edge:EDGE_M, slopeMax:SLOPE_MAX, obst:OBST, groundY:groundY, slopeAt:slopeAt});
 // 尋路用（靜態）：浪完全退回時的水線（取換時段前後較高的潮位）；移動每一步用（動態）：當下的水線，含浪的動畫
 function standNav(x,z,R){ return STAND.standable(x,z,R) && z-wLow(x,TIDE.nav)>=needOf(R); }
@@ -227,8 +254,19 @@ scene.add(sun); scene.add(sun.target);
 
 // 沙子顏色（只依位置，濕沙帶條帶用同一個函式，接縫看不出來）
 var cS=new T.Color(), cSD=new T.Color(C.sandD), cSL=new T.Color(C.sandL), cG=new T.Color(C.grass), cGD=new T.Color(C.grassD);
+var cDune=new T.Color(C.dune);
+// 樹蔭與屋下的柔和接觸陰影：烤進沙地頂點色（不另開半透明貼圖）
+function aoAt(x,z){ if(z<3) return 0; var a=0, i, t, d;
+  for(i=0;i<TREES.length;i++){ t=TREES[i]; d=Math.hypot(x-t.x,z-t.z); var rr=t.k==='palm'?1.5:(t.cr||2)*0.85; if(d<rr) a=Math.max(a,(t.k==='palm'?0.16:0.22)*sstep(rr,rr*0.3,d)); }
+  var dx=Math.max(0,Math.abs(x-HUT.x)-HUT.w/2), dz=Math.max(0,Math.abs(z-HUT.z)-HUT.d/2); d=Math.hypot(dx,dz); if(d<0.9) a=Math.max(a,0.2*sstep(0.9,0,d));
+  return a; }
 function sandCol(x,z,out){ var n=0.5+0.25*Math.sin(x*0.9+z*0.35)+0.25*Math.sin(z*1.4-x*0.5); out.copy(cSD).lerp(cSL,n);
-  var g=sstep(17,23,z)*(0.55+0.45*Math.sin(x*0.37+z*0.5)); if(g>0) out.lerp(n<0.5?cGD:cG,g*0.6); return out; }
+  out.lerp(cDune, sstep(2.5,8,z)*0.38*(0.6+0.4*Math.sin(x*0.23+z*0.4))); // 離海越遠越乾、越淺
+  if(z>3){ var rp=sstep(3,6,z)*(0.045*Math.sin(z*2.2+Math.sin(x*0.45)*1.6+x*0.15)+sandRip(x,z)*1.6); out.multiplyScalar(1+rp); } // 風紋與細微高低的明暗
+  if(z>1.8){ var dk=sstep(1.8,2.8,z); // 細緻紋理（只改亮度、不改色相，避免彩色雜訊）：高頻顆粒＋淺淺的風紋（沙漣）
+    out.multiplyScalar(1+dk*(0.05*Math.sin(x*7.3+z*3.1)*Math.sin(z*6.7-x*2.3)+0.045*Math.sin(z*4.6+Math.sin(x*0.6)*1.3+x*0.35))); }
+  var g=sstep(17,23,z)*(0.55+0.45*Math.sin(x*0.37+z*0.5)); if(g>0) out.lerp(n<0.5?cGD:cG,g*0.6);
+  var ao=aoAt(x,z); if(ao>0) out.multiplyScalar(1-ao); return out; }
 var terrain;
 (function(){
   var geo=new T.PlaneGeometry(BX1-BX0,BZ1-BZ0,HNX,HNZ), pos=geo.attributes.position.array, col=new Float32Array(pos.length);
@@ -238,14 +276,15 @@ var terrain;
   terrain=mesh(geo,mat('#ffffff',{vertexColors:true}),0,0,0,world,{cast:false});
   // 外圍沙灘（粗網格、略低一點，在主網格下面，轉動鏡頭時兩側不會露空）
   var g2=new T.PlaneGeometry(1,1,40,24), p2=g2.attributes.position.array, c2=new Float32Array(p2.length);
-  for(var j=0;j<=24;j++) for(var k=0;k<=40;k++){ var v=k+j*41, xx=-240+k*12, zz=-6+Math.pow(j/24,1.3)*220; p2[v*3]=xx; p2[v*3+2]=zz; p2[v*3+1]=hf(xx,zz)-0.1; sandCol(xx,zz,cS); c2[v*3]=cS.r; c2[v*3+1]=cS.g; c2[v*3+2]=cS.b; }
+  for(var j=0;j<=24;j++) for(var k=0;k<=40;k++){ var v=k+j*41, xx=-240+k*12, zz=-6+Math.pow(j/24,1.3)*220; p2[v*3]=xx; p2[v*3+2]=zz; p2[v*3+1]=hf(xx,zz)-0.1-((xx>BX0+1e-6 && xx<BX1-1e-6 && zz<BZ1) ? 2 : 0); sandCol(xx,zz,cS); c2[v*3]=cS.r; c2[v*3+1]=cS.g; c2[v*3+2]=cS.b; }
   g2.setAttribute('color',attr(c2,3)); g2.computeVertexNormals(); g2.computeBoundingSphere();
   mesh(g2,mat('#ffffff',{vertexColors:true}),0,0,0,world,{cast:false});
 })();
 
 // 海面（不透明、頂點色：近岸淺、往外深，遠處交給霧；12-18 教訓：不用大面積半透明漸層貼圖）
-var seaMesh, SEA_NX=48, SEA_NZ=36, cSeaN=new T.Color(), cSeaD=new T.Color(), cFoam=new T.Color(), cGlade=new T.Color(), GK=0.5;
-function seaCol(z,out){ return out.copy(cSeaN).lerp(cSeaD, sstep(TIDE.cur-3, TIDE.cur-45, z)); }
+var seaMesh, SEA_NX=48, SEA_NZ=36, cSeaS=new T.Color(), cSeaN=new T.Color(), cSeaD=new T.Color(), cFoam=new T.Color(), cGlade=new T.Color(), cHaze=new T.Color(), cUnder=new T.Color(), GK=0.5;
+// d＝離岸距離：岸邊淺綠藍 → 中段 → 外海深藍，遠方往地平線色混一點（大氣霧感）
+function seaCol(z,out){ var d=TIDE.cur-z; out.copy(cSeaS).lerp(cSeaN, sstep(0,7,d)).lerp(cSeaD, sstep(5,60,d)); if(d>90) out.lerp(cHaze, sstep(90,360,d)*0.42); if(d<3.5) out.lerp(cUnder,0.32*sstep(3.5,0,d)); return out; } // 淺水區透出一點沙底色（頂點色模擬，不用半透明）
 (function(){
   var geo=new T.PlaneGeometry(1,1,SEA_NX,SEA_NZ), p=geo.attributes.position.array;
   for(var j=0;j<=SEA_NZ;j++) for(var i=0;i<=SEA_NX;i++){ var v=i+j*(SEA_NX+1), f=i/SEA_NX*2-1; p[v*3]=Math.sign(f)*Math.pow(Math.abs(f),1.6)*400; p[v*3+1]=0; p[v*3+2]=1.5-Math.pow(1-j/SEA_NZ,2.2)*362; }
@@ -255,18 +294,20 @@ function seaCol(z,out){ return out.copy(cSeaN).lerp(cSeaD, sstep(TIDE.cur-3, TID
 function paintSea(){ var g=seaMesh.geometry, p=g.attributes.position.array, c=g.attributes.color.array; for(var v=0;v<c.length/3;v++){ seaCol(p[v*3+2],cS); c[v*3]=cS.r; c[v*3+1]=cS.g; c[v*3+2]=cS.b; } g.attributes.color.needsUpdate=true; }
 
 // 濕沙帶：一條貼在沙上的條帶，顏色每格依浪計算（不透明頂點色）
-var BAND_NX=200, BAND_NZ=16, band;
+var BAND_NX=200, BAND_NZ=28, band, BAND_TIDE=null, BAND_SAND=null;
+function colX(i,N){ var f=i/N*2-1, a=Math.abs(f); return Math.sign(f)*BX1*(0.35*a+0.65*Math.pow(a,2.2)); } // 欄位往中間密（看得到的那段浪花比較細）
 (function(){ var geo=new T.PlaneGeometry(1,1,BAND_NX,BAND_NZ); geo.setAttribute('color',attr(new Float32Array(geo.attributes.position.array.length),3));
   var nm=geo.attributes.normal.array, nl=Math.sqrt(1+SL*SL); for(var v=0;v<nm.length;v+=3){ nm[v]=0; nm[v+1]=1/nl; nm[v+2]=-SL/nl; } // 平面斜坡的法線（與沙地一致）
   var m=mat('#ffffff',{vertexColors:true, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
   band=mesh(geo,m,0,0,0,world,{cast:false}); band.frustumCulled=false; })();
 // 浪（沖上沙灘的那層水）：後段接海面、前緣是浪花
-var WASH_NX=200, WASH_NZ=8, wash;
+var WASH_NX=220, WASH_NZ=12, wash;
 (function(){ var geo=new T.PlaneGeometry(1,1,WASH_NX,WASH_NZ); geo.setAttribute('color',attr(new Float32Array(geo.attributes.position.array.length),3));
   wash=mesh(geo,new T.MeshBasicMaterial({vertexColors:true, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}),0,0,0,world,{cast:false,recv:false}); wash.frustumCulled=false; })();
 // 外海往岸邊推的一道白浪（顏色在海色與浪花之間變化，不透明）
-var BRK_NX=40, breaker=mesh(new T.PlaneGeometry(80,0.1,BRK_NX,1),new T.MeshBasicMaterial({vertexColors:true}),0,0,0,world,{cast:false,recv:false,rx:-Math.PI/2});
-breaker.geometry.setAttribute('color',attr(new Float32Array(breaker.geometry.attributes.position.array.length),3));
+var BRK_NX=64, BRKS=[0,1,2].map(function(k){ var g=new T.PlaneGeometry(80,[0.3,0.26,0.22][k],BRK_NX,2), pa=g.attributes.position.array; g.setAttribute('color',attr(new Float32Array(pa.length),3));
+  for(var v=0;v<pa.length/3;v++) pa[v*3+2]=0.35*Math.sin(pa[v*3]*0.19+k*2.1)+0.2*Math.sin(pa[v*3]*0.53+k); // 浪線不是一直線：前後微微彎曲
+  return mesh(g,new T.MeshBasicMaterial({vertexColors:true, side:T.DoubleSide}),0,0,0,world,{cast:false,recv:false,rx:-Math.PI/2+0.85}); }), breaker=BRKS[0]; // 0＝下一道要上岸的浪；1、2＝更外面的浪線（分層）
 // 反光帶（黃昏、日出的夕陽／夜晚的月光）：海面上一條頂點色條帶，邊緣顏色＝海色
 var GL_NX=12, GL_NZ=40, glade;
 (function(){ var geo=new T.PlaneGeometry(1,1,GL_NX,GL_NZ); geo.setAttribute('color',attr(new Float32Array(geo.attributes.position.array.length),3));
@@ -284,7 +325,15 @@ function rainTick(dt){ if(!rain.visible) return; var p=rain.geometry.attributes.
   for(var i=0;i<RAIN_N;i++){ var d=rainD[i]; d.y-=d.v*dt; if(d.y<groundY(d.x,d.z)) d.y+=9; var a=(i*2)*2, b=(i*2+1)*2, L=0.32, w=0.012, sx=0.05;
     p[a*3]=d.x-w+sx; p[a*3+1]=d.y+L; p[a*3+2]=d.z; p[(a+1)*3]=d.x+w+sx; p[(a+1)*3+1]=d.y+L; p[(a+1)*3+2]=d.z;
     p[b*3]=d.x-w; p[b*3+1]=d.y; p[b*3+2]=d.z; p[(b+1)*3]=d.x+w; p[(b+1)*3+1]=d.y; p[(b+1)*3+2]=d.z; }
-  rain.geometry.attributes.position.needsUpdate=true; }
+  rain.geometry.attributes.position.needsUpdate=true; dripTick(dt); }
+// 屋簷滴水（下雨時）：茅草屋前後屋簷各一排小水滴，同細雨的畫法（不透明細線）
+var DRIP_N=26, drip, dripD=[];
+function dripTick(dt){ if(!drip || !drip.visible) return; var p=drip.geometry.attributes.position.array;
+  for(var i=0;i<DRIP_N;i++){ var d=dripD[i]; d.y-=d.v*dt; d.v+=9*dt; if(d.y<d.g){ d.y=d.top; d.v=0.4+hash01('dv'+i+d.y)*0.6; }
+    var a=(i*2)*2, b=(i*2+1)*2, L=0.1, w=0.01;
+    p[a*3]=d.x-w; p[a*3+1]=d.y+L; p[a*3+2]=d.z; p[(a+1)*3]=d.x+w; p[(a+1)*3+1]=d.y+L; p[(a+1)*3+2]=d.z;
+    p[b*3]=d.x-w; p[b*3+1]=d.y; p[b*3+2]=d.z; p[(b+1)*3]=d.x+w; p[(b+1)*3+1]=d.y; p[(b+1)*3+2]=d.z; }
+  drip.geometry.attributes.position.needsUpdate=true; }
 
 // 星空（夜晚，少量）：畫在背景上，月亮是場景裡的圓盤
 var STAR_URL=(function(){ var cv=document.createElement('canvas'); cv.width=1200; cv.height=700; var g=cv.getContext('2d');
@@ -293,6 +342,18 @@ var STAR_URL=(function(){ var cv=document.createElement('canvas'); cv.width=1200
 
 // ── 沙灘物件：躺椅、毯子、陽傘、小木箱（書＋杯子）、漂流木、貝殼 ──
 function gy(x,z){ return groundY(x,z); }
+// ── 合併幾何：多個小幾何體變換後收進同一個頂點色網格（少 draw call；平面法線＝低多邊形） ──
+var _dum=new T.Group(), _v=new T.Vector3(), _cc=new T.Color(), CONTACT_M=[];
+function GB(){ return {p:[], c:[]}; }
+function gbTri(b,x1,y1,z1,x2,y2,z2,x3,y3,z3,col){ b.p.push(x1,y1,z1,x2,y2,z2,x3,y3,z3); for(var k=0;k<3;k++) b.c.push(col.r,col.g,col.b); }
+function gbAt(px,py,pz,rx,ry,rz,sx,sy,sz){ _dum.position.set(px,py,pz); _dum.rotation.set(rx,ry,rz); _dum.scale.set(sx,sy,sz); _dum.updateMatrix(); }
+function gbGeo(b,geo,hex,jit,seed){ var P=geo.attributes.position.array, I=geo.index?geo.index.array:null, n=I?I.length:P.length/3, base=new T.Color(hex), m=_dum.matrix;
+  for(var t=0;t<n;t+=3){ var col=jit ? _cc.copy(base).multiplyScalar(1+(hash01(seed+':'+t)-0.5)*jit) : base;
+    for(var k=0;k<3;k++){ var vi=I?I[t+k]:t+k; _v.set(P[vi*3],P[vi*3+1],P[vi*3+2]).applyMatrix4(m); b.p.push(_v.x,_v.y,_v.z); b.c.push(col.r,col.g,col.b); } }
+  geo.dispose(); }
+function gbMesh(b,parent,o){ var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g.setAttribute('position',attr(new Float32Array(b.p),3)); g.setAttribute('color',attr(new Float32Array(b.c),3)); g.computeVertexNormals(); g.computeBoundingSphere();
+  var mo={vertexColors:true}, ex=(o&&o.m)||{}; for(var k in ex) mo[k]=ex[k]; return mesh(g,mat('#ffffff',mo),0,0,0,parent,o); }
 var bookOpen, bookClosed, bookHit=[];
 (function buildBeach(){
   // 躺椅（靠背在陸地那一端，面向海）
@@ -329,11 +390,97 @@ var bookOpen, bookClosed, bookHit=[];
   DRIFT.forEach(function(d,i){ var lg=cyl(d.r,d.r*0.85,d.len,7,mat(i?C.drift:C.driftD,{flatShading:true}),d.x,gy(d.x,d.z)+d.r*0.7,d.z,world); lg.rotation.set(0,d.a,Math.PI/2);
     var br=cyl(d.r*0.4,d.r*0.25,d.len*0.3,5,mat(C.drift,{flatShading:true}),d.x+Math.cos(d.a)*d.len*0.25,gy(d.x,d.z)+d.r*1.2,d.z-Math.sin(d.a)*d.len*0.25-0.12,world); br.rotation.set(0.9,d.a,Math.PI/2.6); });
   // 貝殼（裝飾，可走）
+  var shb=GB(); // 合併成一個網格（一個 draw call）
   for(var k=0;k<14;k++){ var x=-9+hash01('shx'+k)*18, z=0.6+hash01('shz'+k)*5.5; if(obstDist(OBST[0],x,z)<0.4) continue;
-    var sh=mesh(new T.SphereGeometry(0.06,8,5,0,Math.PI*2,0,Math.PI/2),mat(k%3?C.shell:C.shellP,{flatShading:true}),x,gy(x,z),z,world,{cast:false}); sh.scale.set(1,0.45,1.25); sh.rotation.y=hash01('shr'+k)*3; }
-  // 沙丘上的草
-  for(var g3=0;g3<70;g3++){ var gx=-30+hash01('gx'+g3)*60, gz=17+hash01('gz'+g3)*9; var gm=mesh(new T.ConeGeometry(0.12+hash01('gs'+g3)*0.1,0.5+hash01('gh'+g3)*0.4,4),mat(g3%2?C.grass:C.grassD,{flatShading:true}),gx,gy(gx,gz)+0.2,gz,world,{cast:false}); gm.rotation.y=hash01('gr'+g3)*3; }
+    gbAt(x,gy(x,z),z,0,hash01('shr'+k)*3,0,1,0.45,1.25); gbGeo(shb,new T.SphereGeometry(0.06,8,5,0,Math.PI*2,0,Math.PI/2),k%3?C.shell:C.shellP); }
+  gbMesh(shb,world,{cast:false});
+  // 細沙顆粒：上千個貼地的小三角形，只比沙色深一點或淺一點（不改色相），合併成一個網格
+  var grb=GB(), gc=new T.Color();
+  for(var k=0;k<3600;k++){ var x=-15+hash01('gx'+k)*30, z=2.4+Math.pow(hash01('gz'+k),0.8)*12, a=hash01('ga'+k)*6.28, r=0.014+hash01('gr'+k)*0.026, y=gy(x,z)+0.006;
+    sandCol(x,z,gc); gc.multiplyScalar(hash01('gl'+k)<0.55?0.9:1.06);
+    gbTri(grb, x+Math.cos(a)*r,y,z+Math.sin(a)*r, x+Math.cos(a-2.3)*r,y,z+Math.sin(a-2.3)*r, x+Math.cos(a-4.1)*r*0.8,y,z+Math.sin(a-4.1)*r*0.8, gc); } // 逆時針（由上往下看）＝法線朝上
+  gbMesh(grb,world,{cast:false});
+  // 海濱草叢（零星，沙丘一帶與兩側；一叢 5 片細葉，全部合併成一個網格）
+  var gb=GB(), placed=0;
+  for(var g3=0;g3<260 && placed<120;g3++){ var gx=-34+hash01('gx'+g3)*68, gz=8.6+hash01('gz'+g3)*17.5;
+    if(Math.abs(gx)<12.5 && gz<9.2) continue; if(Math.abs(gx)<1.8 && gz<15) continue; // 不長在可走範圍與正前方視線
+    if(hash01('gk'+g3) > 0.35+0.5*sstep(14,20,gz)+0.3*sstep(12,20,Math.abs(gx))) continue; // 零星：越往沙丘越多
+    if(TREES.some(function(t){ return Math.hypot(t.x-gx,t.z-gz)<0.7; })) continue;
+    placed++; var gy0=gy(gx,gz), ht=0.35+hash01('gh'+g3)*0.45, col=new T.Color(hash01('gc'+g3)<0.5?C.grass:C.grassD);
+    for(var bl=0;bl<5;bl++){ var a=bl/5*Math.PI*2+hash01('ga'+g3)*3, lean=0.18+hash01('gl'+g3+bl)*0.3, hh=ht*(0.6+0.4*hash01('gb'+g3+bl)), w=0.035;
+      var ca=Math.cos(a), sa=Math.sin(a);
+      gbTri(gb, gx-sa*w, gy0-0.02, gz+ca*w,  gx+sa*w, gy0-0.02, gz-ca*w,  gx+ca*hh*lean, gy0+hh, gz+sa*hh*lean, col); }
+  }
+  gbMesh(gb,world,{cast:false, m:{side:T.DoubleSide}});
 })();
+
+// ════════ 大樹與小茅草屋（每棵樹的樹冠一個網格，好讓葉子輕擺；樹幹全部合成一個網格） ════════
+var SWAY=[], TREE_G=new T.Group(); world.add(TREE_G);
+(function buildTrees(){
+  var tb=GB(); // 所有樹幹
+  function seg(b,a,c,r0,r1,hex,n){ var dx=c.x-a.x, dy=c.y-a.y, dz=c.z-a.z, L=Math.sqrt(dx*dx+dy*dy+dz*dz); _dum.position.set((a.x+c.x)/2,(a.y+c.y)/2,(a.z+c.z)/2); _dum.scale.set(1,1,1);
+    _dum.lookAt(c.x,c.y,c.z); _dum.updateMatrix(); var g=new T.CylinderGeometry(r1,r0,L,n||7,1,true); g.rotateX(Math.PI/2); gbGeo(b,g,hex,0.1,'sg'+a.x+a.y); }
+  TREES.forEach(function(t,ti){
+    var y0=gy(t.x,t.z)-0.05, crown=GB(), cy;
+    if(t.k==='palm'){
+      var N=9, pts=[]; for(var i=0;i<=N;i++){ var s=i/N, bend=Math.pow(s,1.6)*t.h*0.45; pts.push({x:t.x+t.lx*bend, y:y0+t.h*s, z:t.z+t.lz*bend}); }
+      for(var i2=0;i2<N;i2++) seg(tb,pts[i2],pts[i2+1], t.r*(1.25-0.5*i2/N)*(i2===0?1.25:1), t.r*(1.25-0.5*(i2+1)/N), i2%2?C.palmT:C.palmTD, 7);
+      var top=pts[N]; cy=top;
+      // 羽狀葉：主脈先往上再垂下，兩側一片片小葉
+      var nf=9; for(var f=0;f<nf;f++){ var ang=f/nf*Math.PI*2+hash01('fa'+ti+f)*0.5, L=1.9+hash01('fl'+ti+f)*0.7, rise=0.3+hash01('fr'+ti+f)*0.25, droop=0.8+hash01('fd'+ti+f)*0.35;
+        var ca=Math.cos(ang), sa=Math.sin(ang), px=-sa, pz=ca, col=new T.Color(f%3===0?C.frondY:(f%2?C.frond:C.frondD)), M=8, prev=null;
+        for(var k=0;k<=M;k++){ var s=k/M, rp={x:ca*L*s, y:L*(rise*s-droop*s*s), z:sa*L*s};
+          if(prev){ var mx=(prev.x+rp.x)/2, my=(prev.y+rp.y)/2, mz=(prev.z+rp.z)/2, w=0.55*Math.sin(Math.PI*Math.min(1,s*1.08))+0.06, dn=0.22*w+0.05;
+            for(var sd=-1;sd<=1;sd+=2) gbTri(crown, prev.x,prev.y,prev.z, rp.x,rp.y,rp.z, mx+px*w*sd+ca*0.12, my-dn, mz+pz*w*sd+sa*0.12, col); }
+          prev=rp; } }
+      for(var cc=0;cc<4;cc++){ var a2=cc/4*Math.PI*2+0.4; gbAt(Math.cos(a2)*0.16,-0.18,Math.sin(a2)*0.16,0,a2,0,1,1,1); gbGeo(crown,new T.IcosahedronGeometry(0.13,0),C.coco,0.15,'co'+ti+cc); }
+      gbAt(0,0.02,0,0,0,0,1,1,1); gbGeo(crown,new T.ConeGeometry(t.r*0.9,0.35,7),C.palmTD);
+    } else {
+      var lean=t.k==='kt'?0.25:0.12, tx=t.x+lean*0.6, tz=t.z-lean*0.4, th=t.h*(t.k==='kt'?0.62:0.5);
+      seg(tb,{x:t.x,y:y0,z:t.z},{x:tx,y:y0+th,z:tz}, t.r*1.25, t.r*0.8, C.bark, 8);
+      cy={x:tx, y:y0+th, z:tz};
+      if(t.k==='kt'){ // 欖仁樹：三層水平枝，每層一圈扁平葉團，偶有幾團轉紅
+        [[0,1.0,0],[0.75,0.72,1],[1.35,0.42,2]].forEach(function(tr){ var yy=tr[0], R=t.cr*tr[1], nb=tr[2]===2?4:6;
+          if(tr[2]<2) seg(tb,{x:tx,y:y0+th+yy-0.05,z:tz},{x:tx,y:y0+th+yy+0.75,z:tz}, t.r*0.75, t.r*0.55, C.bark, 7);
+          for(var b2=0;b2<nb;b2++){ var a3=b2/nb*Math.PI*2+tr[2]*0.5+hash01('ka'+ti+b2)*0.3, ex=Math.cos(a3)*R*0.7, ez=Math.sin(a3)*R*0.7;
+            seg(tb,{x:tx,y:y0+th+yy,z:tz},{x:tx+ex,y:y0+th+yy+0.12,z:tz+ez}, 0.07, 0.035, C.bark, 5);
+            var red=hash01('kr'+ti+b2+tr[2])<0.16; gbAt(ex,yy+0.18,ez,0,a3,0,R*0.55,R*0.2,R*0.5); gbGeo(crown,new T.IcosahedronGeometry(1,0),red?C.leafR:(b2%2?C.leaf:C.leafL),0.14,'kl'+ti+b2+tr[2]); }
+          gbAt(0,yy+0.22,0,0,tr[2],0,R*0.5,R*0.2,R*0.5); gbGeo(crown,new T.IcosahedronGeometry(1,0),C.leafD,0.12,'kc'+ti+tr[2]); });
+      } else { // 棋盤腳：分兩三支粗枝，樹冠是圓頂葉團，垂掛幾顆四角果
+        for(var l2=0;l2<3;l2++){ var a4=l2/3*Math.PI*2+0.6; seg(tb,{x:tx,y:y0+th-0.1,z:tz},{x:tx+Math.cos(a4)*0.9,y:y0+th+0.9,z:tz+Math.sin(a4)*0.9}, t.r*0.6, t.r*0.4, C.bark, 6); }
+        for(var d2=0;d2<8;d2++){ var a5=d2/7*Math.PI*2, rr=d2===7?0:t.cr*0.55, sz=d2===7?t.cr*0.75:t.cr*(0.42+0.12*hash01('bs'+ti+d2));
+          gbAt(Math.cos(a5)*rr,1.25+(d2===7?0.55:0.15*hash01('by'+ti+d2)),Math.sin(a5)*rr,0,a5,0,sz,sz*0.72,sz); gbGeo(crown,new T.IcosahedronGeometry(1,0),d2%3===0?C.leafD:(d2%2?C.leaf:C.leafL),0.12,'bl'+ti+d2); }
+        for(var fr2=0;fr2<6;fr2++){ var a6=fr2/6*Math.PI*2+0.3, rf=t.cr*0.72; gbAt(Math.cos(a6)*rf,0.62,Math.sin(a6)*rf,0,a6,0,1,1,1); gbGeo(crown,new T.ConeGeometry(0.1,0.22,4),C.fruit,0.1,'bf'+ti+fr2);
+          gbAt(Math.cos(a6)*rf,0.42,Math.sin(a6)*rf,Math.PI,a6,0,1,1,1); gbGeo(crown,new T.ConeGeometry(0.1,0.16,4),C.fruit); }
+      }
+    }
+    var cm=gbMesh(crown,TREE_G,{m:{side:T.DoubleSide}}); cm.position.set(cy.x,cy.y,cy.z);
+    SWAY.push({m:cm, a:t.k==='palm'?0.035:0.014, f:0.55+0.25*hash01('sf'+ti), ph:hash01('sp'+ti)*6.28, lx:t.lx||0, lz:t.lz||0});
+  });
+  gbMesh(tb,TREE_G,{});
+  // 小茅草屋：木柱、橫梁、人字形斜茅草屋頂（三層錯開的草片＋屋簷下緣的草鬚）
+  var hb=GB(), hy=gy(HUT.x,HUT.z), hw=HUT.w/2, hd=HUT.d/2, rise=HUT.ridge-HUT.eave, ang=Math.atan2(rise,hd), sl=Math.hypot(hd,rise);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ var px=HUT.x+s[0]*hw, pz=HUT.z+s[1]*hd, py=gy(px,pz)-0.08; gbAt(px,py+(hy+HUT.eave-py)/2,pz,0,0,0,1,1,1); gbGeo(hb,new T.CylinderGeometry(HUT.post,HUT.post*1.15,hy+HUT.eave-py,7),C.post,0.08,'hp'+s); });
+  [-1,1].forEach(function(s){ gbAt(HUT.x,hy+HUT.eave-0.03,HUT.z+s*hd,0,0,0,1,1,1); gbGeo(hb,new T.BoxGeometry(HUT.w+0.2,0.09,0.09),C.woodD);
+    gbAt(HUT.x+s*hw,hy+HUT.eave-0.03,HUT.z,0,0,0,1,1,1); gbGeo(hb,new T.BoxGeometry(0.09,0.09,HUT.d+0.1),C.woodD);
+    gbAt(HUT.x+s*hw,hy+HUT.eave+rise/2,HUT.z,0,0,0,1,1,1); gbGeo(hb,new T.BoxGeometry(0.07,rise,0.07),C.woodD); }); // 兩端山牆的短柱（不落地）
+  [-1,1].forEach(function(s){ for(var L3=0;L3<3;L3++){ var u=(L3+0.5)/3, span=sl+HUT.over, off=-HUT.over+span*(L3/3)+span/6, cz=HUT.z+s*(hd-off*Math.cos(ang)), cy2=hy+HUT.eave+off*Math.sin(ang)+0.06+L3*0.012;
+      gbAt(HUT.x,cy2,cz,s*ang,0,0,1,1,1); gbGeo(hb,new T.BoxGeometry(HUT.w+2*HUT.over-L3*0.06,0.12,span/3+0.18),[C.thatch,C.thatchL,C.thatch][L3],0.1,'ht'+s+L3); }
+    var ez=HUT.z+s*(hd+HUT.over*Math.cos(ang)), ey=hy+HUT.eave-HUT.over*Math.sin(ang)+0.02, nfr=22; // 屋簷下緣的草鬚
+    for(var q2=0;q2<nfr;q2++){ var x0=HUT.x-hw-HUT.over+(HUT.w+2*HUT.over)*q2/nfr, x1=x0+(HUT.w+2*HUT.over)/nfr, dl=0.12+0.08*hash01('hf'+s+q2);
+      gbTri(hb, x0,ey,ez, x1,ey,ez, (x0+x1)/2,ey-dl,ez+s*0.03, new T.Color(C.thatchD)); } });
+  gbAt(HUT.x,hy+HUT.ridge+0.1,HUT.z,0,0,Math.PI/2,1,1,1); gbGeo(hb,new T.CylinderGeometry(0.11,0.11,HUT.w+2*HUT.over+0.05,8),C.thatchD);
+  gbMesh(hb,TREE_G,{m:{side:T.DoubleSide}});
+  var dg=new T.PlaneGeometry(1,1,1,DRIP_N*2-1), dix=dg.index.array; for(var qd=1;qd<DRIP_N*2-1;qd+=2) for(var k6=0;k6<6;k6++) dix[qd*6+k6]=0;
+  for(var di=0;di<DRIP_N;di++){ var sd2=di%2?1:-1, xx=HUT.x-hw-HUT.over*0.6+(HUT.w+HUT.over*1.2)*((di>>1)+0.5)/(DRIP_N/2), zz=HUT.z+sd2*(hd+HUT.over*Math.cos(ang)+0.02), top=hy+HUT.eave-HUT.over*Math.sin(ang)-0.12;
+    dripD.push({x:xx, z:zz, top:top, g:gy(xx,zz), y:top-hash01('dy'+di)*(top-gy(xx,zz)), v:0.5}); }
+  drip=mesh(dg,new T.MeshBasicMaterial({color:'#dfe5ea', side:T.DoubleSide}),0,0,0,world,{cast:false,recv:false}); drip.frustumCulled=false; drip.visible=false;
+  // 躺椅、木箱底下的柔和接觸陰影（多層同心圓，小面積）
+  [[CHAIR.x,CHAIR.z,0.66,1.2,0.12],[CRATE.x,CRATE.z,0.4,0.38,0.13],[UMB.x,UMB.z,0.42,0.42,0.14],[UMB.x+0.55,UMB.z-0.35,1.3,1.2,0.06]].forEach(function(o){ var g=ISL.softDisc(1,gy(o[0],o[1])+0.022,0.003,4,o[4],T.MeshBasicMaterial,world,CONTACT_M); g.position.x=o[0]; g.position.z=o[1]; g.scale.set(o[2],1,o[3]); });
+  CONTACT_M.forEach(function(m){ m.color.set('#3a3024'); m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-2; });
+})();
+function swayTick(t){ if(reduceMotion) return; for(var i=0;i<SWAY.length;i++){ var s=SWAY[i], w=Math.sin(t*s.f+s.ph)+0.35*Math.sin(t*s.f*2.3+s.ph*1.7);
+  s.m.rotation.z=-s.a*w*0.8; s.m.rotation.x=s.a*0.5*Math.sin(t*s.f*0.8+s.ph+1); } }
 function applyReading(){ READING=readingNow(); bookOpen.visible=READING.length>0; bookClosed.visible=READING.length===0; }
 
 // ════════ 晝夜、天氣、潮位 ════════
@@ -344,16 +491,17 @@ function applySky(){
   var gk=WX==='rain'?0.62:WX==='cloudy'?0.48:WX==='fog'?0.55:0;
   var top=mixGrey(s.top,gk), hor=mixGrey(s.hor,gk), st=document.documentElement.style;
   st.setProperty('--skyT','#'+top.getHexString()); st.setProperty('--skyH','#'+hor.getHexString());
-  scene.fog=new T.Fog(hor, WX==='fog'?25:50, WX==='fog'?260:520);
+  scene.fog=new T.Fog(hor, WX==='fog'?25:40, WX==='fog'?260:470);
   hemi.color.set(s.hs); hemi.groundColor.set(s.hg); hemi.intensity=s.hi*(gk?0.92:1); amb.intensity=s.amb+(gk?0.06:0);
   sun.color.set(s.sun); sun.intensity=s.sunI*(1-gk*0.75); sun.position.set(s.pos[0],s.pos[1],s.pos[2]); sun.target.position.set(0,0,0);
   cSeaN.copy(mixGrey(s.seaN,gk*0.8)); cSeaD.copy(mixGrey(s.seaD,gk*0.8)); cFoam.copy(mixGrey(s.foam,gk*0.4)); cGlade.copy(mixGrey(s.glade,gk*0.6)); GK=s.gk*(gk?0.2:1);
   SKYC={wet:new T.Color(C.sandWet).lerp(hor,0.12), gloss:hor.clone().lerp(new T.Color('#ffffff'),0.3)};
+  cSeaS.copy(mixGrey(s.seaS,gk*0.8)); cHaze.copy(hor); cUnder.copy(SKYC.wet).lerp(cSeaS,0.3);
   var night=ph==='night';
   document.body.classList.toggle('stars', night && !!STAR_URL && WX!=='rain' && WX!=='cloudy' && WX!=='fog'); if(STAR_URL) st.setProperty('--stars','url('+STAR_URL+')');
   disc.visible=!!s.disc && !gk; discHalo.visible=disc.visible;
   if(s.disc){ disc.material.color.set(gradeHex(s.disc.c)); discHalo.children.forEach(function(m){ m.material.color.set(gradeHex(s.disc.c)); }); disc.position.set(s.disc.p[0],s.disc.p[1],s.disc.p[2]); disc.scale.setScalar(s.disc.r); discHalo.position.copy(disc.position); discHalo.position.z+=0.5; discHalo.scale.setScalar(s.disc.r); }
-  rain.visible=WX==='rain' && !reduceMotion;
+  rain.visible=WX==='rain' && !reduceMotion; drip.visible=rain.visible; setRain(WX==='rain');
   var nt=TIDE_OF[ph]; if(TIDE.target!==nt){ TIDE.target=nt; TIDE.nav=Math.max(TIDE.cur,TIDE.target); NAV.reset(); } // 換時段：潮位慢慢變，尋路先用較高的潮位重算
   paintSea();
   document.getElementById('sub').textContent=PHASE_NAME[ph]+(WX_NAME[WX]?'・'+WX_NAME[WX]:'');
@@ -365,37 +513,50 @@ function tideTick(dt){ if(TIDE.cur===TIDE.target) return; var d=TIDE.target-TIDE
 function tideSet(v){ TIDE.cur=TIDE.target=TIDE.nav=v; NAV.reset(); paintSea(); } // 啟動時直接定位
 
 // ── 每格更新：海面高度、浪、濕沙、白浪、反光帶 ──
-var cTmp=new T.Color(), cTmp2=new T.Color();
-function freshWet(x,z,t){ var lo=wLow(x), k=kx(x), best=0, n0=Math.floor(t/WAVE.P);
-  for(var c=0;c<2;c++){ var n=n0-c, u=t-n*WAVE.P; if(u<WAVE.R) continue; var amp=ampOf(n)*k, sz=(z-lo)/amp; if(sz<0||sz>1) continue;
-    var uz=WAVE.R+WAVE.F*Math.acos(clamp(2*sz-1,-1,1))/Math.PI, age=u-uz; if(age<0) continue; best=Math.max(best,1-age/7); }
-  return clamp(best,0,1); }
+var cTmp=new T.Color(), cTmp2=new T.Color(), cTmp3=new T.Color();
+var WETR={fr:0, foam:0};
+// 剛退浪的濕亮（fr）＋浪推到最高處留下的泡沫線，退浪後慢慢斷開消散（foam）
+function freshWet(x,z,t){ var lo=wLow(x), k=kx(x), best=0, fo=0, n0=Math.floor(t/WAVE.P);
+  for(var c=0;c<2;c++){ var n=n0-c, u=t-n*WAVE.P; if(u<WAVE.R) continue; var amp=ampOf(n)*k, sz=(z-lo)/amp, age0=u-WAVE.R;
+    if(age0<10){ var dz=lo+amp-z; if(dz>-0.04 && dz<0.42){ var lace=0.5+0.5*Math.sin(x*3.7+n*2.1+z*1.3)*Math.cos(x*1.45-n*0.7);
+        fo=Math.max(fo, sstep(-0.04,0.03,dz)*sstep(0.42,0.08,dz)*Math.exp(-age0/4.2)*clamp(lace*1.5-age0*0.09,0,1)); } }
+    if(sz<0||sz>1) continue;
+    var uz=WAVE.R+WAVE.F*Math.acos(clamp(2*sz-1,-1,1))/Math.PI, age=u-uz; if(age<0) continue; var f1=1-age/7; best=Math.max(best,f1);
+    if(age<2.5){ var bub=0.5+0.5*Math.sin(x*5.3+z*8.7+n*1.9)*Math.sin(x*2.1-z*3.1); fo=Math.max(fo, Math.pow(1-age/2.5,2)*clamp(bub*1.6-0.7,0,1)*0.55); } }
+  WETR.fr=clamp(best,0,1); WETR.foam=clamp(fo,0,1); return WETR.fr; }
 function waterTick(t){
   var seaY=planeY(TIDE.cur); seaMesh.position.y=seaY;
   var w=waveAt(t);
   // 浪：每一欄從水面下（潮位-1.2）到當下水線
   var g=wash.geometry, p=g.attributes.position.array, c=g.attributes.color.array, zs=TIDE.cur-1.2, foamK=w.rise?1:0.55;
-  for(var i=0;i<=WASH_NX;i++){ var x=BX0+i*(BX1-BX0)/WASH_NX, wf=TIDE.cur+wob(x)+w.s*kx(x);
+  for(var i=0;i<=WASH_NX;i++){ var x=colX(i,WASH_NX), wf=TIDE.cur+wob(x)+w.s*kx(x), lace=0.5+0.5*Math.sin(x*2.3+w.n*1.7)*Math.sin(x*0.9-w.n), lace2=0.5+0.5*Math.sin(x*4.1-w.n*0.6+1);
     for(var j=0;j<=WASH_NZ;j++){ var f=j/WASH_NZ, v=i+j*(WASH_NX+1), z=zs+(wf-zs)*Math.pow(f,0.55);
-      p[v*3]=x; p[v*3+1]=planeY(z)+0.014; p[v*3+2]=z;
-      seaCol(z,cTmp); cTmp.lerp(cTmp2.copy(cFoam).lerp(cSeaN,0.45), sstep(0.2,0.8,f)*0.7); cTmp.lerp(cFoam, sstep(0.82,1,f)*foamK);
+      var dF=wf-z, fz=sstep(1.1,0.12,dF)*foamK*(0.7+0.3*lace); p[v*3]=x; p[v*3+1]=planeY(z)+0.014+0.035*fz; p[v*3+2]=z; // 浪前緣泡沫略微隆起
+      seaCol(z,cTmp); cTmp.lerp(cTmp2.copy(cFoam).lerp(cSeaN,0.5), sstep(0.25,0.8,f)*0.45);
+      cTmp.lerp(SKYC.wet, sstep(0.3,0.93,f)*0.42); // 薄水透出底下的濕沙
+      cTmp.lerp(cFoam, Math.exp(-Math.pow((f-0.5)/0.09,2))*0.55*lace2*(w.rise?1:0.5)); // 浪前緣後面一條細碎泡沫
+      cTmp.lerp(cFoam, Math.max(fz, sstep(0.66,0.97,f)*foamK*(0.75+0.25*lace))); // 浪前緣白色碎浪（約 0.75 寬，預設距離也看得到）
       c[v*3]=cTmp.r; c[v*3+1]=cTmp.g; c[v*3+2]=cTmp.b; } }
   g.attributes.position.needsUpdate=true; g.attributes.color.needsUpdate=true;
   // 濕沙帶：常駐的潮濕區（最高浪到的地方以下）＋剛退浪的濕亮
-  var gb=band.geometry, pb=gb.attributes.position.array, cb=gb.attributes.color.array, z0=TIDE.cur-0.3, z1=TIDE.cur+0.26+WAVE.A+0.5;
-  for(var bi=0;bi<=BAND_NX;bi++){ var bx=BX0+bi*(BX1-BX0)/BAND_NX, lo=wLow(bx), top=lo+WAVE.A*kx(bx);
+  var gb=band.geometry, pb=gb.attributes.position.array, cb=gb.attributes.color.array, z0=TIDE.cur-0.3, z1=TIDE.cur+0.26+WAVE.A+0.5, fill=BAND_TIDE!==TIDE.cur;
+  if(fill){ BAND_TIDE=TIDE.cur; BAND_SAND=BAND_SAND||new Float32Array(cb.length); } // 條帶位置只隨潮位變：沙色快取，潮位變了才重算
+  for(var bi=0;bi<=BAND_NX;bi++){ var bx=colX(bi,BAND_NX), lo=wLow(bx), top=lo+WAVE.A*kx(bx);
     for(var bj=0;bj<=BAND_NZ;bj++){ var v2=bi+bj*(BAND_NX+1), bz=z0+(z1-z0)*bj/BAND_NZ;
-      pb[v2*3]=bx; pb[v2*3+1]=planeY(bz)+0.006; pb[v2*3+2]=bz;
+      if(fill){ pb[v2*3]=bx; pb[v2*3+1]=planeY(bz)+0.006; pb[v2*3+2]=bz; sandCol(bx,bz,cTmp); BAND_SAND[v2*3]=cTmp.r; BAND_SAND[v2*3+1]=cTmp.g; BAND_SAND[v2*3+2]=cTmp.b; }
       var fr=freshWet(bx,bz,t), damp=0.34*sstep(top+0.25,top-0.15,bz), wet=Math.max(damp,fr*0.95);
-      sandCol(bx,bz,cTmp); if(wet>0){ cTmp.lerp(SKYC.wet,wet); if(fr>0) cTmp.lerp(SKYC.gloss,fr*0.22); }
+      cTmp.setRGB(BAND_SAND[v2*3],BAND_SAND[v2*3+1],BAND_SAND[v2*3+2]); if(wet>0){ cTmp.lerp(SKYC.wet,wet); cTmp.lerp(SKYC.gloss,0.1*damp/0.34+fr*0.4); } if(WETR.foam>0) cTmp.lerp(cFoam,WETR.foam*0.85);
       cb[v2*3]=cTmp.r; cb[v2*3+1]=cTmp.g; cb[v2*3+2]=cTmp.b; } }
-  gb.attributes.position.needsUpdate=true; gb.attributes.color.needsUpdate=true;
+  if(fill) gb.attributes.position.needsUpdate=true; gb.attributes.color.needsUpdate=true;
   // 白浪：退浪最後 3.5 秒從外海往岸邊推，接著變成下一道浪
-  var qd=clamp((w.u-(WAVE.P-3.5))/3.5,0,1), bzb=TIDE.cur-0.35-3.6*(1-qd), inten=Math.sin(Math.PI*qd)*0.5;
-  breaker.position.set(0,seaY+0.02,bzb); breaker.visible=inten>0.01;
-  if(breaker.visible){ var bc=breaker.geometry.attributes.color.array; seaCol(bzb,cTmp2);
-    for(var r=0;r<2;r++) for(var bk=0;bk<=BRK_NX;bk++){ var xb=-40+bk*80/BRK_NX, pr=sstep(40,25,Math.abs(xb))*(0.55+0.45*Math.sin(xb*0.17+w.n*1.3)), vb=bk+r*(BRK_NX+1); cTmp.copy(cTmp2).lerp(cFoam,clamp(inten*pr,0,1)); bc[vb*3]=cTmp.r; bc[vb*3+1]=cTmp.g; bc[vb*3+2]=cTmp.b; }
-    breaker.geometry.attributes.color.needsUpdate=true; }
+  for(var bk2=0;bk2<BRKS.length;bk2++){ var B=BRKS[bk2], zb, inten, ph;
+    if(bk2===0){ var qd=clamp((w.u-(WAVE.P-3.5))/3.5,0,1); zb=TIDE.cur-0.35-3.6*(1-qd); inten=Math.sin(Math.PI*qd)*0.85; ph=w.n; }
+    else { var qq=t/WAVE.P+bk2*0.37, fq=qq-Math.floor(qq); zb=TIDE.cur-2.6-bk2*3.4-3.2*(1-fq); inten=Math.sin(Math.PI*fq)*(bk2===1?0.55:0.4); ph=Math.floor(qq)*1.7+bk2*5; }
+    var hk=0.35+0.65*clamp(inten*1.3,0,1); B.scale.y=hk; B.position.set(0,seaY+B.geometry.parameters.height*hk*0.37,zb); B.visible=inten>0.02; if(!B.visible) continue;
+    var bc=B.geometry.attributes.color.array; seaCol(zb,cTmp2); cTmp2.multiplyScalar(0.9); // 浪面比海面略暗，浪頂白
+    for(var r=0;r<3;r++){ for(var bk=0;bk<=BRK_NX;bk++){ var xb=-40+bk*80/BRK_NX, pr=sstep(40,25,Math.abs(xb))*(0.5+0.5*Math.sin(xb*0.21+ph*1.3)*Math.sin(xb*0.07-ph)), vb=bk+r*(BRK_NX+1);
+      cTmp.copy(cTmp2); if(r<2) cTmp.lerp(cFoam,clamp(inten*(0.45+0.55*pr)*(r===0?1.15:0.75),0,1)); bc[vb*3]=cTmp.r; bc[vb*3+1]=cTmp.g; bc[vb*3+2]=cTmp.b; } }
+    B.geometry.attributes.color.needsUpdate=true; }
   gladeTick(t,seaY);
 }
 function gladeTick(t,seaY){
@@ -425,6 +586,27 @@ var SPOTS=[
   {id:'dune', name:'沙丘上', x:3.4, z:7.0, kind:'sit', face:'sea'}
 ];
 var HOME=['chairF','chairL','crate'];
+// 下雨：休息點換成茅草屋下三個點（每點一隻、間距大於兩隻最大寵物半徑和），閒置時回自己的那一點；不下雨照原本回躺椅旁
+var SPOTS_DRY=SPOTS.slice(), HUT_GAP=1.3, HUT_STAGE_Z=HUT.z-HUT.d/2-0.8, HUT_TRIES=12, RAINY=false;
+var HUT_SPOTS=[-1,0,1].map(function(s,i){ return {id:'hut'+i, name:'茅草屋下', x:HUT.x+s*HUT_GAP, z:HUT.z-0.2, kind:'lie', face:'sea'}; });
+function homeIdOf(i){ return RAINY ? HUT_SPOTS[i%HUT_SPOTS.length].id : HOME[i%HOME.length]; }
+// 下雨時每次要回屋下前重新分配：已在屋下某一點休息的就是那一點；其餘的照目前位置由左到右分到空著的點（不會互相交叉擋路）
+function atHut(o){ if(o.st!=='rest') return null; for(var i=0;i<HUT_SPOTS.length;i++){ if(Math.hypot(o.pos.x-HUT_SPOTS[i].x,o.pos.z-HUT_SPOTS[i].z)<0.2) return HUT_SPOTS[i]; } return null; } // 和「走到位置正中間」的 0.15 一致，夾在兩個位置中間的不算佔位
+function underRoof(o){ return Math.abs(o.pos.x-HUT.x)<HUT.w/2 && Math.abs(o.pos.z-HUT.z)<HUT.d/2; }
+function rainAssign(){ var taken={}, rest=[];
+  PETS.forEach(function(o){ var h=atHut(o); if(h && o.hutShift && o.homeId!==h.id && !taken[o.homeId]){ taken[o.homeId]=o; return; } // 正在往旁邊挪的那隻：保留新位置
+    o.hutShift=false; if(h && !taken[h.id]){ taken[h.id]=o; o.homeId=h.id; } else rest.push(o); });
+  if(rest.length) HUT_SPOTS.some(function(sp){ var o=taken[sp.id]; if(!o || o.hutShift) return false; // 屋下已經有一隻、外面的進不來時：牠往旁邊空位（離外面那幾隻較遠的一側）挪一格，把靠外的位置讓出來
+    var behind=function(f){ return rest.every(function(w){ return !underRoof(w) && Math.hypot(w.pos.x-f.x,w.pos.z-f.z)>Math.hypot(w.pos.x-sp.x,w.pos.z-sp.z)+HUT_GAP*0.7; }); }; // 外面每一隻要到空位都得經過牠
+    var nb=HUT_SPOTS.filter(function(f){ return !taken[f.id] && Math.abs(Math.abs(f.x-sp.x)-HUT_GAP)<0.01 && behind(f); });
+    if(!nb.length) return false; delete taken[sp.id]; taken[nb[0].id]=o; o.homeId=nb[0].id; o.hutShift=true; o.homeTries=0; return true; });
+  var free=HUT_SPOTS.filter(function(s){ return !taken[s.id]; }), best=null, bc=1e9;
+  (function perm(k,used,acc,cost){ if(cost>=bc) return; if(k===rest.length){ bc=cost; best=acc.slice(); return; } // 距離平方和最小的分配（最多 3 隻、3 個位置）：路線不交叉，排成一列走過來時最近的走最裡面
+    for(var j=0;j<free.length;j++) if(!used[j]){ used[j]=1; acc.push(j); perm(k+1,used,acc,cost+Math.pow(free[j].x-rest[k].pos.x,2)+Math.pow(free[j].z-rest[k].pos.z,2)); acc.pop(); used[j]=0; } })(0,{},[],0);
+  if(best) rest.forEach(function(o,k){ if(best[k]!=null) o.homeId=free[best[k]].id; }); }
+function setRain(on){ on=!!on; if(on===RAINY) return; RAINY=on; SPOTS.length=0; (on?HUT_SPOTS:SPOTS_DRY).forEach(function(s){ SPOTS.push(s); });
+  var ord=PETS.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }); // 由左到右分配，走進屋下時比較不會互相擋
+  ord.forEach(function(p,k){ p.homeId = on ? HUT_SPOTS[k%HUT_SPOTS.length].id : HOME[PETS.indexOf(p)%HOME.length]; p.homeTries=0; }); }
 var PET_AUTO_MS=45000, FLEE_V=1.35;
 var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standNow, nav:NAV, spots:SPOTS, bounds:{x0:WALK.x0,x1:WALK.x1,z0:WALK.z0,z1:WALK.z1}, edge:EDGE_M, obst:OBST, face:{sea:FACE_SEA}, curlFace:null});
 var PETS=PS.pets, PET_SEL=null, lastInteract=performance.now();
@@ -432,8 +614,8 @@ var makePet=PS.makePet, buildPet=PS.buildPet, petApply=PS.petApply, petUpdate=PS
 var carryTo=PS.carryTo, dragStart=PS.dragStart, dragDrop=PS.dragDrop;
 function spotById(id){ return SPOTS.filter(function(s){ return s.id===id; })[0]; }
 function initPets(){
-  PET_CFG.forEach(function(cfg,i){ var pet=makePet(cfg); buildPet(pet); PETS.push(pet); pet.flee=false; pet.homeTries=0; pet.homeId=HOME[i%HOME.length];
-    var sp=spotFor(pet,spotById(['chairF','blanket','chairL'][i])); petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
+  PET_CFG.forEach(function(cfg,i){ var pet=makePet(cfg); buildPet(pet); PETS.push(pet); pet.flee=false; pet.homeTries=0; pet.homeId=homeIdOf(i);
+    var sp=spotFor(pet,spotById(RAINY ? pet.homeId : ['chairF','blanket','chairL'][i])); petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
 }
 // 抱著走：不能抱到最高浪會到的地方（放下時一定在乾沙上）
 function carrySafe(pet,x,z){ var zmin=wLow(x,Math.max(TIDE.cur,TIDE.target))+WAVE.A*kx(x)+needOf(pet.R)+0.1; return carryTo(pet,x,Math.max(z,zmin)); }
@@ -455,13 +637,18 @@ function waveGuard(p,dt,t){
 }
 // 退浪時往前追幾步（活動時間內，浪剛開始退的時候）
 var lastRise=null;
-function chaseTick(t,auto){ var w=waveAt(t), was=lastRise; lastRise=w.rise; if(!auto || was!==true || w.rise) return;
+function chaseTick(t,auto){ var w=waveAt(t), was=lastRise; lastRise=w.rise; if(!auto || RAINY || was!==true || w.rise) return; // 下雨不追浪
   if(hash01('ch'+w.n)>0.5) return;
   var c=PETS.filter(function(p){ return p.st==='rest' && !p.flee; }); if(!c.length) return;
   var p=c[Math.floor(hash01('cp'+w.n)*c.length)], x=clamp(p.pos.x+(hash01('cx'+w.n)-0.5)*1.5,WALK.x0+1,WALK.x1-1);
   petGoTo(p,x,wLow(x,TIDE.nav)+needOf(p.R)+0.2+WAVE.A*0.25*hash01('cz'+w.n)); }
-function homeTick(p,auto){ if(auto || p.st!=='rest' || p.flee || p.homeTries>=3 || p.t<p.restEnd) return; p.homeTries++; // 最多試 3 次（被別隻擋住時再走一次）
-  var sp=spotFor(p,spotById(p.homeId)); if(sp && Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)>0.4) petGoTo(p,sp.x,sp.z); }
+function homeTick(p,auto){ if(auto || p.st!=='rest' || p.flee || p.homeTries>=(RAINY?HUT_TRIES:3) || p.t<p.restEnd) return; p.homeTries++; // 最多試 3 次（被別隻擋住時再走一次）；下雨多試幾次
+  if(RAINY) rainAssign();
+  var sp=spotFor(p,spotById(p.homeId)); if(!sp || Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)<=(RAINY?0.15:0.4)) return; // 屋下位置排得緊，要走到正中間才不會和隔壁重疊
+  if(RAINY && (p.homeTries===4 || p.homeTries===7)){ for(var k=0;k<8;k++){ var a=Math.random()*6.2832, r=1.2+Math.random()*1.3, x=p.pos.x+Math.cos(a)*r, z=p.pos.z+Math.sin(a)*r; // 兩隻互相擋住走不動時：先往旁邊隨意走開一步，再重新出發
+      if(standNow(x,z,p.R)){ petGoTo(p,x,z); return; } } }
+  if(RAINY && Math.abs(sp.x-p.pos.x)>0.3 && p.homeTries<=3 && !underRoof(p)) petGoTo(p,sp.x,HUT_STAGE_Z); // 下雨：先走到自己那一點的正前方（海那側，空曠不擠），再直直走進屋下；已經在屋下（往旁邊挪一格）或試了 3 次還沒到，就直接走過去（不會從別隻旁邊擠過去）
+  else petGoTo(p,sp.x,sp.z); }
 function stepPets(dt,t,auto){
   chaseTick(t,auto);
   PETS.forEach(function(p){ waveGuard(p,dt,t); if(!p.flee) petUpdate(p,dt,auto); homeTick(p,auto); });
@@ -507,7 +694,7 @@ window.addEventListener('pointerdown', function(){ if(AUD.waitTap && AUD.ctx){ A
 var controls=new T.OrbitControls(camera,canvas);
 controls.target.copy(TARGET); controls.enablePan=true; controls.screenSpacePanning=true; controls.panSpeed=0.9;
 controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minPolarAngle=0.55; controls.maxPolarAngle=1.48;
-controls.minAzimuthAngle=-0.5; controls.maxAzimuthAngle=0.5;
+controls.minAzimuthAngle=-0.9; controls.maxAzimuthAngle=0.9; // 可轉到兩側看大樹與茅草屋
 controls.minDistance=5; controls.maxDistance=28; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
 if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點寵物選取、點沙灘叫牠過去・點書看在讀的書';
 var PAN_BOX={x0:-10, x1:10, y0:0, y1:3, z0:-2, z1:8};
@@ -592,7 +779,7 @@ function tick(now){
   tideTick(dt);
   stepPets(dt,t,auto);
   PETS.forEach(petApply);
-  waterTick(t); rainTick(dt);
+  waterTick(t); rainTick(dt); swayTick(SIMT);
   if(disc.visible){ disc.lookAt(camera.position); discHalo.lookAt(camera.position); }
   renderer.render(scene,camera); frames++;
   if(reduceMotion){ var busy=drag || PETS.some(function(p){ return p.st==='walk'||p.flee; }); if(busy) idleFrames=0; else idleFrames++; if(idleFrames>=8){ running=false; return; } }
@@ -638,6 +825,10 @@ window.__beach={
   bookScreen:function(){ var b=bookOpen.visible?bookOpen:bookClosed, v=new T.Vector3(); b.getWorldPosition(v); return scr(v.x,v.y+0.03,v.z); },
   sky:function(){ return {phase:PH, hour:hourNow(), wx:WX, theme:themeKey, glade:glade.visible, disc:disc.visible, rain:rain.visible, stars:document.body.classList.contains('stars')}; },
   setHour:function(h){ HOUR_OVR=h; applySky(); renderOnce(); return PH; },
+  setWx:function(k){ WX_OVR=k||null; applySky(); renderOnce(); return WX; }, rainy:function(){ return RAINY; },
+  hutSpots:function(){ return HUT_SPOTS.map(function(s){ return {id:s.id,x:s.x,z:s.z}; }); }, homes:function(){ return PETS.map(function(p){ return p.homeId; }); },
+  hut:function(){ return {x:HUT.x, z:HUT.z, w:HUT.w, d:HUT.d, over:HUT.over, eave:HUT.eave, ridge:HUT.ridge}; }, trees:function(on){ if(on!=null){ TREE_G.visible=!!on; renderOnce(); } return TREES.map(function(t){ return {k:t.k,x:t.x,z:t.z,h:t.h}; }); },
+  tris:function(){ return renderer.info.render.triangles; },
   audio:function(){ var c=AUD.ctx; return {on:AUD.on, created:!!c, state:c?c.state:null, playing:!!c && c.state==='running', gain:AUD.master?AUD.master.gain.value:0, waveGain:AUD.wave?AUD.wave.gain.value:0, target:audVol(), made:AUD.made, closed:AUD.closed}; },
   sound:function(on){ toggleSound(on); return AUD.on; },
   reading:function(){ var bp=document.getElementById('books'); return {mode:bookOpen.visible?'open':'closed', count:READING.length, panel:bp.classList.contains('show'), items:Array.prototype.map.call(document.querySelectorAll('#bookList li'),function(li){ return li.textContent; })}; },
