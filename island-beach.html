@@ -591,7 +591,7 @@ var SPOTS_DRY=SPOTS.slice(), HUT_GAP=1.3, HUT_STAGE_Z=HUT.z-HUT.d/2-0.8, HUT_TRI
 var HUT_SPOTS=[-1,0,1].map(function(s,i){ return {id:'hut'+i, name:'茅草屋下', x:HUT.x+s*HUT_GAP, z:HUT.z-0.2, kind:'lie', face:'sea'}; });
 function homeIdOf(i){ return RAINY ? HUT_SPOTS[i%HUT_SPOTS.length].id : HOME[i%HOME.length]; }
 // 下雨時每次要回屋下前重新分配：已在屋下某一點休息的就是那一點；其餘的照目前位置由左到右分到空著的點（不會互相交叉擋路）
-function atHut(o){ if(o.st!=='rest') return null; for(var i=0;i<HUT_SPOTS.length;i++){ if(Math.hypot(o.pos.x-HUT_SPOTS[i].x,o.pos.z-HUT_SPOTS[i].z)<0.4) return HUT_SPOTS[i]; } return null; }
+function atHut(o){ if(o.st!=='rest') return null; for(var i=0;i<HUT_SPOTS.length;i++){ if(Math.hypot(o.pos.x-HUT_SPOTS[i].x,o.pos.z-HUT_SPOTS[i].z)<0.2) return HUT_SPOTS[i]; } return null; } // 和「走到位置正中間」的 0.15 一致，夾在兩個位置中間的不算佔位
 function underRoof(o){ return Math.abs(o.pos.x-HUT.x)<HUT.w/2 && Math.abs(o.pos.z-HUT.z)<HUT.d/2; }
 function rainAssign(){ var taken={}, rest=[];
   PETS.forEach(function(o){ var h=atHut(o); if(h && o.hutShift && o.homeId!==h.id && !taken[o.homeId]){ taken[o.homeId]=o; return; } // 正在往旁邊挪的那隻：保留新位置
