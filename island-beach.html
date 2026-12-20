@@ -188,18 +188,19 @@ var BLANKET={x:1.55, z:4.7, w:1.7, d:1.15};
 var DRIFT=[{x:-8.9, z:4.4, len:2.4, a:0.25, r:0.13},{x:5.5, z:3.5, len:1.8, a:-0.45, r:0.11}];
 // 大樹（沙灘後緣與兩側）：palm＝椰子樹（彎曲樹幹、羽狀葉）；kt＝欖仁樹（層層水平枝）；br＝棋盤腳（圓頂樹冠、四角果）。lx／lz＝樹冠往哪裡傾
 var TREES=[
-  {k:'palm', x:-2.7, z:8.1, h:6.4, r:0.14, lx:-0.4, lz:0.05},
-  {k:'kt', x:-4.7, z:5.4, h:4.8, r:0.24, cr:2.4},
+  {k:'palm', x:-2.2, z:10.2, h:6.4, r:0.14, lx:-0.4, lz:0.05},
+  {k:'palm', x:-3.3, z:6.6, h:5.3, r:0.15, lx:-0.55, lz:-0.1},
+  {k:'kt', x:-3.5, z:9.7, h:4.3, r:0.24, cr:2.6},
   {k:'palm', x:-8.4, z:7.2, h:5.8, r:0.17, lx:0.2, lz:-0.4},
   {k:'kt', x:-11.6, z:9.2, h:5.0, r:0.24, cr:2.5},
-  {k:'palm', x:2.75, z:8.3, h:6.6, r:0.14, lx:0.4, lz:0.05},
-  {k:'br', x:4.5, z:5.4, h:4.0, r:0.24, cr:1.9},
-  {k:'palm', x:6.2, z:2.6, h:5.2, r:0.17, lx:0.55, lz:-0.1},
+  {k:'palm', x:2.6, z:9.6, h:6.6, r:0.14, lx:0.4, lz:0.05},
+  {k:'br', x:3.7, z:6.5, h:4.0, r:0.24, cr:1.9},
+  {k:'palm', x:5.9, z:3.0, h:5.2, r:0.17, lx:0.55, lz:-0.1},
   {k:'palm', x:10.6, z:8.0, h:6.0, r:0.18, lx:-0.3, lz:-0.3},
   {k:'kt', x:-4.6, z:17.6, h:5.4, r:0.25, cr:2.7}
 ];
 // 小茅草屋（遮雨）：四根木柱＋斜茅草屋頂，半開放，屋內地面可站；下雨時寵物到屋下休息（每點一隻）
-var HUT={x:-4.6, z:2.6, w:4.2, d:2.1, post:0.08, eave:1.3, ridge:2.0, over:0.4};
+var HUT={x:-4.55, z:3.0, w:4.2, d:2.1, post:0.08, eave:1.3, ridge:2.0, over:0.4};
 // 細微起伏（z>3 才有，近海平面段不變）＋可走範圍後方的低矮沙丘（z 8.5 之後）＋遠處大沙丘
 var FLATZ=[[CHAIR.x,CHAIR.z,0.9,1.4],[CRATE.x,CRATE.z,0.6,0.6],[BLANKET.x,BLANKET.z,1.3,1.0],[UMB.x,UMB.z,0.4,0.4],[HUT.x,HUT.z,HUT.w/2+0.5,HUT.d/2+0.5]];
 function flatK(x,z){ var k=1; for(var i=0;i<FLATZ.length;i++){ var f=FLATZ[i], d=Math.max(Math.abs(x-f[0])-f[2],Math.abs(z-f[1])-f[3],0); if(d<0.9) k=Math.min(k,sstep(0,0.9,d)); } return k; }
@@ -585,15 +586,17 @@ var SPOTS=[
 ];
 var HOME=['chairF','chairL','crate'];
 // 下雨：休息點換成茅草屋下三個點（每點一隻、間距大於兩隻最大寵物半徑和），閒置時回自己的那一點；不下雨照原本回躺椅旁
-var SPOTS_DRY=SPOTS.slice(), HUT_GAP=1.3, HUT_STAGE_Z=HUT.z+HUT.d/2+0.8, HUT_TRIES=10, RAINY=false;
+var SPOTS_DRY=SPOTS.slice(), HUT_GAP=1.4, HUT_STAGE_Z=HUT.z-HUT.d/2-0.8, HUT_TRIES=10, RAINY=false;
 var HUT_SPOTS=[-1,0,1].map(function(s,i){ return {id:'hut'+i, name:'茅草屋下', x:HUT.x+s*HUT_GAP, z:HUT.z-0.2, kind:'lie', face:'sea'}; });
 function homeIdOf(i){ return RAINY ? HUT_SPOTS[i%HUT_SPOTS.length].id : HOME[i%HOME.length]; }
 // 下雨時每次要回屋下前重新分配：已在屋下某一點休息的就是那一點；其餘的照目前位置由左到右分到空著的點（不會互相交叉擋路）
 function atHut(o){ if(o.st!=='rest') return null; for(var i=0;i<HUT_SPOTS.length;i++){ if(Math.hypot(o.pos.x-HUT_SPOTS[i].x,o.pos.z-HUT_SPOTS[i].z)<0.4) return HUT_SPOTS[i]; } return null; }
 function rainAssign(){ var taken={}, rest=[];
   PETS.forEach(function(o){ var h=atHut(o); if(h && !taken[h.id]){ taken[h.id]=1; o.homeId=h.id; } else rest.push(o); });
-  var free=HUT_SPOTS.filter(function(s){ return !taken[s.id]; }); rest.sort(function(a,b){ return a.pos.x-b.pos.x; });
-  rest.forEach(function(o,k){ if(free[k]) o.homeId=free[k].id; }); }
+  var free=HUT_SPOTS.filter(function(s){ return !taken[s.id]; }), best=null, bc=1e9;
+  (function perm(k,used,acc,cost){ if(cost>=bc) return; if(k===rest.length){ bc=cost; best=acc.slice(); return; } // 總距離最短的分配（最多 3 隻、3 個位置）：站在別隻那一列的會換成那一列，不會互相卡住
+    for(var j=0;j<free.length;j++) if(!used[j]){ used[j]=1; acc.push(j); perm(k+1,used,acc,cost+Math.hypot(free[j].x-rest[k].pos.x,free[j].z-rest[k].pos.z)); acc.pop(); used[j]=0; } })(0,{},[],0);
+  if(best) rest.forEach(function(o,k){ if(best[k]!=null) o.homeId=free[best[k]].id; }); }
 function setRain(on){ on=!!on; if(on===RAINY) return; RAINY=on; SPOTS.length=0; (on?HUT_SPOTS:SPOTS_DRY).forEach(function(s){ SPOTS.push(s); });
   var ord=PETS.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }); // 由左到右分配，走進屋下時比較不會互相擋
   ord.forEach(function(p,k){ p.homeId = on ? HUT_SPOTS[k%HUT_SPOTS.length].id : HOME[PETS.indexOf(p)%HOME.length]; p.homeTries=0; }); }
@@ -635,7 +638,7 @@ function chaseTick(t,auto){ var w=waveAt(t), was=lastRise; lastRise=w.rise; if(!
 function homeTick(p,auto){ if(auto || p.st!=='rest' || p.flee || p.homeTries>=(RAINY?HUT_TRIES:3) || p.t<p.restEnd) return; p.homeTries++; // 最多試 3 次（被別隻擋住時再走一次）；下雨多試幾次
   if(RAINY) rainAssign();
   var sp=spotFor(p,spotById(p.homeId)); if(!sp || Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)<=0.4) return;
-  if(RAINY && Math.abs(sp.x-p.pos.x)>0.3) petGoTo(p,sp.x,HUT_STAGE_Z); // 下雨：先走到自己那一點的正後方（陸地那側），再直直走進屋下（不會從別隻旁邊擠過去）
+  if(RAINY && Math.abs(sp.x-p.pos.x)>0.3 && p.homeTries<=3) petGoTo(p,sp.x,HUT_STAGE_Z); // 下雨：先走到自己那一點的正前方（海那側，空曠不擠），再直直走進屋下；試了 3 次還沒到就改成直接走過去，避免卡在別隻的路線上（不會從別隻旁邊擠過去）
   else petGoTo(p,sp.x,sp.z); }
 function stepPets(dt,t,auto){
   chaseTick(t,auto);
@@ -815,7 +818,7 @@ window.__beach={
   setHour:function(h){ HOUR_OVR=h; applySky(); renderOnce(); return PH; },
   setWx:function(k){ WX_OVR=k||null; applySky(); renderOnce(); return WX; }, rainy:function(){ return RAINY; },
   hutSpots:function(){ return HUT_SPOTS.map(function(s){ return {id:s.id,x:s.x,z:s.z}; }); }, homes:function(){ return PETS.map(function(p){ return p.homeId; }); },
-  hut:function(){ return {x:HUT.x, z:HUT.z, w:HUT.w, d:HUT.d, over:HUT.over}; }, trees:function(on){ if(on!=null){ TREE_G.visible=!!on; renderOnce(); } return TREES.map(function(t){ return {k:t.k,x:t.x,z:t.z,h:t.h}; }); },
+  hut:function(){ return {x:HUT.x, z:HUT.z, w:HUT.w, d:HUT.d, over:HUT.over, eave:HUT.eave, ridge:HUT.ridge}; }, trees:function(on){ if(on!=null){ TREE_G.visible=!!on; renderOnce(); } return TREES.map(function(t){ return {k:t.k,x:t.x,z:t.z,h:t.h}; }); },
   tris:function(){ return renderer.info.render.triangles; },
   audio:function(){ var c=AUD.ctx; return {on:AUD.on, created:!!c, state:c?c.state:null, playing:!!c && c.state==='running', gain:AUD.master?AUD.master.gain.value:0, waveGain:AUD.wave?AUD.wave.gain.value:0, target:audVol(), made:AUD.made, closed:AUD.closed}; },
   sound:function(on){ toggleSound(on); return AUD.on; },
