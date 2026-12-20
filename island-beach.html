@@ -188,19 +188,20 @@ var BLANKET={x:1.55, z:4.7, w:1.7, d:1.15};
 var DRIFT=[{x:-8.9, z:4.4, len:2.4, a:0.25, r:0.13},{x:5.5, z:3.5, len:1.8, a:-0.45, r:0.11}];
 // 大樹（沙灘後緣與兩側）：palm＝椰子樹（彎曲樹幹、羽狀葉）；kt＝欖仁樹（層層水平枝）；br＝棋盤腳（圓頂樹冠、四角果）。lx／lz＝樹冠往哪裡傾
 var TREES=[
-  {k:'palm', x:-2.2, z:10.2, h:6.4, r:0.14, lx:-0.4, lz:0.05},
+  {k:'palm', x:-2.6, z:10.6, h:7.6, r:0.14, lx:-0.4, lz:0.05},
   {k:'palm', x:-3.3, z:6.6, h:5.3, r:0.15, lx:-0.55, lz:-0.1},
   {k:'kt', x:-3.5, z:9.7, h:4.3, r:0.24, cr:2.6},
+  {k:'palm', x:-6.7, z:1.3, h:5.2, r:0.15, lx:-0.5, lz:-0.3},
   {k:'palm', x:-8.4, z:7.2, h:5.8, r:0.17, lx:0.2, lz:-0.4},
   {k:'kt', x:-11.6, z:9.2, h:5.0, r:0.24, cr:2.5},
-  {k:'palm', x:2.3, z:9.9, h:6.6, r:0.14, lx:0.12, lz:0.05},
+  {k:'palm', x:2.3, z:9.9, h:7.8, r:0.14, lx:0.12, lz:0.05},
   {k:'br', x:3.7, z:6.5, h:4.0, r:0.24, cr:1.9},
   {k:'palm', x:5.9, z:3.0, h:5.2, r:0.17, lx:0.55, lz:-0.1},
   {k:'palm', x:10.6, z:8.0, h:6.0, r:0.18, lx:-0.3, lz:-0.3},
   {k:'kt', x:-4.6, z:17.6, h:5.4, r:0.25, cr:2.7}
 ];
 // 小茅草屋（遮雨）：四根木柱＋斜茅草屋頂，半開放，屋內地面可站；下雨時寵物到屋下休息（每點一隻）
-var HUT={x:-4.55, z:3.0, w:4.2, d:2.1, post:0.08, eave:1.3, ridge:2.0, over:0.4};
+var HUT={x:-4.2, z:3.0, w:4.2, d:2.1, post:0.08, eave:1.3, ridge:2.0, over:0.4};
 // 細微起伏（z>3 才有，近海平面段不變）＋可走範圍後方的低矮沙丘（z 8.5 之後）＋遠處大沙丘
 var FLATZ=[[CHAIR.x,CHAIR.z,0.9,1.4],[CRATE.x,CRATE.z,0.6,0.6],[BLANKET.x,BLANKET.z,1.3,1.0],[UMB.x,UMB.z,0.4,0.4],[HUT.x,HUT.z,HUT.w/2+0.5,HUT.d/2+0.5]];
 function flatK(x,z){ var k=1; for(var i=0;i<FLATZ.length;i++){ var f=FLATZ[i], d=Math.max(Math.abs(x-f[0])-f[2],Math.abs(z-f[1])-f[3],0); if(d<0.9) k=Math.min(k,sstep(0,0.9,d)); } return k; }
