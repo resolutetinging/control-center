@@ -203,7 +203,7 @@ var HUT={x:-4.6, z:2.6, w:4.2, d:2.1, post:0.08, eave:1.3, ridge:2.0, over:0.4};
 // 細微起伏（z>3 才有，近海平面段不變）＋可走範圍後方的低矮沙丘（z 8.5 之後）＋遠處大沙丘
 var FLATZ=[[CHAIR.x,CHAIR.z,0.9,1.4],[CRATE.x,CRATE.z,0.6,0.6],[BLANKET.x,BLANKET.z,1.3,1.0],[UMB.x,UMB.z,0.4,0.4],[HUT.x,HUT.z,HUT.w/2+0.5,HUT.d/2+0.5]];
 function flatK(x,z){ var k=1; for(var i=0;i<FLATZ.length;i++){ var f=FLATZ[i], d=Math.max(Math.abs(x-f[0])-f[2],Math.abs(z-f[1])-f[3],0); if(d<0.9) k=Math.min(k,sstep(0,0.9,d)); } return k; }
-function sandRip(x,z){ if(z<3) return 0; return sstep(3,6,z)*0.022*(Math.sin(x*1.7+z*2.3)+Math.sin(x*2.9-z*1.3))*flatK(x,z); }
+function sandRip(x,z){ if(z<3) return 0; return sstep(3,6,z)*(0.03*Math.sin(z*2.7+0.9*Math.sin(x*0.45)+x*0.3)+0.012*Math.sin(x*2.9-z*1.3))*flatK(x,z); } // 風吹出來的沙紋：大致平行、微微彎曲
 function hummock(x,z){ return 0.34*sstep(8.5,12,z)*(0.5+0.5*Math.sin(x*0.42+0.8))*(0.6+0.4*Math.sin(x*0.17+z*0.3)); }
 function hf(x,z){ return SL*(z+1) + sstep(3,8,z)*(0.05*Math.sin(x*0.55+z*0.8)+0.04*Math.sin(x*1.3-z*0.6)) + sandRip(x,z) + hummock(x,z) + sstep(15,24,z)*(0.75+0.25*Math.sin(x*0.21+1)); }
 var HF=ISL.heightField({x0:BX0, x1:BX1, z0:BZ0, z1:BZ1, hs:HS, nx:HNX, nz:HNZ, hf:hf}), hAt=HF.hAt, groundY=HF.groundY, slopeAt=HF.slopeAt;
@@ -392,6 +392,12 @@ var bookOpen, bookClosed, bookHit=[];
   for(var k=0;k<14;k++){ var x=-9+hash01('shx'+k)*18, z=0.6+hash01('shz'+k)*5.5; if(obstDist(OBST[0],x,z)<0.4) continue;
     gbAt(x,gy(x,z),z,0,hash01('shr'+k)*3,0,1,0.45,1.25); gbGeo(shb,new T.SphereGeometry(0.06,8,5,0,Math.PI*2,0,Math.PI/2),k%3?C.shell:C.shellP); }
   gbMesh(shb,world,{cast:false});
+  // 細沙顆粒：上千個貼地的小三角形，只比沙色深一點或淺一點（不改色相），合併成一個網格
+  var grb=GB(), gc=new T.Color();
+  for(var k=0;k<3600;k++){ var x=-15+hash01('gx'+k)*30, z=2.4+Math.pow(hash01('gz'+k),0.8)*12, a=hash01('ga'+k)*6.28, r=0.014+hash01('gr'+k)*0.026, y=gy(x,z)+0.006;
+    sandCol(x,z,gc); gc.multiplyScalar(hash01('gl'+k)<0.55?0.9:1.06);
+    gbTri(grb, x+Math.cos(a)*r,y,z+Math.sin(a)*r, x+Math.cos(a-2.3)*r,y,z+Math.sin(a-2.3)*r, x+Math.cos(a-4.1)*r*0.8,y,z+Math.sin(a-4.1)*r*0.8, gc); } // 逆時針（由上往下看）＝法線朝上
+  gbMesh(grb,world,{cast:false});
   // 海濱草叢（零星，沙丘一帶與兩側；一叢 5 片細葉，全部合併成一個網格）
   var gb=GB(), placed=0;
   for(var g3=0;g3<260 && placed<120;g3++){ var gx=-34+hash01('gx'+g3)*68, gz=8.6+hash01('gz'+g3)*17.5;
