@@ -319,14 +319,16 @@ BLDS.forEach(building);
 
 // ── 招牌：canvas 文字（不透明底色、無漸層、無 logo）；夜晚亮 ──
 var signMats=[];
-function signTex(lines,bg,fg,asp){ return canvasTex(512,Math.round(512/asp),function(g,w,h){ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.globalAlpha=0.35; g.lineWidth=4; g.strokeRect(8,8,w-16,h-16); g.globalAlpha=1;
+// 12-21：各店招牌字體依品牌氣質選 macOS／iOS 內建字（logo 字形查不到，屬詮釋；不複製 logo）
+var SHOP_FONTS=['"Avenir Next","Futura","Helvetica Neue",sans-serif','"Gill Sans","Optima","Avenir Next",sans-serif','"Bradley Hand","Noteworthy","Snell Roundhand",cursive,sans-serif','Futura,"Avenir Next","Helvetica Neue",sans-serif'];
+function signTex(lines,bg,fg,asp,ff){ return canvasTex(512,Math.round(512/asp),function(g,w,h){ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.globalAlpha=0.35; g.lineWidth=4; g.strokeRect(8,8,w-16,h-16); g.globalAlpha=1;
   g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle';
   // 12-21：店名改英文（使用者指定），Verdana；字寬超出招牌時自動縮小字級
-  var FF='Verdana,"PingFang TC",sans-serif';
+  var FF=ff||'Verdana,"PingFang TC",sans-serif';
   function fit(txt,wt,sz,y){ var s=sz; g.font=wt+' '+s+'px '+FF; while(s>8 && g.measureText(txt).width>w-44){ s-=2; g.font=wt+' '+s+'px '+FF; } g.fillText(txt,w/2,y); }
   if(lines.length===1){ fit(lines[0],'600',Math.round(h*0.5),h/2+3); }
   else { fit(lines[0],'600',Math.round(h*0.4),h*0.42); fit(lines[1],'400',Math.round(h*0.2),h*0.8); } }); }
-function sign(F,lines,bg,fg,u,v,wo,w,h,shop){ var m=new T.MeshBasicMaterial({map:signTex(lines,bg,fg,w/h)}); signMats.push(m); var p=fw(F,u,wo);
+function sign(F,lines,bg,fg,u,v,wo,w,h,shop){ var m=new T.MeshBasicMaterial({map:signTex(lines,bg,fg,w/h,SHOP_FONTS[shop])}); signMats.push(m); var p=fw(F,u,wo);
   var s=mesh(new T.PlaneGeometry(w,h),m,p.x,v,p.z,world,{cast:false,recv:false}); s.rotation.y=F.ry; s.userData.shop=shop; SHOP_HIT.push(s); lBox(BLD,F,w+0.08,h+0.08,0.05,u,v,wo-0.03,C.woodD); return s; }
 
 // ── 四家店（外觀只取查得到的特色，其餘詮釋；見 info 面板與 spec） ──
@@ -336,7 +338,7 @@ var SHOPS=[
   {id:'asoka', name:'Aśoka', city:'桃園（後火車站巷弄）', line:'藏在住宅巷弄裡的小空間，大片落地窗、暖木色與黃光，手作甜點與咖啡。'},
   {id:'q', name:'Q Coffee Studio', city:'新北鶯歌南雅路', line:'街邊的小店，門外擺著藤椅，入口是自烘豆販售區，右側有咖啡選書。'}
 ];
-function shopHit(F,i,w,h,wo){ var p=fw(F,0,wo); var m=mesh(new T.BoxGeometry(w,h,0.3),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,opacity:0}),p.x,h/2,p.z,world,{cast:false,recv:false}); m.rotation.y=F.ry; m.userData.shop=i; SHOP_HIT.push(m); return m; }
+function shopHit(F,i,w,h,wo,d,y0){ d=d||0.3; y0=y0||0; var p=fw(F,0,wo); var m=mesh(new T.BoxGeometry(w,h-y0,d),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,opacity:0}),p.x,(h+y0)/2,p.z,world,{cast:false,recv:false}); m.rotation.y=F.ry; m.userData.shop=i; SHOP_HIT.push(m); return m; }
 function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.035,0.035,0.035),new T.MeshBasicMaterial({color:'#f3f1ec'}),x,y,z,world,{cast:false,recv:false}); m.userData={x:x,y:y,z:z,ph:k/3}; STEAM.push(m); } }
 (function buildShops(){
   // 1 著手（中壢）：透天厝改建（查證）；外牆二丁掛刷白（查證）；鐵花窗（查證）；木質＋白（查證）；招牌樣式未查到 → 木色招牌詮釋
@@ -344,8 +346,8 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   winQuad(F,1.9,1.5,-0.6,1.45,g+0.012,'shop'); lattice(BLD,F,-0.6,1.45,1.96,1.56,g+0.05);
   lBox(BLD,F,1.98,0.08,0.14,-0.6,0.66,g+0.07,C.woodL);
   winQuad(F,0.86,2.15,1.05,1.08,g+0.012,'shop'); [-1,1].forEach(function(s){ lBox(BLD,F,0.07,2.25,0.08,1.05+s*0.46,1.12,g+0.04,C.wood); }); lBox(BLD,F,1.0,0.08,0.08,1.05,2.22,g+0.04,C.wood); lBox(BLD,F,0.04,0.4,0.05,0.75,1.1,g+0.08,C.woodD);
-  sign(F,['Single room','by Coffee Intro'],'#d8bc94','#3e2c20',0,FH+0.5,0.07,2.3,0.56,0);
-  shopHit(F,0,b.W,FH,g+0.15);
+  sign(F,['SINGLE ROOM','BY COFFEE INTRO'],'#d8bc94','#3e2c20',0,FH+0.5,0.07,2.3,0.56,0);
+  shopHit(F,0,b.W,FH,(g+0.3)/2,b.A+0.3,0.9); // 12-21：騎樓店熱區延伸到立面外；底部 0.9 以下留給點地板叫寵物進騎樓
   // 2 嶼時（鶯歌）：新大樓一樓（查證）；木層架、插花、鹿角蕨（查證，室內）；門面與招牌未查到 → 木框門窗詮釋，鹿角蕨掛在門邊
   b=BLDS[1]; F=b.F; g=-b.A;
   winQuad(F,2.1,1.95,-0.55,1.3,g+0.012,'shop');
@@ -358,7 +360,7 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   lBox(BLD,F,0.42,0.5,0.04,1.72,1.7,g+0.03,C.woodL); // 鹿角蕨板
   for(var k=0;k<6;k++){ var a=-0.9+k*0.36, p=fw(F,1.72+Math.cos(a)*0.02,g+0.1); gbAt(p.x,1.72,p.z,0,F.ry,a+Math.PI/2,1,1,1); gbGeo(BLD,new T.ConeGeometry(0.045,0.34,4),k%2?C.fern:C.plantD); }
   sign(F,['Island Time'],'#e9dcc6','#4a3626',-0.55,FH+0.5,0.07,1.5,0.56,1);
-  shopHit(F,1,b.W,FH,g+0.15);
+  shopHit(F,1,b.W,FH,(g+0.3)/2,b.A+0.3,0.9);
   // 3 無憂實驗室（桃園後站巷弄）：大片落地窗、外側綠色植栽（查證）；暖木、黃光（查證，室內）；門面材質與招牌未查到 → 木色立面詮釋
   b=BLDS[2]; F=b.F;
   lBox(BLD,F,b.W-0.2,FH-0.1,0.06,0,FH/2,0.03,C.asokaWood,0.04);
