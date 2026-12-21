@@ -46,10 +46,11 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #tip:not(.sel) .labl button{pointer-events:none}
 #tip.lab #go{display:none}
 #tip.nogo{min-width:176px}
-#imap{position:fixed;z-index:21;left:0;top:0;width:276px;background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:8px 8px 6px;box-shadow:0 8px 24px rgba(40,38,32,.18);opacity:0;pointer-events:none;transition:opacity .15s}
+#imap{position:fixed;z-index:21;left:0;top:0;width:276px;background:transparent;border:0;border-radius:14px;padding:8px 8px 6px;box-shadow:none;opacity:0;pointer-events:none;transition:opacity .15s}
 #imap.show{opacity:1;pointer-events:auto}
 #imap .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 5px}
 #imap .hd b{font-size:13px;font-weight:600}
+#imap .hd{text-shadow:0 0 4px var(--card),0 0 2px var(--card)}
 #imap .hd small{font-size:10.5px;color:var(--faint)}
 #imap svg{display:block;width:260px;height:150px}
 #imap .imap-lbl{font-size:10px;fill:var(--sub)}
