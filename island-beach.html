@@ -615,7 +615,7 @@ var carryTo=PS.carryTo, dragStart=PS.dragStart, dragDrop=PS.dragDrop;
 function spotById(id){ return SPOTS.filter(function(s){ return s.id===id; })[0]; }
 function initPets(){
   PET_CFG.forEach(function(cfg,i){ var pet=makePet(cfg); buildPet(pet); PETS.push(pet); pet.flee=false; pet.homeTries=0; pet.homeId=homeIdOf(i);
-    var sp=spotFor(pet,spotById(RAINY ? pet.homeId : ['chairF','blanket','chairL'][i])); petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
+    var sp=spotFor(pet,spotById(RAINY ? pet.homeId : ['chairF','crate','chairL'][i])); petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
 }
 // 抱著走：不能抱到最高浪會到的地方（放下時一定在乾沙上）
 function carrySafe(pet,x,z){ var zmin=wLow(x,Math.max(TIDE.cur,TIDE.target))+WAVE.A*kx(x)+needOf(pet.R)+0.1; return carryTo(pet,x,Math.max(z,zmin)); }
@@ -699,10 +699,11 @@ controls.minDistance=5; controls.maxDistance=28; controls.rotateSpeed=isTouch?0.
 if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點寵物選取、點沙灘叫牠過去・點書看在讀的書';
 var PAN_BOX={x0:-10, x1:10, y0:0, y1:3, z0:-2, z1:8};
 controls.addEventListener('change', function(){ var t=controls.target, c=new T.Vector3(clamp(t.x,PAN_BOX.x0,PAN_BOX.x1),clamp(t.y,PAN_BOX.y0,PAN_BOX.y1),clamp(t.z,PAN_BOX.z0,PAN_BOX.z1)); if(c.distanceToSquared(t)>1e-12){ camera.position.add(c.clone().sub(t)); t.copy(c); } horizonCSS(); });
-function defView(){ return innerWidth/innerHeight<0.8 ? {az:0, pol:1.34, dist:22} : {az:0, pol:1.4, dist:12.5}; }
+// 預設視角（12-21 依使用者截圖）：接近俯視、海在右上、海岸線左上斜到右下；t＝看向的點
+function defView(){ return innerWidth/innerHeight<0.8 ? {az:0.75, pol:0.55, dist:28, t:[-3.0,0.3,1.6]} : {az:0.75, pol:0.55, dist:23, t:[0.22,0.3,0.15]}; }
 function sph(az,pol,dist,c){ c=c||controls.target; return new T.Vector3(c.x+dist*Math.sin(pol)*Math.sin(az), c.y+dist*Math.cos(pol), c.z+dist*Math.sin(pol)*Math.cos(az)); }
 function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); horizonCSS(); }
-function resetView(){ var dv=defView(); controls.target.copy(TARGET); camera.position.copy(sph(dv.az,dv.pol,dv.dist,TARGET)); controls.update(); horizonCSS(); }
+function resetView(){ var dv=defView(), tg=dv.t ? new T.Vector3(dv.t[0],dv.t[1],dv.t[2]) : TARGET; controls.target.copy(tg); camera.position.copy(sph(dv.az,dv.pol,dv.dist,tg)); controls.update(); horizonCSS(); }
 var hv=new T.Vector3();
 function horizonCSS(){ camera.updateMatrixWorld(); var d=new T.Vector3(); camera.getWorldDirection(d); d.y=0; if(d.lengthSq()<1e-6) d.set(0,0,-1); d.normalize();
   hv.set(camera.position.x+d.x*355, planeY(TIDE.cur), camera.position.z+d.z*355).project(camera); var y=clamp((1-hv.y)/2,0,1)*100;
