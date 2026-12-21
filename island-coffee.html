@@ -1190,7 +1190,7 @@ window.__coffee={
   path:function(i){ var p=USER[i]; return p&&p.path ? p.path.map(function(a){ return [a.x,a.z]; }) : null; },
   drag:function(i){ var p=USER[i]; if(p){ noteInteract(); dragStart(p); } }, dragTo:function(i,x,z){ var p=USER[i]; return p&&p.st==='drag' ? carryTo(p,x,z) : false; }, drop:function(i){ var p=USER[i]; if(p){ dragDrop(p); afterDrop(p); } },
   // sim：照迴圈的順序推進；log 每格 [寵物0..n-1..., 店貓, 路人0..6]，每隻 [x,y,z,狀態]（不在街上的路人狀態為 off）
-  sim:function(sec,opt){ opt=opt||{}; var dt=1/30, n=Math.round(sec/dt), log=[]; PS.active=true; CS.active=true;
+  sim:function(sec,opt){ if(INSIDE) return []; opt=opt||{}; var dt=1/30, n=Math.round(sec/dt), log=[]; PS.active=true; CS.active=true;
     for(var k=0;k<n;k++){ SIMT+=dt; stepPets(dt,opt.auto!==false); if(opt.log!==false) log.push(allPets().map(function(p){ return [p.pos.x,p.pos.y,p.pos.z,p.st]; }).concat(WALKERS.map(function(w){ return [w.pos.x,w.pos.y,w.pos.z,w.active?w.st:'off']; }))); }
     allPets().forEach(petApply); WALKERS.forEach(walkerApply); lastInteract=performance.now(); return log; },
   groundY:groundY,
