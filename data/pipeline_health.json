@@ -1,26 +1,15 @@
 {
-  "checked_at": "2026-12-20T05:47:39Z",
-  "items": [
-    {
-      "name": "睡眠兩週信",
-      "status": "stale",
-      "href": "https://github.com/resolutetinging/aitracker/actions/workflows/sleep-biweekly-email.yml",
-      "detail": "最近成功 18 天前，預期每月 1、15 日"
-    },
-    {
-      "name": "再生能源指標月更",
-      "status": "stale",
-      "href": "https://github.com/resolutetinging/renewable-tracker/actions/workflows/monthly-renewable-indicators.yml",
-      "detail": "最近成功 34 天前，預期每月"
-    }
-  ],
+  "checked_at": "2026-12-21T01:53:46Z",
+  "items": [],
   "ok": [
     "AI Tracker 每日更新",
     "AI Tracker NVIDIA 週查證",
     "AI Tracker 中美科技戰週查證",
     "AI Tracker 產業導入月查證",
     "AI Tracker 全球指標月更",
+    "睡眠兩週信",
     "再生能源週查證",
+    "再生能源指標月更",
     "台股每日更新",
     "台股盤中更新",
     "睡眠 v3 資料"

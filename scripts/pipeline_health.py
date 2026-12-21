@@ -146,8 +146,11 @@ def check_pipeline(p, now, token):
     if wf:
         base = "https://api.github.com/repos/%s/%s/actions/workflows/%s/runs" % (OWNER, p["repo"], wf)
         try:
-            ok_runs = fetch_json(base + "?status=success&per_page=1", token).get("workflow_runs", [])
-            done = fetch_json(base + "?status=completed&per_page=1", token).get("workflow_runs", [])
+            # 12-21：GitHub API 的 ?status= 篩選索引會漏掉較新的 run（實測 12-15 成功的 run 不在
+            # status=success 結果內，誤報 18 天未成功），改抓最近 30 筆不篩選、在本機依 conclusion 過濾
+            runs = fetch_json(base + "?per_page=30", token).get("workflow_runs", [])
+            ok_runs = [r for r in runs if r.get("conclusion") == "success"][:1]
+            done = [r for r in runs if r.get("status") == "completed"][:1]
         except CheckError as e:
             items.append(dict(name="無法檢查：" + name, status="failed",
                               detail="GitHub API 失敗（%s）" % e, href=wf_url))
