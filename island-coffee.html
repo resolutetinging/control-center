@@ -139,21 +139,23 @@ var scene=new T.Scene();
 var camera=new T.PerspectiveCamera(40,1,0.5,260);
 var TARGET=new T.Vector3(0,1.2,-1.2);
 
-// ════════ 配置：廣場在中間（x -6.4～6.4、z -2.8～4.2），後排兩家店有騎樓、左右兩家店面向廣場；四周住家與巷子；前方是馬路 ════════
+// ════════ 配置：廣場在中間（x -8.4～8.4、z -4.0～5.2），後排兩家店有騎樓、左右兩家店面向廣場；四周住家與巷子；前方是馬路 ════════
+// 12-21 第二版：使用者回饋「空間感拉大一點」→ 廣場寬深各約 +31%、店與住家往外推、巷子加寬、建築間留縫；前排兩側住家降成兩層並退到店面後方
 // 建築用「立面座標」描述：cx／cz＝立面中心（地面），ry＝立面朝向（0＝朝 +z、π/2＝朝 +x、-π/2＝朝 -x），W＝立面寬、D＝深、A＝騎樓深度
 var FH=3.1; // 一層樓高
+var PLAZA={x0:-8.4, x1:8.4, z0:-4.0, z1:5.2}; // 廣場石板範圍（z1＝路緣石）
 var BLDS=[
-  {id:'intro', cx:-3.0, cz:-2.8, ry:0, W:3.6, D:5.4, A:1.6, floors:3, wall:'introW', band:'introB', shop:0, roof:'tank', name:'透天（Single room by Coffee Intro）'},
-  {id:'yushi', cx:3.2, cz:-2.8, ry:0, W:4.0, D:6.5, A:1.6, floors:4, wall:'yushiW', band:'yushiB', shop:1, roof:'flat', name:'新大樓（Island Time）'},
-  {id:'asoka', cx:-6.4, cz:-0.4, ry:Math.PI/2, W:4.4, D:3.6, A:0, floors:2, wall:'asokaW', band:'band', shop:2, roof:'tin', name:'巷弄住家（Aśoka）'},
-  {id:'q', cx:6.4, cz:-0.3, ry:-Math.PI/2, W:3.8, D:3.4, A:0, floors:2, wall:'qW', band:'qB', shop:3, roof:'tank', name:'街邊小店（Q Coffee）'},
-  {id:'h1', cx:-7.65, cz:-4.0, ry:0, W:4.6, D:5.0, A:0, floors:5, wall:'aptA', band:'band', grill:true, ac:true, roof:'tank', name:'五樓公寓'},
-  {id:'h2', cx:7.6, cz:-3.4, ry:0, W:4.8, D:5.4, A:0, floors:3, wall:'aptD', band:'band', grill:true, ac:true, roof:'tin', name:'透天厝'},
-  {id:'h3', cx:-6.8, cz:4.9, ry:Math.PI/2, W:3.8, D:3.6, A:0, floors:3, wall:'aptC', band:'band', grill:true, ac:true, roof:'tank', name:'透天厝'},
-  {id:'h4', cx:6.8, cz:4.6, ry:-Math.PI/2, W:3.6, D:3.6, A:0, floors:2, wall:'aptE', band:'band', grill:true, ac:true, roof:'tin', name:'兩層住家'},
-  {id:'h5', cx:0, cz:-10.4, ry:0, W:5.2, D:4.0, A:0, floors:4, wall:'aptB', band:'band', grill:true, ac:true, roof:'tank', name:'巷底公寓'}
+  {id:'intro', cx:-3.6, cz:-4.0, ry:0, W:3.6, D:5.4, A:1.6, floors:3, wall:'introW', band:'introB', shop:0, roof:'tank', name:'透天（Single room by Coffee Intro）'},
+  {id:'yushi', cx:3.8, cz:-4.0, ry:0, W:4.0, D:6.5, A:1.6, floors:4, wall:'yushiW', band:'yushiB', shop:1, roof:'flat', name:'新大樓（Island Time）'},
+  {id:'asoka', cx:-8.4, cz:0.4, ry:Math.PI/2, W:4.4, D:3.6, A:0, floors:2, wall:'asokaW', band:'band', shop:2, roof:'tin', name:'巷弄住家（Aśoka）'},
+  {id:'q', cx:8.4, cz:0.5, ry:-Math.PI/2, W:3.8, D:3.4, A:0, floors:2, wall:'qW', band:'qB', shop:3, roof:'tank', name:'街邊小店（Q Coffee）'},
+  {id:'h1', cx:-9.6, cz:-5.4, ry:0, W:4.6, D:5.0, A:0, floors:4, wall:'aptA', band:'band', grill:true, ac:true, roof:'tank', name:'四樓公寓'},
+  {id:'h2', cx:9.6, cz:-5.0, ry:0, W:4.8, D:5.4, A:0, floors:3, wall:'aptD', band:'band', grill:true, ac:true, roof:'tin', name:'透天厝'},
+  {id:'h3', cx:-11.0, cz:4.9, ry:Math.PI/2, W:3.2, D:3.4, A:0, floors:2, wall:'aptC', band:'band', grill:true, ac:true, roof:'tank', name:'兩層住家'},
+  {id:'h4', cx:11.0, cz:4.8, ry:-Math.PI/2, W:3.2, D:3.4, A:0, floors:2, wall:'aptE', band:'band', grill:true, ac:true, roof:'flat', name:'兩層住家'},
+  {id:'h5', cx:0, cz:-12.6, ry:0, W:5.2, D:4.0, A:0, floors:3, wall:'aptB', band:'band', grill:true, ac:true, roof:'tank', name:'巷底公寓'}
 ];
-var WALK={x0:-11, x1:11, z0:-10.3, z1:7.6}; // 寵物可走範圍
+var WALK={x0:-12.6, x1:12.6, z0:-12.5, z1:8.6}; // 寵物可走範圍
 var EDGE_M=0.1, SLOPE_MAX=0.5;
 function FR(b){ return {cx:b.cx, cz:b.cz, ry:b.ry, c:Math.cos(b.ry), s:Math.sin(b.ry)}; }
 function fw(F,u,w){ return {x:F.cx+u*F.c+w*F.s, z:F.cz-u*F.s+w*F.c}; } // 立面座標（u＝沿立面、w＝往外）→ 世界座標
@@ -162,11 +164,13 @@ BLDS.forEach(function(b){ b.F=FR(b); b.H=b.floors*FH; b.cols=[];
   if(b.A>0){ var n=b.W>3.8?3:2; for(var i=0;i<n;i++) b.cols.push(-b.W/2+0.18+i*(b.W-0.36)/(n-1)); } });
 
 // ── 物件位置 ──
-var TREE={x:0, z:-0.2, r:0.95};
-var BENCHES=[{x:-2.7, z:1.6},{x:2.7, z:1.6}];
-var LAMPS=[{x:-5.3, z:3.7},{x:5.3, z:3.7},{x:0.95, z:-6.6}];
-var SCOOTERS=[{x:-4.7,z:6.5,ry:0,c:'scA'},{x:-3.95,z:6.55,ry:0.08,c:'scB'},{x:-3.2,z:6.45,ry:-0.05,c:'scC'},{x:3.4,z:6.5,ry:0.04,c:'scD'},{x:4.15,z:6.55,ry:-0.06,c:'scB'},{x:9.2,z:-2.8,ry:Math.PI/2,c:'scC'},{x:-9.6,z:-3.3,ry:Math.PI/2,c:'scA'}];
-var POTS=[{x:-5.15,z:-3.85,r:0.22},{x:-1.75,z:-4.0,r:0.2},{x:5.0,z:-3.95,r:0.2},{x:-9.8,z:2.6,r:0.22},{x:-8.6,z:2.55,r:0.18},{x:10.2,z:2.25,r:0.2},{x:8.0,z:-2.55,r:0.2},{x:-0.85,z:-9.9,r:0.2},{x:0.9,z:-9.95,r:0.22}];
+var TREE={x:0, z:0.3, r:0.95};
+var TREE2={x:-5.7, z:3.3, r:0.62}; // 第二版：左前角一棵小樹（花台較小）
+var BENCHES=[{x:-3.4, z:2.3},{x:3.4, z:2.3}];
+var LAMPS=[{x:-7.0, z:4.5},{x:7.0, z:4.5},{x:1.25, z:-8.6}];
+var BIKES={x:5.6, z:3.9, n:3}; // 第二版：右前角腳踏車架（三格，停兩台）
+var SCOOTERS=[{x:-6.1,z:7.45,ry:0,c:'scA'},{x:-5.35,z:7.5,ry:0.08,c:'scB'},{x:-4.6,z:7.4,ry:-0.05,c:'scC'},{x:4.4,z:7.45,ry:0.04,c:'scD'},{x:5.15,z:7.5,ry:-0.06,c:'scB'},{x:11.1,z:-3.3,ry:Math.PI/2,c:'scC'},{x:-11.1,z:-3.6,ry:Math.PI/2,c:'scA'}];
+var POTS=[{x:-5.75,z:-5.05,r:0.22},{x:-2.35,z:-5.2,r:0.2},{x:5.6,z:-5.15,r:0.2},{x:-10.55,z:3.85,r:0.22},{x:-10.5,z:4.7,r:0.18},{x:10.55,z:3.9,r:0.2},{x:8.7,z:-4.55,r:0.2},{x:-0.85,z:-12.1,r:0.2},{x:0.9,z:-12.15,r:0.22}];
 // Q Coffee 門外：兩張藤椅＋小桌（立面座標）
 var QB=BLDS[3], QF=QB.F;
 var Q_TABLE=fw(QF,-0.2,0.85), Q_CHAIRS=[fw(QF,-0.95,0.8), fw(QF,0.55,0.8)];
@@ -179,6 +183,8 @@ var OBST=[];
 BLDS.forEach(function(b){ var r=rectOf(b.F,-b.W/2,b.W/2,-b.D,-b.A,0.03); OBST.push({k:'b', name:b.name, bid:b.id, x0:r.x0, z0:r.z0, x1:r.x1, z1:r.z1, h:b.H});
   b.cols.forEach(function(u){ var p=fw(b.F,u,-0.18); OBST.push({k:'c', name:'騎樓柱', bid:b.id, x:p.x, z:p.z, r:0.24, h:FH}); }); });
 OBST.push({k:'c', name:'樹與花台', x:TREE.x, z:TREE.z, r:TREE.r+0.05, h:4});
+OBST.push({k:'c', name:'樹與花台', x:TREE2.x, z:TREE2.z, r:TREE2.r+0.05, h:3.5});
+OBST.push({k:'b', name:'腳踏車架', x0:BIKES.x-BIKES.n*0.35-0.05, z0:BIKES.z-0.75, x1:BIKES.x+BIKES.n*0.35+0.05, z1:BIKES.z+0.75, h:1.0});
 BENCHES.forEach(function(b){ OBST.push({k:'b', name:'長椅', x0:b.x-0.82, z0:b.z-0.27, x1:b.x+0.82, z1:b.z+0.27, h:0.5}); });
 LAMPS.forEach(function(l){ OBST.push({k:'c', name:'路燈', x:l.x, z:l.z, r:0.14, h:3.6}); });
 SCOOTERS.forEach(function(s){ var c=Math.cos(s.ry), sn=Math.sin(s.ry), hx=Math.abs(0.2*c)+Math.abs(0.8*sn), hz=Math.abs(0.2*sn)+Math.abs(0.8*c); OBST.push({k:'b', name:'機車', x0:s.x-hx-0.04, z0:s.z-hz-0.04, x1:s.x+hx+0.04, z1:s.z+hz+0.04, h:1.0}); });
@@ -188,10 +194,10 @@ Q_CHAIRS.forEach(function(p){ OBST.push({k:'c', name:'藤椅', x:p.x, z:p.z, r:0
 AS_PLANTS.forEach(function(p){ OBST.push({k:'c', name:'盆栽', x:p.x, z:p.z, r:0.24, h:0.8}); });
 
 // 地面平坦（高度場全 0，沿用共用的可站／尋路工具）
-var HF=ISL.heightField({x0:WALK.x0-1, x1:WALK.x1+1, z0:WALK.z0-1, z1:WALK.z1+1, hs:1, nx:24, nz:20, hf:function(){ return 0; }}), groundY=HF.groundY, slopeAt=HF.slopeAt;
+var HF=ISL.heightField({x0:WALK.x0-1, x1:WALK.x1+1, z0:WALK.z0-1, z1:WALK.z1+1, hs:1, nx:28, nz:24, hf:function(){ return 0; }}), groundY=HF.groundY, slopeAt=HF.slopeAt;
 var STAND=ISL.makeStandable({x0:WALK.x0, x1:WALK.x1, z0:WALK.z0, z1:WALK.z1, edge:EDGE_M, slopeMax:SLOPE_MAX, obst:OBST, groundY:groundY, slopeAt:slopeAt});
 var standable=STAND.standable;
-var NAV=ISL.createNav({x0:WALK.x0, x1:WALK.x1, z0:WALK.z0, z1:WALK.z1, cell:0.2, anchor:{x:0,z:2.4}, standable:standable});
+var NAV=ISL.createNav({x0:WALK.x0, x1:WALK.x1, z0:WALK.z0, z1:WALK.z1, cell:0.2, anchor:{x:0,z:4.0}, standable:standable});
 var reachable=NAV.reachable;
 
 // ════════ 場景建構 ════════
@@ -199,7 +205,7 @@ var world=new T.Group(); scene.add(world);
 var hemi=new T.HemisphereLight('#eef3f6','#9a9078',1.1); scene.add(hemi);
 var amb=new T.AmbientLight('#ffffff',0.26); scene.add(amb);
 var sun=new T.DirectionalLight('#fff4e2',1.85); sun.castShadow=true; var smz=isTouch?1024:2048; sun.shadow.mapSize.set(smz,smz);
-sun.shadow.camera.left=-17; sun.shadow.camera.right=17; sun.shadow.camera.top=17; sun.shadow.camera.bottom=-17; sun.shadow.camera.near=1; sun.shadow.camera.far=80; sun.shadow.bias=-0.0012; sun.shadow.normalBias=0.03;
+sun.shadow.camera.left=-21; sun.shadow.camera.right=21; sun.shadow.camera.top=21; sun.shadow.camera.bottom=-21; sun.shadow.camera.near=1; sun.shadow.camera.far=80; sun.shadow.bias=-0.0012; sun.shadow.normalBias=0.03;
 scene.add(sun); scene.add(sun.target);
 
 // ── 合併幾何（同沙灘）：多個小幾何體變換後收進同一個頂點色網格（少 draw call；平面法線＝低多邊形） ──
@@ -244,17 +250,24 @@ var terrain, groundMesh;
 (function buildGround(){
   terrain=mesh(new T.PlaneGeometry(140,140,1,1),mat(C.asphalt),0,0,0,world,{cast:false,rx:-Math.PI/2}); terrain.position.z=-10;
   var gb=GB();
-  function tiles(x0,x1,z0,z1,ts,hexA,hexB,jit,y){ for(var x=x0;x<x1-1e-6;x+=ts) for(var z=z0;z<z1-1e-6;z+=ts){ var w=Math.min(ts,x1-x), d=Math.min(ts,z1-z), k=hash01('t'+x.toFixed(2)+z.toFixed(2));
+  function tiles(x0,x1,z0,z1,ts,hexA,hexB,jit,y,skip){ for(var x=x0;x<x1-1e-6;x+=ts) for(var z=z0;z<z1-1e-6;z+=ts){ var w=Math.min(ts,x1-x), d=Math.min(ts,z1-z), k=hash01('t'+x.toFixed(2)+z.toFixed(2));
+      if(skip && x+w/2>skip[0] && x+w/2<skip[1] && z+d/2>skip[2] && z+d/2<skip[3]) continue; // 跳過另一區鋪面的範圍
       gbAt(x+w/2,y,z+d/2,-Math.PI/2,0,0,1,1,1); gbGeo(gb,new T.PlaneGeometry(w-0.03,d-0.03),k<0.5?hexA:hexB,jit,'tt'+x+z); } }
   // 縫的顏色（石板之間的細縫）
   function slab(x0,x1,z0,z1,hex,y){ gbAt((x0+x1)/2,y,(z0+z1)/2,-Math.PI/2,0,0,1,1,1); gbGeo(gb,new T.PlaneGeometry(x1-x0,z1-z0),hex); }
-  slab(-6.4,6.4,-2.8,4.2,C.paveD,0.006); tiles(-6.4,6.4,-2.8,4.2,0.8,C.pave,C.paveL,0.08,0.01);
-  slab(-4.8,-1.2,-4.4,-2.8,C.band,0.006); tiles(-4.8,-1.2,-4.4,-2.8,0.4,C.arcade,C.paveD,0.06,0.01); // 騎樓地磚
-  slab(1.2,5.2,-4.4,-2.8,C.band,0.006); tiles(1.2,5.2,-4.4,-2.8,0.4,C.arcade,C.paveD,0.06,0.01);
-  [[-1.2,1.2,-12.5,-2.8],[-12,-6.4,-4.0,-2.6],[-12,-6.4,1.8,3.0],[6.4,12,-3.4,-2.2],[6.4,12,1.6,2.8],[-12,12,4.2,9.5]].forEach(function(r,i){ slab(r[0],r[1],r[2],r[3],i===5?C.asphaltL:C.lane,0.004); });
+  // 廣場鋪面分三區（第二版）：外圈 0.8 寬的深色小磚帶、中間大石板、樹下一塊淺色方磚
+  var P=PLAZA, BW=0.8, TS=[TREE.x-2.0,TREE.x+2.0,-1.6,2.4]; // 樹下方磚對齊大石板的格線
+  slab(P.x0,P.x1,P.z0,P.z1,C.paveD,0.006);
+  tiles(P.x0,P.x1,P.z0,P.z0+BW,0.4,C.arcade,C.paveD,0.06,0.01); tiles(P.x0,P.x1,P.z1-BW,P.z1,0.4,C.arcade,C.paveD,0.06,0.01);
+  tiles(P.x0,P.x0+BW,P.z0+BW,P.z1-BW,0.4,C.arcade,C.paveD,0.06,0.01); tiles(P.x1-BW,P.x1,P.z0+BW,P.z1-BW,0.4,C.arcade,C.paveD,0.06,0.01);
+  tiles(P.x0+BW,P.x1-BW,P.z0+BW,P.z1-BW,0.8,C.pave,C.paveL,0.08,0.01,TS);
+  tiles(TS[0],TS[1],TS[2],TS[3],0.5,C.paveL,C.curb,0.05,0.01);
+  BLDS.slice(0,2).forEach(function(b){ var r=rectOf(b.F,-b.W/2,b.W/2,-b.A,0,0); slab(r.x0,r.x1,r.z0,r.z1,C.band,0.006); tiles(r.x0,r.x1,r.z0,r.z1,0.4,C.arcade,C.paveD,0.06,0.01); }); // 騎樓地磚
+  // 巷子：後巷、兩側巷子、建築之間的縫、前排兩側的人行道；最後一塊是馬路
+  [[-1.8,1.8,-14.6,-4.0],[-16,-5.4,-5.4,-1.8],[-7.3,-5.4,-12.6,-5.4],[5.8,16,-5.0,-1.4],[5.8,7.2,-12.6,-5.0],[-7.3,7.2,-12.6,-10.5],[-16,-8.4,2.6,5.2],[8.4,16,2.4,5.2],[-16,16,5.2,10.5]].forEach(function(r,i,a){ slab(r[0],r[1],r[2],r[3],i===a.length-1?C.asphaltL:C.lane,0.004); });
   // 馬路邊緣的路緣石與一條白線
-  gBox(gb,12.8,0.08,0.18,0,0.04,4.25,C.curb); slab(-12,12,7.9,8.0,'#e8e6e0',0.007);
-  for(var x=-11;x<11;x+=2.2) slab(x,x+1.2,8.9,9.0,'#e8e6e0',0.007);
+  gBox(gb,P.x1-P.x0,0.08,0.18,0,0.04,P.z1+0.05,C.curb); slab(-16,16,8.85,8.95,'#e8e6e0',0.007);
+  for(var x=-15;x<15;x+=2.2) slab(x,x+1.2,9.85,9.95,'#e8e6e0',0.007);
   groundMesh=gbMesh(gb,world,{cast:false, m:{polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}});
 })();
 
@@ -377,6 +390,17 @@ var SWAY=[];
   gCyl(b,0.14,0.2,2.6,7,TREE.x,1.7,TREE.z,C.trunk);
   var cg=GB(); [[0,3.5,0,1.25],[0.75,3.15,0.35,0.95],[-0.7,3.2,-0.25,1.0],[0.2,4.2,-0.3,0.85],[-0.3,3.0,0.7,0.8],[0.4,3.0,-0.8,0.8]].forEach(function(c,i){ gbAt(c[0],c[1]-3.5,c[2],0,i,0,1,0.85,1); gbGeo(cg,new T.IcosahedronGeometry(c[3],1),i%3===0?C.leafD:i%3===1?C.leaf:C.leafL,0.14,'cn'+i); });
   var crown=gbMesh(cg,world,{}); crown.position.set(TREE.x,3.5,TREE.z); SWAY.push({m:crown, f:0.6, ph:0.4});
+  // 第二棵小樹（左前角）：矮花台＋細樹幹＋三團樹冠
+  gCyl(b,TREE2.r,TREE2.r+0.04,0.4,12,TREE2.x,0.2,TREE2.z,C.planter); gCyl(b,TREE2.r-0.07,TREE2.r-0.07,0.02,12,TREE2.x,0.405,TREE2.z,C.soil);
+  gCyl(b,0.09,0.13,2.0,6,TREE2.x,1.4,TREE2.z,C.trunk);
+  var cg2=GB(); [[0,0,0,0.85],[0.5,-0.25,0.25,0.62],[-0.45,-0.2,-0.2,0.66]].forEach(function(c,i){ gbAt(c[0],c[1],c[2],0,i*1.7,0,1,0.85,1); gbGeo(cg2,new T.IcosahedronGeometry(c[3],1),i===0?C.leaf:i===1?C.leafL:C.leafD,0.14,'cm'+i); });
+  var crown2=gbMesh(cg2,world,{}); crown2.position.set(TREE2.x,2.7,TREE2.z); SWAY.push({m:crown2, f:0.75, ph:1.9});
+  // 腳踏車架（倒 U 形）＋兩台腳踏車（沿 z 停放）
+  for(var bi=0;bi<BIKES.n;bi++){ var bx=BIKES.x+(bi-(BIKES.n-1)/2)*0.7; [-0.3,0.3].forEach(function(dz){ gBox(b,0.05,0.62,0.05,bx+0.12,0.31,BIKES.z+dz,C.metal); }); gBox(b,0.05,0.05,0.65,bx+0.12,0.62,BIKES.z,C.metal);
+    if(bi===BIKES.n-1) continue; var col=bi?C.scB:C.scA;
+    [-0.48,0.48].forEach(function(dz){ gbAt(bx,0.34,BIKES.z+dz,0,Math.PI/2,0,1,1,1); gbGeo(b,new T.TorusGeometry(0.31,0.025,4,12),C.tyre); });
+    gBox(b,0.04,0.04,0.9,bx,0.62,BIKES.z,col); gBox(b,0.04,0.5,0.04,bx,0.5,BIKES.z-0.12,col,0); gBox(b,0.1,0.04,0.22,bx,0.82,BIKES.z-0.15,'#2d2e30');
+    gBox(b,0.04,0.42,0.04,bx,0.6,BIKES.z+0.44,col); gBox(b,0.5,0.03,0.03,bx,0.84,BIKES.z+0.44,C.metal); }
   BENCHES.forEach(function(bn){ for(var i=0;i<3;i++) gBox(b,1.6,0.04,0.13,bn.x,0.44,bn.z-0.15+i*0.15,C.bench); gBox(b,1.6,0.3,0.04,bn.x,0.68,bn.z-0.24,C.bench);
     [-1,1].forEach(function(s){ gBox(b,0.05,0.44,0.45,bn.x+s*0.7,0.22,bn.z,C.metal); }); });
   var lh=GB(); LAMPS.forEach(function(l){ gCyl(b,0.06,0.08,3.4,8,l.x,1.7,l.z,C.metal); gBox(b,0.5,0.05,0.05,l.x+0.2,3.35,l.z,C.metal);
@@ -389,13 +413,15 @@ var SWAY=[];
   POTS.forEach(function(p,i){ gCyl(b,p.r*0.95,p.r*0.75,0.38,8,p.x,0.19,p.z,i%2?C.pot:C.potG); gbAt(p.x,0.55,p.z,0,i,0,1,1.3,1); gbGeo(b,new T.IcosahedronGeometry(p.r*1.15,0),i%3?C.plant:C.plantD,0.15,'pp'+i); });
   // 遠處的街區：簡單的樓與窗（不可走、只當背景）
   var FAR=[];
-  for(var x=-17;x<17;x+=3.6){ if(Math.abs(x)<3.3) continue; FAR.push({x:x+1.8, z:-15.0, w:3.4, d:4, h:6+Math.round(hash01('fh'+x)*3)*FH, ry:0}); }
-  FAR.push({x:0, z:-15.0, w:3.0, d:4, h:5*FH, ry:0});
-  [-1,1].forEach(function(s){ [[-8.2,4.2],[-0.4,4.6],[6.4,3.4]].forEach(function(r,k){ FAR.push({x:s*14.6, z:r[0], w:r[1]-0.1, d:4.5, h:(2+((k+(s>0?1:0))%3))*FH, ry:-s*Math.PI/2}); }); });
-  [-1,1].forEach(function(s){ FAR.push({x:s*13.5, z:11.5, w:4, d:4, h:3*FH, ry:Math.PI}); });
+  // 第二版：街區整體往外拉（後排 z -15→-19.5、兩側 x ±14.6→±17.6），樓高降一些，讓天空露出來；再後面加一排更遠、更矮的屋頂層次（不加鐵窗）
+  for(var x=-21;x<21;x+=3.6){ if(Math.abs(x+1.8)<3.0) continue; FAR.push({x:x+1.8, z:-19.5, w:3.4, d:4, h:(2+Math.round(hash01('fh'+x)))*FH, ry:0}); }
+  FAR.push({x:0, z:-19.5, w:3.0, d:4, h:3*FH, ry:0});
+  [-1,1].forEach(function(s){ [[-9.2,4.2],[-1.0,4.6],[6.4,3.4]].forEach(function(r,k){ FAR.push({x:s*17.6, z:r[0], w:r[1]-0.1, d:4.5, h:2*FH, ry:-s*Math.PI/2}); }); });
+  [-1,1].forEach(function(s){ FAR.push({x:s*16.5, z:13.5, w:4, d:4, h:2*FH, ry:Math.PI}); });
+  for(x=-34;x<34;x+=4.6) FAR.push({x:x+2.3, z:-29, w:4.2, d:4, h:(2+Math.round(hash01('fb'+x)*2))*FH, ry:0, back:true});
   FAR.forEach(function(o,i){ var F={cx:o.x+Math.sin(o.ry)*o.d/2, cz:o.z+Math.cos(o.ry)*o.d/2, ry:o.ry, c:Math.cos(o.ry), s:Math.sin(o.ry)};
     lBox(b,F,o.w,o.h,o.d,0,o.h/2,-o.d/2,i%2?C.far:C.farB,0.05); lBox(b,F,o.w+0.1,0.25,0.1,0,o.h+0.1,0,C.band);
-    var fl=Math.round(o.h/FH); for(var f=0;f<fl;f++) [-0.8,0.8].forEach(function(u){ winQuad(F,0.95,1.1,u,f*FH+1.5,0.012,'far'); if(f>0 && hash01('fg'+i+f+u)<0.5) cageWin(b,F,u,f*FH+1.5,0.95,1.1); });
+    var fl=Math.round(o.h/FH); for(var f=0;f<fl;f++) [-0.8,0.8].forEach(function(u){ winQuad(F,0.95,1.1,u,f*FH+1.5,0.012,'far'); if(!o.back && f>0 && hash01('fg'+i+f+u)<0.5) cageWin(b,F,u,f*FH+1.5,0.95,1.1); });
     if(hash01('ft'+i)<0.5) roofTank(b,o.x,o.h+0.25,o.z); });
 })();
 var bldMesh=gbMesh(BLD,world,{});
@@ -409,10 +435,10 @@ var glowMats=[];
 GLOW_AT.forEach(function(g){ var d=ISL.softDisc(g.r,0.02,0.002,3,0.16,T.MeshBasicMaterial,world,glowMats); d.position.x=g.x; d.position.z=g.z; GLOWS.push(d); });
 
 // 細雨（同沙灘：一個網格畫很多條細線）
-var RAIN_N=180, rain, rainD=[];
+var RAIN_N=240, rain, rainD=[];
 (function(){ var geo=new T.PlaneGeometry(1,1,1,RAIN_N*2-1), ix=geo.index.array;
   for(var qd=1;qd<RAIN_N*2-1;qd+=2) for(var k=0;k<6;k++) ix[qd*6+k]=0;
-  for(var i=0;i<RAIN_N;i++) rainD.push({x:(hash01('rx'+i)-0.5)*26, z:-9+hash01('rz'+i)*17, y:hash01('ry'+i)*10, v:5.5+hash01('rv'+i)*2});
+  for(var i=0;i<RAIN_N;i++) rainD.push({x:(hash01('rx'+i)-0.5)*32, z:-11+hash01('rz'+i)*20, y:hash01('ry'+i)*10, v:5.5+hash01('rv'+i)*2});
   rain=mesh(geo,new T.MeshBasicMaterial({color:'#dfe5ea', side:T.DoubleSide}),0,0,0,world,{cast:false,recv:false}); rain.frustumCulled=false; rain.visible=false; })();
 function rainTick(dt){ if(!rain.visible) return; var p=rain.geometry.attributes.position.array;
   for(var i=0;i<RAIN_N;i++){ var d=rainD[i]; d.y-=d.v*dt; if(d.y<0) d.y+=10; var a=(i*2)*2, b=(i*2+1)*2, L=0.5, w=0.022, sx=0.07;
@@ -432,7 +458,7 @@ function applySky(){
   var gk=WX==='rain'?0.62:WX==='cloudy'?0.48:WX==='fog'?0.55:0;
   var top=mixGrey(s.top,gk), hor=mixGrey(s.hor,gk), st=document.documentElement.style;
   st.setProperty('--skyT','#'+top.getHexString()); st.setProperty('--skyH','#'+hor.getHexString());
-  scene.fog=new T.Fog(hor, WX==='fog'?14:30, WX==='fog'?70:130);
+  scene.fog=new T.Fog(hor, WX==='fog'?22:55, WX==='fog'?90:170);
   hemi.color.set(s.hs); hemi.groundColor.set(s.hg); hemi.intensity=s.hi*(gk?0.92:1); amb.intensity=s.amb+(gk?0.06:0);
   sun.color.set(s.sun); sun.intensity=s.sunI*(1-gk*0.75); var L=Math.hypot(s.pos[0],s.pos[1],s.pos[2]), k2=34/L; sun.position.set(s.pos[0]*k2,s.pos[1]*k2,s.pos[2]*k2); sun.target.position.set(0,0,-2);
   var night=ph==='night', eve=night||ph==='dusk';
@@ -448,22 +474,23 @@ function applySky(){
 }
 
 // ════════ 寵物：休息點（廣場長椅旁、樹下、店門口、Q Coffee 藤椅旁）；下雨改到騎樓下（一隻一個位置） ════════
-function FACE_PLAZA(x,z){ return Math.atan2(-(1.0-z),(0-x)); }
+function FACE_PLAZA(x,z){ return Math.atan2(-(1.6-z),(0-x)); }
 var SPOTS=[], SPOTS_DRY=[
-  {id:'benchL', name:'長椅旁', x:-2.7, z:2.45, kind:'lie', face:'plaza'},
-  {id:'benchR', name:'長椅旁', x:2.3, z:2.5, kind:'lie', face:'plaza'},
-  {id:'tree', name:'樹下', x:-1.15, z:1.25, kind:'lie', face:'plaza'},
-  {id:'introF', name:'Single room 門口', x:-3.0, z:-2.15, kind:'sit', face:'plaza'},
-  {id:'asokaF', name:'Aśoka 窗前', x:-5.2, z:-0.4, kind:'lie', face:'plaza'},
-  {id:'qside', name:'藤椅旁', x:5.0, z:1.45, kind:'lie', face:'plaza'},
-  {id:'street', name:'路邊', x:0.6, z:5.4, kind:'sit', face:'plaza'}
+  {id:'benchL', name:'長椅旁', x:-3.4, z:3.15, kind:'lie', face:'plaza'},
+  {id:'benchR', name:'長椅旁', x:3.0, z:3.2, kind:'lie', face:'plaza'},
+  {id:'tree', name:'樹下', x:-1.15, z:1.75, kind:'lie', face:'plaza'},
+  {id:'introF', name:'Single room 門口', x:-3.6, z:-3.35, kind:'sit', face:'plaza'},
+  {id:'asokaF', name:'Aśoka 窗前', x:-7.2, z:0.4, kind:'lie', face:'plaza'},
+  {id:'qside', name:'藤椅旁', x:7.0, z:2.25, kind:'lie', face:'plaza'},
+  {id:'street', name:'路邊', x:0.8, z:6.4, kind:'sit', face:'plaza'},
+  {id:'tree2', name:'小樹下', x:-4.7, z:4.2, kind:'lie', face:'plaza'}
 ];
 SPOTS_DRY.forEach(function(s){ SPOTS.push(s); });
 var HOME=['benchL','qside','tree'];
 var RAIN_SPOTS=[
-  {id:'arc0', name:'騎樓下', x:-3.95, z:-3.7, kind:'lie', ry:-Math.PI/2},
-  {id:'arc1', name:'騎樓下', x:-2.05, z:-3.7, kind:'lie', ry:-Math.PI/2},
-  {id:'arc2', name:'騎樓下', x:2.3, z:-3.7, kind:'lie', ry:-Math.PI/2}
+  {id:'arc0', name:'騎樓下', x:-4.55, z:-4.9, kind:'lie', ry:-Math.PI/2},
+  {id:'arc1', name:'騎樓下', x:-2.65, z:-4.9, kind:'lie', ry:-Math.PI/2},
+  {id:'arc2', name:'騎樓下', x:2.9, z:-4.9, kind:'lie', ry:-Math.PI/2}
 ];
 var RAINY=false, HOME_TRIES=12;
 var PET_AUTO_MS=45000;
@@ -488,14 +515,14 @@ function homeTick(p,auto){ if((auto && !RAINY) || p.st!=='rest' || p.t<p.restEnd
   var sp=spotFor(p,spotById(p.homeId)); if(!sp || Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)<=(RAINY?0.15:0.4)) return;
   if(RAINY && (p.homeTries===4 || p.homeTries===8)){ for(var k=0;k<8;k++){ var a=Math.random()*6.2832, r=1.0+Math.random()*1.2, x=p.pos.x+Math.cos(a)*r, z=p.pos.z+Math.sin(a)*r; // 互相擋住時先往旁邊走開一步
       if(standable(x,z,p.R) && reachable(x,z,p.R)){ petGoTo(p,x,z); return; } } }
-  if(RAINY && p.homeTries<=3 && Math.abs(sp.x-p.pos.x)>0.3 && p.pos.z>-2.6) petGoTo(p,sp.x,-2.2); // 先走到自己那一格的正前方（廣場側），再直直走進騎樓
+  if(RAINY && p.homeTries<=3 && Math.abs(sp.x-p.pos.x)>0.3 && p.pos.z>PLAZA.z0+0.2) petGoTo(p,sp.x,PLAZA.z0+0.6); // 先走到自己那一格的正前方（廣場側），再直直走進騎樓
   else petGoTo(p,sp.x,sp.z); }
 
 // ════════ 嶼時的店貓：胖白貓、頭頂到兩耳灰褐虎斑、黃綠眼、粉鼻、小紅領巾；造型借黑貓骨架重新上色，移動走同一套 nav／可站判斷 ════════
 var CAT_SPOTS=[
-  {id:'door', name:'Island Time 門口', x:4.3, z:-3.65, kind:'sit', ry:-Math.PI/2},
-  {id:'window', name:'Island Time 窗邊', x:2.55, z:-3.72, kind:'lie', ry:-Math.PI/2+0.5},
-  {id:'sun', name:'騎樓外', x:3.4, z:-1.95, kind:'lie', ry:-Math.PI/2-0.6}
+  {id:'door', name:'Island Time 門口', x:4.9, z:-4.85, kind:'sit', ry:-Math.PI/2},
+  {id:'window', name:'Island Time 窗邊', x:3.15, z:-4.92, kind:'lie', ry:-Math.PI/2+0.5},
+  {id:'sun', name:'騎樓外', x:4.0, z:-3.15, kind:'lie', ry:-Math.PI/2-0.6}
 ];
 var CAT_RAIN=['door'];
 var CS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standable, nav:NAV, spots:CAT_SPOTS, bounds:{x0:WALK.x0,x1:WALK.x1,z0:WALK.z0,z1:WALK.z1}, edge:EDGE_M, obst:OBST, face:{plaza:FACE_PLAZA}, curlFace:null});
@@ -590,14 +617,14 @@ var controls=new T.OrbitControls(camera,canvas);
 controls.target.copy(TARGET); controls.enablePan=true; controls.screenSpacePanning=true; controls.panSpeed=0.9;
 controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minPolarAngle=0.35; controls.maxPolarAngle=1.42;
 controls.minAzimuthAngle=-0.9; controls.maxAzimuthAngle=0.9;
-controls.minDistance=5; controls.maxDistance=40; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
+controls.minDistance=5; controls.maxDistance=50; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
 if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點寵物選取、點地面叫牠過去・點店家看店名';
-var PAN_BOX={x0:-8, x1:8, y0:0, y1:4, z0:-8, z1:6};
+var PAN_BOX={x0:-10.5, x1:10.5, y0:0, y1:5, z0:-10, z1:7.5}; // 第二版：場景變大，平移範圍跟著放寬
 controls.addEventListener('change', function(){ var t=controls.target, c=new T.Vector3(clamp(t.x,PAN_BOX.x0,PAN_BOX.x1),clamp(t.y,PAN_BOX.y0,PAN_BOX.y1),clamp(t.z,PAN_BOX.z0,PAN_BOX.z1)); if(c.distanceToSquared(t)>1e-12){ camera.position.add(c.clone().sub(t)); t.copy(c); } });
-function defView(){ return innerWidth/innerHeight<0.8 ? {az:0.12, pol:0.86, dist:31, tx:0.9, tz:-1.6} : {az:0.09, pol:0.995, dist:27, tx:0, tz:-1.2}; }
+function defView(){ return innerWidth/innerHeight<0.8 ? {az:0.12, pol:1.12, dist:46, tx:1.2, ty:4.6, tz:0.4} : {az:0.09, pol:1.15, dist:32, tx:0, ty:3.6, tz:-2.4}; } // 第二版：後退並降低俯角，讓天空與遠景入鏡
 function sph(az,pol,dist,c){ c=c||controls.target; return new T.Vector3(c.x+dist*Math.sin(pol)*Math.sin(az), c.y+dist*Math.cos(pol), c.z+dist*Math.sin(pol)*Math.cos(az)); }
 function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
-function resetView(){ var dv=defView(); TARGET.set(dv.tx,1.2,dv.tz); controls.target.copy(TARGET); camera.position.copy(sph(dv.az,dv.pol,dv.dist,TARGET)); controls.update(); }
+function resetView(){ var dv=defView(); TARGET.set(dv.tx,dv.ty,dv.tz); controls.target.copy(TARGET); camera.position.copy(sph(dv.az,dv.pol,dv.dist,TARGET)); controls.update(); }
 
 var ray=new T.Raycaster(), ndc=new T.Vector2();
 function rayAt(cx0,cy0){ ndc.set(cx0/innerWidth*2-1, -(cy0/innerHeight)*2+1); ray.setFromCamera(ndc,camera); }
@@ -644,7 +671,7 @@ bInfo.addEventListener('click', function(){ togglePanel(); });
 canvas.style.cursor='grab';
 
 // ════════ 發呆模式：介面淡出，鏡頭慢慢左右移動（約 30fps）；點畫面或按任一鍵回來 ════════
-var DRIFT={on:false, t0:0, cam:null, tgt:null, PERIOD:90, AMP:3};
+var DRIFT={on:false, t0:0, cam:null, tgt:null, PERIOD:90, AMP:4};
 function driftOn(){ if(DRIFT.on) return; togglePanel(false); DRIFT.on=true; DRIFT.t0=performance.now(); DRIFT.cam=camera.position.clone(); DRIFT.tgt=controls.target.clone();
   controls.enabled=false; document.body.classList.add('drift'); kick(); }
 function driftOff(){ if(!DRIFT.on) return; DRIFT.on=false; camera.position.copy(DRIFT.cam); controls.target.copy(DRIFT.tgt); controls.enabled=true; controls.update(); document.body.classList.remove('drift'); noteInteract(); }
