@@ -63,6 +63,17 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #go{border:0;background:var(--deep);color:#fff;font:inherit;font-size:12px;padding:5px 12px;border-radius:100px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 40px);transform:translateX(-50%) translateY(8px);background:#fff;border:1px solid var(--bstr);border-radius:14px;padding:11px 16px;font-size:12.5px;box-shadow:0 8px 28px rgba(40,38,32,.18);opacity:0;transition:.2s;z-index:30;max-width:92vw;text-align:center;pointer-events:none;line-height:1.55}
 #toast.show{opacity:1;transform:translateX(-50%)}
+#keyTip{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 40px);width:240px;background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:10px;z-index:16;box-shadow:0 8px 28px rgba(40,38,32,.14);opacity:0;pointer-events:none;transition:opacity .15s}
+#keyTip.show{opacity:1}
+#keyTip h3{font-size:11px;color:var(--faint);font-weight:600;letter-spacing:.08em;margin:2px 4px 6px}
+#keyTip ul{list-style:none}
+#keyTip li{padding:6px 6px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.5}
+#keyTip li:last-child{border-bottom:0}
+#keyTip li b{font-weight:600;display:block}
+#keyTip li span{display:block;font-size:11px;color:var(--faint)}
+#keyTip li.got b::before{content:'✓ ';color:#5e8f7e}
+#keyTip .bar{height:4px;border-radius:4px;background:var(--bg2);margin-top:4px;overflow:hidden}
+#keyTip .bar i{display:block;height:100%;background:var(--deep)}
 #toast b{font-weight:600}
 #toast small{display:block;color:var(--faint);font-size:11px}
 .panel{position:fixed;right:12px;top:64px;bottom:56px;width:250px;background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:10px;overflow:auto;z-index:15;display:none;box-shadow:0 8px 28px rgba(40,38,32,.14)}
@@ -167,11 +178,13 @@ body.dark #tip,body.dark .panel,body.dark #photoPanel,body.dark #quotePanel{box-
   <small>金句隨機取自 Oasis 收藏，只讀不改；照片只存在這台裝置。</small>
 </div>
 <div class="corner">
+  <button class="ib" id="bKey" type="button" aria-label="小島鑰匙說明" title="小島鑰匙" aria-expanded="false" aria-controls="keyTip">&#128273;&#xFE0E;</button>
   <button class="ib" id="bReset" type="button" aria-label="回正（回到預設視角）" title="回正">&#8635;</button>
   <button class="ib" id="bColl" type="button" aria-label="收集圖鑑" title="圖鑑" aria-expanded="false" aria-controls="coll">&#10047;</button>
   <button class="ib" id="bList" type="button" aria-label="物品清單" title="清單" aria-expanded="false" aria-controls="list">&#9776;</button>
 </div>
 <div id="imap" role="group" aria-label="通往小島的小地圖" aria-hidden="true"><div class="hd"><b>通往小島</b><small id="imapHint"></small></div><svg id="imapSvg" viewBox="0 0 260 150" aria-hidden="false"></svg></div>
+<div id="keyTip" role="region" aria-label="小島鑰匙"><h3>小島鑰匙</h3><ul id="keyBody"></ul></div>
 <div id="tip" role="status" aria-live="polite"><b id="tipN"></b><span class="ln" id="tipL"></span><div class="row"><button id="go" type="button">前往</button><small>或再點一次物品</small></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <nav id="list" class="panel" aria-label="物品清單"><h3>房間裡的物品</h3><div id="listBody"></div></nav>
@@ -480,10 +493,12 @@ var BEACH_NEED=30, BEACH_URL='island-beach.html'; // v1.9 沙灘鑰匙：露營�
 // v1.10 小島清單（資料驅動）：大門選單、門的小地圖都讀這張表。新增一座島＝加一筆；key＝GROW 上的解鎖欄位（鑰匙本身仍要在 UNLOCK_IDS／computeGrowth 加）
 // mx／my＝小地圖上的位置（viewBox 260×150，房間在左下 40,118）；icon＝ISLE_ICON 的圖示名，沒有對應圖示時畫通用小島
 var ISLANDS=[
-  {id:'camp', name:'露營場', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:118, my:52},
-  {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:206, my:96}
+  {id:'camp', name:'露營場', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:118, my:52, cond:'房間造訪累積 '+KEY_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:KEY_NEED, unit:'天'}; }},
+  {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:206, my:96, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
+  {id:'coffee', name:'咖啡聚落', url:'island-coffee.html', key:'', icon:'coffee', mx:212, my:34, cond:'不需鑰匙'} // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
 ];
-function doorOpts(){ return ISLANDS.filter(function(s){ return !!(GROW && GROW[s.key]); }).map(function(s){ return {id:s.id, name:s.name, url:s.url}; }); } // v1.9 大門可去的小島（只有小島鑰匙時＝只有露營場，行為同 v1.8）；v1.10 改讀 ISLANDS
+function islandOpen(s){ return !s.key || !!(GROW && GROW[s.key]); } // v1.11 key 空＝永遠可去
+function doorOpts(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, url:s.url}; }); } // v1.9 大門可去的小島（只有小島鑰匙時＝只有露營場，行為同 v1.8）；v1.10 改讀 ISLANDS
 function goIsland(o){ logClick('door'); showToast('通往小島：'+o.name); if(window.__room) window.__room.lastGo={id:'door',url:o.url};
   if(!(window.__room && window.__room.noNav)) setTimeout(function(){ location.href=o.url; }, 700); }
 function campMinutes(){ var u=lsJSON('cc_usage_stats'), e=isObj(u)?u['island-camp']:null, ms=isObj(e)?numIn(e.ms,0,1e12):null; return ms===null?0:Math.floor(ms/60000); }
@@ -964,7 +979,7 @@ var ITEMS = [
     box(0.08,0.16,0.14,C.gold,-0.16,1.12,0.45,g);
     mesh(new T.TorusGeometry(0.05,0.015,4,10,Math.PI),C.newsInk,-0.16,1.2,0.45,g,{ry:Math.PI/2});
     var tex=canvasTex(160,80,function(c,w,h){ c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.strokeStyle=C.woodD; c.lineWidth=4; c.strokeRect(2,2,w-4,h-4);
-      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText(doorOpts().length?'小島':'之後',w/2,53); });
+      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText('小島',w/2,53); });
     box(0.02,0.36,0.66,C.woodD,-0.12,2.25,0,g,{cast:false});
     texPlane(0.6,0.3,tex,-0.135,2.25,0,g,{ry:-Math.PI/2});
  }},
@@ -1941,6 +1956,13 @@ var ISLE_ICON={ // 圖示：(父節點, 中心 x, 中心 y)；新島沒有專屬
     sv('path',{d:'M'+(x+2)+' '+(y+1)+' Q'+(x+10)+' '+(y-10)+' '+(x+18)+' '+(y+1)+'Z', fill:'#d6a878', stroke:'#8a6a4a', 'stroke-width':1},g); // 陽傘
     sv('path',{d:'M'+(x+10)+' '+(y-4)+' L'+(x+10)+' '+(y+9), stroke:'#8a6a4a', 'stroke-width':1},g);
   },
+  coffee:function(g,x,y){
+    sv('path',{d:'M'+(x-22)+' '+(y+8)+' L'+(x-22)+' '+(y-2)+' L'+(x-12)+' '+(y-10)+' L'+(x-2)+' '+(y-2)+' L'+(x-2)+' '+(y+8)+'Z', fill:'#d9b48c', stroke:'#8a6a4a', 'stroke-width':1.2, 'stroke-linejoin':'round'},g); // 左小屋
+    sv('path',{d:'M'+(x-2)+' '+(y+8)+' L'+(x-2)+' '+(y+1)+' L'+(x+6)+' '+(y-6)+' L'+(x+14)+' '+(y+1)+' L'+(x+14)+' '+(y+8)+'Z', fill:'#e8c9a0', stroke:'#8a6a4a', 'stroke-width':1.2, 'stroke-linejoin':'round'},g); // 右小屋
+    sv('path',{d:'M'+(x+17)+' '+(y-2)+' L'+(x+17)+' '+(y+7)+' Q'+(x+17)+' '+(y+10)+' '+(x+21)+' '+(y+10)+' L'+(x+25)+' '+(y+10)+' Q'+(x+29)+' '+(y+10)+' '+(x+29)+' '+(y+7)+' L'+(x+29)+' '+(y-2)+'Z', fill:'#f6efe2', stroke:'#8a6a4a', 'stroke-width':1.2, 'stroke-linejoin':'round'},g); // 咖啡杯
+    sv('path',{d:'M'+(x+29)+' '+(y+1)+' Q'+(x+33)+' '+(y+1)+' '+(x+33)+' '+(y+4)+' Q'+(x+33)+' '+(y+7)+' '+(x+29)+' '+(y+7), fill:'none', stroke:'#8a6a4a', 'stroke-width':1.2},g);
+    sv('path',{d:'M'+(x+20)+' '+(y-5)+' Q'+(x+18)+' '+(y-8)+' '+(x+20)+' '+(y-11)+' M'+(x+25)+' '+(y-5)+' Q'+(x+23)+' '+(y-8)+' '+(x+25)+' '+(y-11), fill:'none', stroke:'#8a6a4a', 'stroke-width':1, 'stroke-linecap':'round'},g); // 熱氣
+  },
   isle:function(g,x,y){ sv('path',{d:'M'+(x-10)+' '+(y+5)+' Q'+x+' '+(y-12)+' '+(x+10)+' '+(y+5)+'Z', fill:'#8fa58a'},g); }
 };
 function imapBuild(){ // 只在可去的島清單改變時重畫（不是每格）
@@ -2129,6 +2151,31 @@ document.getElementById('bColl').addEventListener('click', function(){ if(toggle
     if(e.key==='Escape'){ togglePanel(id, id==='list'?'bList':'bColl', false); document.getElementById(id==='list'?'bList':'bColl').focus(); }
   });
 });
+
+// ── v1.11 小島鑰匙說明卡：逐島列出（資料來自 ISLANDS＋GROW，不寫死進度）；桌面滑過、手機點擊顯示 ──
+function buildKeyTip(){
+  var ul=document.getElementById('keyBody'); ul.textContent=''; var m=GROW.m||{};
+  ISLANDS.forEach(function(s){
+    var li=document.createElement('li'), open=islandOpen(s), b=document.createElement('b'), sp=document.createElement('span');
+    if(open) li.className='got'; b.textContent=s.name; li.appendChild(b);
+    var pr=(!s.key||!s.prog)?null:s.prog(m);
+    sp.textContent = !s.key ? s.cond : (open ? '已解鎖・'+s.cond : s.cond+'・目前 '+Math.min(pr.have,pr.need)+'／'+pr.need+' '+pr.unit);
+    li.appendChild(sp);
+    if(pr && !open){ var bar=document.createElement('div'); bar.className='bar'; var i=document.createElement('i'); i.style.width=Math.round(Math.min(1,pr.have/pr.need)*100)+'%'; bar.appendChild(i); li.appendChild(bar); }
+    ul.appendChild(li);
+  });
+}
+(function(){
+  var kt=document.getElementById('keyTip'), kb=document.getElementById('bKey'), pinned=false;
+  function show(){ buildKeyTip(); kt.classList.add('show'); kb.setAttribute('aria-expanded','true'); }
+  function hide(){ pinned=false; kt.classList.remove('show'); kb.setAttribute('aria-expanded','false'); }
+  kb.addEventListener('pointerenter', function(e){ if(e.pointerType==='mouse') show(); });
+  kb.addEventListener('pointerleave', function(e){ if(e.pointerType==='mouse' && !pinned) hide(); });
+  kb.addEventListener('click', function(e){ e.stopPropagation(); if(pinned){ hide(); } else { pinned=true; show(); } }); // 點擊＝釘住（觸控唯一方式）；再點收起
+  document.addEventListener('pointerdown', function(e){ if(pinned && e.target!==kb && !kt.contains(e.target)) hide(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && kt.classList.contains('show')) hide(); });
+  ['bColl','bList'].forEach(function(id){ document.getElementById(id).addEventListener('click', hide); });
+})();
 
 // ── 收集圖鑑 ──
 function buildColl(){
@@ -3481,7 +3528,8 @@ window.__room = {ok:true, fit:function(){ var r=canvas.getBoundingClientRect(), 
   o.vw=innerWidth; o.vh=innerHeight; return o; }, setView:function(azDeg,polDeg,dist,tx,ty,tz){ setView(azDeg*Math.PI/180, polDeg*Math.PI/180, dist||getView().dist, true, tx!=null?new T.Vector3(tx,ty,tz):null); }, target:function(){ var t=controls.target; return [t.x,t.y,t.z]; },
   getView:function(){ var v=getView(); return {az:v.az*180/Math.PI, pol:v.pol*180/Math.PI, dist:v.dist}; },
   imap:function(){ var r=IMAP.el.getBoundingClientRect(); return {shown:IMAP.on, over:IMAP.over, rect:{l:r.left,t:r.top,w:r.width,h:r.height}, islands:Array.prototype.map.call(IMAP.svg.querySelectorAll('.isl'),function(g){ var b=g.querySelector('.sand').getBoundingClientRect(); return {id:g.getAttribute('data-id'), x:b.left+b.width/2, y:b.top+b.height/2}; })}; }, // v1.10 測試用：小地圖狀態與每座島的螢幕中心
-  islands:function(){ return ISLANDS.map(function(s){ return {id:s.id, name:s.name, url:s.url, key:s.key, open:!!(GROW && GROW[s.key])}; }); },
+  islands:function(){ return ISLANDS.map(function(s){ return {id:s.id, name:s.name, url:s.url, key:s.key, open:islandOpen(s)}; }); },
+  keycard:function(){ var el=document.getElementById('keyTip'); return {shown:el.classList.contains('show'), text:el.innerText, rows:Array.prototype.map.call(el.querySelectorAll('li'),function(li){ return li.innerText; })}; }, // v1.11 測試用：鑰匙說明卡
   select:function(id){ setSelected(id); kick(); }, selected:function(){ return selected; }, hover:function(id){ setHover(id); }, go:function(id){ go(id); },
   walls:function(){ return walls.map(function(w){return +w.cur.toFixed(2);}); }, twWhy:function(){ return TW_WHY; },
   info:function(){ return {tris:renderer.info.render.triangles, calls:renderer.info.render.calls, geos:renderer.info.memory.geometries, tex:renderer.info.memory.textures, frames:frames, running:running, dpr:renderer.getPixelRatio()}; },
