@@ -64,8 +64,8 @@ body.drift .top>*{pointer-events:none}
 <section id="info" class="panel" aria-label="咖啡聚落說明">
   <h3>咖啡聚落</h3>
   <ul><li>一個小廣場加幾條巷子，周圍是公寓、透天和巷弄住家，四家咖啡店散落其中。來這裡放空就好，不用做任何事。</li><li>四家店原本分在中壢、桃園後站、鶯歌兩處，這裡把它們聚在一起；外觀只取查得到的特色，其餘是低多邊形的詮釋，店名只放在招牌文字上。</li><li>點店家可以看店名、所在地與一句介紹。</li><li>這頁只讀資料、不存任何東西：色調與寵物跟房間一樣，在房間裡改。</li></ul>
-  <h4>嶼時的店貓</h4>
-  <ul><li>嶼時門口住著一隻胖胖的白貓，平常在門口或窗邊，偶爾伸個懶腰、換個位置。</li><li>牠和你的寵物各走各的，靠太近時會互相讓路，不會打架。</li></ul>
+  <h4>Island Time 的店貓</h4>
+  <ul><li>Island Time 門口住著一隻胖胖的白貓，平常在門口或窗邊，偶爾伸個懶腰、換個位置。</li><li>牠和你的寵物各走各的，靠太近時會互相讓路，不會打架。</li></ul>
   <h4>晝夜與天氣</h4>
   <ul><li>依這台裝置的時間分成日出、白天、黃昏、夜晚；入夜後住家與店裡會亮燈。</li><li>天氣讀房間已存的天氣快取，下雨時寵物和店貓會躲到騎樓下；這頁不連網抓天氣。</li></ul>
   <h4>環境音與發呆</h4>
@@ -143,9 +143,9 @@ var TARGET=new T.Vector3(0,1.2,-1.2);
 // 建築用「立面座標」描述：cx／cz＝立面中心（地面），ry＝立面朝向（0＝朝 +z、π/2＝朝 +x、-π/2＝朝 -x），W＝立面寬、D＝深、A＝騎樓深度
 var FH=3.1; // 一層樓高
 var BLDS=[
-  {id:'intro', cx:-3.0, cz:-2.8, ry:0, W:3.6, D:5.4, A:1.6, floors:3, wall:'introW', band:'introB', shop:0, roof:'tank', name:'透天（著手咖啡）'},
-  {id:'yushi', cx:3.2, cz:-2.8, ry:0, W:4.0, D:6.5, A:1.6, floors:4, wall:'yushiW', band:'yushiB', shop:1, roof:'flat', name:'新大樓（嶼時）'},
-  {id:'asoka', cx:-6.4, cz:-0.4, ry:Math.PI/2, W:4.4, D:3.6, A:0, floors:2, wall:'asokaW', band:'band', shop:2, roof:'tin', name:'巷弄住家（無憂實驗室）'},
+  {id:'intro', cx:-3.0, cz:-2.8, ry:0, W:3.6, D:5.4, A:1.6, floors:3, wall:'introW', band:'introB', shop:0, roof:'tank', name:'透天（Single room by Coffee Intro）'},
+  {id:'yushi', cx:3.2, cz:-2.8, ry:0, W:4.0, D:6.5, A:1.6, floors:4, wall:'yushiW', band:'yushiB', shop:1, roof:'flat', name:'新大樓（Island Time）'},
+  {id:'asoka', cx:-6.4, cz:-0.4, ry:Math.PI/2, W:4.4, D:3.6, A:0, floors:2, wall:'asokaW', band:'band', shop:2, roof:'tin', name:'巷弄住家（Aśoka）'},
   {id:'q', cx:6.4, cz:-0.3, ry:-Math.PI/2, W:3.8, D:3.4, A:0, floors:2, wall:'qW', band:'qB', shop:3, roof:'tank', name:'街邊小店（Q Coffee）'},
   {id:'h1', cx:-7.65, cz:-4.0, ry:0, W:4.6, D:5.0, A:0, floors:5, wall:'aptA', band:'band', grill:true, ac:true, roof:'tank', name:'五樓公寓'},
   {id:'h2', cx:7.6, cz:-3.4, ry:0, W:4.8, D:5.4, A:0, floors:3, wall:'aptD', band:'band', grill:true, ac:true, roof:'tin', name:'透天厝'},
@@ -308,17 +308,20 @@ BLDS.forEach(building);
 var signMats=[];
 function signTex(lines,bg,fg,asp){ return canvasTex(512,Math.round(512/asp),function(g,w,h){ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.globalAlpha=0.35; g.lineWidth=4; g.strokeRect(8,8,w-16,h-16); g.globalAlpha=1;
   g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle';
-  var fs=Math.round(h*0.56); if(lines.length===1){ g.font='600 '+fs+'px "PingFang TC","Noto Sans TC",sans-serif'; g.fillText(lines[0],w/2,h/2+3); }
-  else { g.font='600 '+Math.round(h*0.44)+'px "PingFang TC","Noto Sans TC",sans-serif'; g.fillText(lines[0],w/2,h*0.42); g.font='400 '+Math.round(h*0.2)+'px Verdana,sans-serif'; g.fillText(lines[1],w/2,h*0.8); } }); }
+  // 12-21：店名改英文（使用者指定），Verdana；字寬超出招牌時自動縮小字級
+  var FF='Verdana,"PingFang TC",sans-serif';
+  function fit(txt,wt,sz,y){ var s=sz; g.font=wt+' '+s+'px '+FF; while(s>8 && g.measureText(txt).width>w-44){ s-=2; g.font=wt+' '+s+'px '+FF; } g.fillText(txt,w/2,y); }
+  if(lines.length===1){ fit(lines[0],'600',Math.round(h*0.5),h/2+3); }
+  else { fit(lines[0],'600',Math.round(h*0.4),h*0.42); fit(lines[1],'400',Math.round(h*0.2),h*0.8); } }); }
 function sign(F,lines,bg,fg,u,v,wo,w,h,shop){ var m=new T.MeshBasicMaterial({map:signTex(lines,bg,fg,w/h)}); signMats.push(m); var p=fw(F,u,wo);
   var s=mesh(new T.PlaneGeometry(w,h),m,p.x,v,p.z,world,{cast:false,recv:false}); s.rotation.y=F.ry; s.userData.shop=shop; SHOP_HIT.push(s); lBox(BLD,F,w+0.08,h+0.08,0.05,u,v,wo-0.03,C.woodD); return s; }
 
 // ── 四家店（外觀只取查得到的特色，其餘詮釋；見 info 面板與 spec） ──
 var SHOPS=[
-  {id:'intro', name:'Single room by Coffee Intro 著手咖啡', city:'桃園中壢', line:'住宅區的透天厝改建，白牆、鐵花窗、木質與白色的簡約空間，自家烘焙咖啡。'},
-  {id:'yushi', name:'嶼時 Island Time Coffee Roasters', city:'新北鶯歌', line:'新大樓一樓的小店，木層架擺著咖啡器具與插花，店裡有一隻貓。'},
-  {id:'asoka', name:'Aśoka 無憂實驗室', city:'桃園（後火車站巷弄）', line:'藏在住宅巷弄裡的小空間，大片落地窗、暖木色與黃光，手作甜點與咖啡。'},
-  {id:'q', name:'Q Coffee Studio Q 咖啡工作室', city:'新北鶯歌南雅路', line:'街邊的小店，門外擺著藤椅，入口是自烘豆販售區，右側有咖啡選書。'}
+  {id:'intro', name:'Single room by Coffee Intro', city:'桃園中壢', line:'住宅區的透天厝改建，白牆、鐵花窗、木質與白色的簡約空間，自家烘焙咖啡。'},
+  {id:'yushi', name:'Island Time Coffee Roasters', city:'新北鶯歌', line:'新大樓一樓的小店，木層架擺著咖啡器具與插花，店裡有一隻貓。'},
+  {id:'asoka', name:'Aśoka', city:'桃園（後火車站巷弄）', line:'藏在住宅巷弄裡的小空間，大片落地窗、暖木色與黃光，手作甜點與咖啡。'},
+  {id:'q', name:'Q Coffee Studio', city:'新北鶯歌南雅路', line:'街邊的小店，門外擺著藤椅，入口是自烘豆販售區，右側有咖啡選書。'}
 ];
 function shopHit(F,i,w,h,wo){ var p=fw(F,0,wo); var m=mesh(new T.BoxGeometry(w,h,0.3),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,opacity:0}),p.x,h/2,p.z,world,{cast:false,recv:false}); m.rotation.y=F.ry; m.userData.shop=i; SHOP_HIT.push(m); return m; }
 function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.035,0.035,0.035),new T.MeshBasicMaterial({color:'#f3f1ec'}),x,y,z,world,{cast:false,recv:false}); m.userData={x:x,y:y,z:z,ph:k/3}; STEAM.push(m); } }
@@ -328,7 +331,7 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   winQuad(F,1.9,1.5,-0.6,1.45,g+0.012,'shop'); lattice(BLD,F,-0.6,1.45,1.96,1.56,g+0.05);
   lBox(BLD,F,1.98,0.08,0.14,-0.6,0.66,g+0.07,C.woodL);
   winQuad(F,0.86,2.15,1.05,1.08,g+0.012,'shop'); [-1,1].forEach(function(s){ lBox(BLD,F,0.07,2.25,0.08,1.05+s*0.46,1.12,g+0.04,C.wood); }); lBox(BLD,F,1.0,0.08,0.08,1.05,2.22,g+0.04,C.wood); lBox(BLD,F,0.04,0.4,0.05,0.75,1.1,g+0.08,C.woodD);
-  sign(F,['著手咖啡','Single room'],'#d8bc94','#3e2c20',0,FH+0.5,0.07,2.3,0.56,0);
+  sign(F,['Single room','by Coffee Intro'],'#d8bc94','#3e2c20',0,FH+0.5,0.07,2.3,0.56,0);
   shopHit(F,0,b.W,FH,g+0.15);
   // 2 嶼時（鶯歌）：新大樓一樓（查證）；木層架、插花、鹿角蕨（查證，室內）；門面與招牌未查到 → 木框門窗詮釋，鹿角蕨掛在門邊
   b=BLDS[1]; F=b.F; g=-b.A;
@@ -341,14 +344,14 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   winQuad(F,0.86,2.15,1.05,1.08,g+0.012,'shop'); [-1,1].forEach(function(s){ lBox(BLD,F,0.07,2.25,0.08,1.05+s*0.46,1.12,g+0.04,C.woodD); }); lBox(BLD,F,1.0,0.08,0.08,1.05,2.22,g+0.04,C.woodD);
   lBox(BLD,F,0.42,0.5,0.04,1.72,1.7,g+0.03,C.woodL); // 鹿角蕨板
   for(var k=0;k<6;k++){ var a=-0.9+k*0.36, p=fw(F,1.72+Math.cos(a)*0.02,g+0.1); gbAt(p.x,1.72,p.z,0,F.ry,a+Math.PI/2,1,1,1); gbGeo(BLD,new T.ConeGeometry(0.045,0.34,4),k%2?C.fern:C.plantD); }
-  sign(F,['嶼時'],'#e9dcc6','#4a3626',-0.55,FH+0.5,0.07,1.5,0.56,1);
+  sign(F,['Island Time'],'#e9dcc6','#4a3626',-0.55,FH+0.5,0.07,1.5,0.56,1);
   shopHit(F,1,b.W,FH,g+0.15);
   // 3 無憂實驗室（桃園後站巷弄）：大片落地窗、外側綠色植栽（查證）；暖木、黃光（查證，室內）；門面材質與招牌未查到 → 木色立面詮釋
   b=BLDS[2]; F=b.F;
   lBox(BLD,F,b.W-0.2,FH-0.1,0.06,0,FH/2,0.03,C.asokaWood,0.04);
   [-1.15,1.15].forEach(function(u){ winQuad(F,1.55,2.45,u,1.32,0.065,'shop'); [-1,1].forEach(function(s){ lBox(BLD,F,0.05,2.5,0.06,u+s*0.8,1.32,0.08,C.woodD); }); lBox(BLD,F,1.66,0.05,0.06,u,2.57,0.08,C.woodD); lBox(BLD,F,0.03,2.45,0.04,u,1.32,0.09,C.woodD); });
   winQuad(F,0.78,2.2,0,1.12,0.065,'shop'); lBox(BLD,F,0.86,0.06,0.06,0,2.24,0.08,C.woodD);
-  sign(F,['無憂實驗室'],'#f2ece2','#5a4634',0,2.7,0.1,1.5,0.36,2);
+  sign(F,['Aśoka'],'#f2ece2','#5a4634',0,2.7,0.1,1.5,0.36,2);
   AS_PLANTS.forEach(function(p,i){ gCyl(BLD,0.17,0.14,0.32,8,p.x,0.16,p.z,i%2?C.pot:C.potG); gbAt(p.x,0.52,p.z,0,i,0,1,1.25,1); gbGeo(BLD,new T.IcosahedronGeometry(0.22,0),i%2?C.plant:C.plantD,0.15,'ap'+i); });
   shopHit(F,2,b.W,FH,0.15);
   // 4 Q Coffee（鶯歌南雅路）：街邊小店、門外藤椅（查證）；自烘豆區、選書區（查證，室內）；門面與招牌未查到 → 淺色牆＋木門詮釋
@@ -450,8 +453,8 @@ var SPOTS=[], SPOTS_DRY=[
   {id:'benchL', name:'長椅旁', x:-2.7, z:2.45, kind:'lie', face:'plaza'},
   {id:'benchR', name:'長椅旁', x:2.3, z:2.5, kind:'lie', face:'plaza'},
   {id:'tree', name:'樹下', x:-1.15, z:1.25, kind:'lie', face:'plaza'},
-  {id:'introF', name:'著手門口', x:-3.0, z:-2.15, kind:'sit', face:'plaza'},
-  {id:'asokaF', name:'無憂窗前', x:-5.2, z:-0.4, kind:'lie', face:'plaza'},
+  {id:'introF', name:'Single room 門口', x:-3.0, z:-2.15, kind:'sit', face:'plaza'},
+  {id:'asokaF', name:'Aśoka 窗前', x:-5.2, z:-0.4, kind:'lie', face:'plaza'},
   {id:'qside', name:'藤椅旁', x:5.0, z:1.45, kind:'lie', face:'plaza'},
   {id:'street', name:'路邊', x:0.6, z:5.4, kind:'sit', face:'plaza'}
 ];
@@ -490,8 +493,8 @@ function homeTick(p,auto){ if((auto && !RAINY) || p.st!=='rest' || p.t<p.restEnd
 
 // ════════ 嶼時的店貓：胖白貓、頭頂到兩耳灰褐虎斑、黃綠眼、粉鼻、小紅領巾；造型借黑貓骨架重新上色，移動走同一套 nav／可站判斷 ════════
 var CAT_SPOTS=[
-  {id:'door', name:'嶼時門口', x:4.3, z:-3.65, kind:'sit', ry:-Math.PI/2},
-  {id:'window', name:'嶼時窗邊', x:2.55, z:-3.72, kind:'lie', ry:-Math.PI/2+0.5},
+  {id:'door', name:'Island Time 門口', x:4.3, z:-3.65, kind:'sit', ry:-Math.PI/2},
+  {id:'window', name:'Island Time 窗邊', x:2.55, z:-3.72, kind:'lie', ry:-Math.PI/2+0.5},
   {id:'sun', name:'騎樓外', x:3.4, z:-1.95, kind:'lie', ry:-Math.PI/2-0.6}
 ];
 var CAT_RAIN=['door'];
@@ -612,7 +615,7 @@ function showToast(title,detail){ var el=document.getElementById('toast'); el.te
 function noteInteract(){ lastInteract=performance.now(); USER.forEach(function(p){ p.homeTries=0; }); kick(); }
 function onGroundTap(x,z){ var pet=selPet(); if(!pet) return false; noteInteract(); return petGoTo(pet,x,z); }
 function openShop(i){ var s=SHOPS[i]; if(!s) return; showToast(s.name, s.city+'・'+s.line); }
-function catPoke(){ if(!CAT) return; showToast('嶼時的店貓','胖胖的白貓，平常在門口或窗邊'); if(CAT.st==='rest' && !CAT.fid) CAT.fid={type:'look',t:0,dur:2.2}; kick(); }
+function catPoke(){ if(!CAT) return; showToast('Island Time 的店貓','胖胖的白貓，平常在門口或窗邊'); if(CAT.st==='rest' && !CAT.fid) CAT.fid={type:'look',t:0,dur:2.2}; kick(); }
 // 放下寵物時若壓到店貓：店貓起身換到另一個位置（不打架）
 function afterDrop(p){ if(!CAT || CAT.st==='walk') return; if(Math.hypot(p.pos.x-CAT.pos.x,p.pos.z-CAT.pos.z)<p.R+CAT.R+0.1){ var l=catSpotList().filter(function(s){ return Math.hypot(s.x-p.pos.x,s.z-p.pos.z)>p.R+CAT.R+0.4; }); CAT.fid=null; if(l.length) catGo(l[0]); } }
 var down=null, drag=null;
