@@ -201,7 +201,7 @@ var TARGET=new T.Vector3(0,1.2,-1.2);
 // 前方主街（z 4.8 為前排立面線，前排住家多為兩層並有前後退縮）；三條往後的巷子：西巷（窄，過橫巷後往西錯開一段＝轉折）、中巷（較寬，巷底是住家）、東巷（窄，通到橫巷）；
 // 12-21 第四版（使用者回饋「Aśoka 明顯一點、店面寬一點」）：Aśoka 移到主街臨街面、中巷口東側（原 h3、h4 兩棟住家的位置），店面寬 6；東側留出一段空地接口袋小空地
 // 一條橫巷（z -5.4～-7.8）把三條巷子接起來；東邊路口有一塊口袋小空地（樹＋長椅），Island Time 的新大樓一樓面對它。
-// Single room by Coffee Intro：主街與西巷的轉角透天，正面與側面都有騎樓（轉角騎樓）；Q Coffee：西巷錯開處與橫巷的轉角邊間，門外藤椅小桌。
+// Single room by Coffee Intro：主街與西巷的轉角透天，正面與側面都有騎樓（轉角騎樓）；Q Coffee：（第六版 12-22）主街最西端與最西巷的轉角邊間，門外藤椅小桌。
 // 建築用「立面座標」描述：cx／cz＝立面中心（地面），ry＝立面朝向（0＝朝 +z、π/2＝朝 +x、-π/2＝朝 -x），W＝立面寬、D＝深、A＝騎樓深度、SA＝右側（+u 側）轉角騎樓寬
 var FH=3.1; // 一層樓高
 var FZ=4.8; // 主街前排立面線
@@ -210,9 +210,9 @@ var BLDS=[
   {id:'intro', cx:-10.9, cz:FZ, ry:0, W:5.6, D:5.6, A:1.6, SA:1.4, recess:0.8, floors:3, wall:'introW', band:'introB', shop:0, roof:'tank', name:'轉角透天（Single room by Coffee Intro）'},
   {id:'yushi', cx:10.6, cz:0.6, ry:0, W:4.4, D:6.0, A:1.6, floors:4, wall:'yushiW', band:'yushiB', shop:1, roof:'flat', name:'新大樓（Island Time）'},
   {id:'asoka', cx:3.5, cz:4.4, ry:0, W:6.0, D:4.7, A:0, recess:1.1, floors:2, wall:'asokaW', band:'asokaB', shop:2, roof:'tin', name:'臨街店面（Aśoka）'}, // 12-21 第四版：從中巷巷底移到主街臨街面、加寬（4.4→6.0），一樓內退 1.1 看得到室內
-  {id:'q', cx:-11.2, cz:-7.8, ry:0, W:3.8, D:3.6, A:0, floors:2, wall:'qW', band:'qB', shop:3, roof:'tank', name:'轉角邊間（Q Coffee）'},
+  {id:'q', cx:-16.0, cz:FZ, ry:0, W:3.8, D:5.0, A:0, floors:2, wall:'qW', band:'qB', shop:3, roof:'tank', name:'轉角邊間（Q Coffee）'}, // 12-22 第六版：從橫巷轉角搬到主街最西端轉角（原 h1 位置），西側新開一條巷子
   // 前排（面向主街）
-  {id:'h1', cx:-16.0, cz:FZ, ry:0, W:3.8, D:5.0, A:0, floors:2, wall:'aptC', band:'band', grill:true, ac:true, roof:'tank', name:'兩層住家'},
+  {id:'h1', cx:-11.2, cz:-7.8, ry:0, W:3.8, D:3.6, A:0, floors:2, wall:'aptC', band:'band', grill:true, ac:true, roof:'tank', name:'巷內住家'}, // 第六版：Q Coffee 原位改回一般住家（面向橫巷）
   {id:'h5', cx:17.0, cz:FZ, ry:0, W:4.0, D:4.4, A:0, floors:3, wall:'aptB', band:'band', grill:true, ac:true, roof:'tin', name:'透天厝'},
   // 中段（面向巷子）
   {id:'h6', cx:-13.9, cz:-2.6, ry:Math.PI/2, W:4.4, D:3.4, A:0, floors:2, wall:'aptB', band:'band', grill:true, ac:true, roof:'tank', name:'巷內公寓'},
@@ -229,7 +229,7 @@ var BLDS=[
   {id:'h16', cx:-15.6, cz:-10.2, ry:Math.PI/2, W:4.4, D:3.8, A:0, floors:2, wall:'aptE', band:'band', grill:true, ac:true, roof:'tin', name:'巷尾住家'},
   {id:'h17', cx:-1.5, cz:-7.8, ry:0, W:4.4, D:3.8, A:0, floors:2, wall:'aptC', band:'band', grill:true, ac:true, roof:'tank', name:'巷底住家'} // 原 Aśoka 位置改回住家（中巷巷底）
 ];
-var WALK={x0:-17.4, x1:18.4, z0:-12.0, z1:8.8}; // 寵物與路人可走範圍
+var WALK={x0:-19.6, x1:18.4, z0:-12.0, z1:8.8}; // 寵物與路人可走範圍（第六版 x0 -17.4→-19.6：Q Coffee 西側的最西巷）
 var EDGE_M=0.1, SLOPE_MAX=0.5;
 function FR(b){ return {cx:b.cx, cz:b.cz, ry:b.ry, c:Math.cos(b.ry), s:Math.sin(b.ry)}; }
 function fw(F,u,w){ return {x:F.cx+u*F.c+w*F.s, z:F.cz-u*F.s+w*F.c}; } // 立面座標（u＝沿立面、w＝往外）→ 世界座標
@@ -255,7 +255,7 @@ var SCOOTERS=[{x:-5.5,z:7.45,ry:0,c:'scA'},{x:-4.75,z:7.5,ry:0.08,c:'scB'},{x:-4
 var POTS=[{x:7.45,z:4.5,r:0.2},{x:-9.2,z:-1.3,r:0.2},{x:-4.5,z:-7.75,r:0.2},{x:15.35,z:-0.5,r:0.2},{x:12.95,z:0.95,r:0.2}];
 // Q Coffee 門外：兩張藤椅＋小桌（立面座標）
 var QB=BLDS[3], QF=QB.F;
-var Q_AWN=1.4, Q_TABLE=fw(QF,-0.2,0.85), Q_CHAIRS=[fw(QF,-0.95,0.8), fw(QF,0.55,0.8)], Q_STOOL=fw(QF,-1.3,0.5), Q_PLANTS=[fw(QF,-2.2,0.5), fw(QF,2.45,0.45)], Q_BOARD=fw(QF,-2.45,1.25); // 第四版：雨遮、原木高腳凳、大葉植物與龜背芋、價目立牌
+var Q_AWN=1.4, Q_TABLE=fw(QF,-0.2,0.85), Q_CHAIRS=[fw(QF,-0.95,0.8), fw(QF,0.55,0.8)], Q_STOOL=fw(QF,-1.3,0.5), Q_PLANTS=[fw(QF,-1.95,0.5), fw(QF,2.45,0.45)], Q_BOARD=fw(QF,-1.9,1.3); // 第四版：雨遮、原木高腳凳、大葉植物與龜背芋、價目立牌；第六版西側是窄巷，大葉植物與立牌往棧板內收，不擋巷口
 var YUSHI_DECAL={}; var Q_LEDGE=rectOf(QF,-1.73,0.63,0,0.34,0.03);
 var INTRO_IW=[-2.45,0.4], INTRO_ID=[0.58,1.28]; // 12-22 第五版：Single room 加寬（4.2→5.6，向右吃掉原粉紅住家的一段），一樓店面寬 2.8→4.2：大窗 2.85（三欄）、木條門 0.7、招牌在左側騎樓柱
 var INTRO_SIGN={}, INTRO_TABLE=fw(BLDS[0].F,-2.0,-1.15), INTRO_POTS=[fw(BLDS[0].F,-2.68,-1.45),fw(BLDS[0].F,-2.5,-1.47)]; // Single room 門口小圓立桌、牆角小盆栽（騎樓內）
@@ -323,10 +323,11 @@ function lBox(b,F,w,h,d,u,v,wo,hex,jit,rx,rz){ var p=fw(F,u,wo); gbAt(p.x,v,p.z,
 
 // ── 窗戶：一個網格，顏色依時段重寫（白天玻璃、入夜住家部分亮燈、店家暖光）；不透明頂點色 ──
 var WIN={p:[], list:[]}, winMesh=null;
-function winQuad(F,w,h,u,v,wo,kind){ var p=fw(F,u,wo), start=WIN.p.length/3;
+var WINF={p:[], list:[], bk:false}, farWinMesh=null; // 第六版：遠景窗戶另成一個半透明網格（bk＝最遠一排）
+function winQuad(F,w,h,u,v,wo,kind){ var WIN0=WIN; if(kind==='far') WIN=WINF; var p=fw(F,u,wo), start=WIN.p.length/3;
   gbAt(p.x,v,p.z,0,F.ry,0,1,1,1); var g=new T.PlaneGeometry(w,h), P=g.attributes.position.array, I=g.index.array;
   for(var t=0;t<I.length;t++){ var vi=I[t]; _v.set(P[vi*3],P[vi*3+1],P[vi*3+2]).applyMatrix4(_dum.matrix); WIN.p.push(_v.x,_v.y,_v.z); } g.dispose();
-  WIN.list.push({s:start, n:I.length, kind:kind, r:hash01('w'+u.toFixed(2)+v.toFixed(2)+F.cx+F.cz+wo)}); }
+  WIN.list.push({s:start, n:I.length, kind:kind, bk:WINF.bk, r:hash01('w'+u.toFixed(2)+v.toFixed(2)+F.cx+F.cz+wo)}); WIN=WIN0; }
 function winGeo(geo,kind){ var P=geo.attributes.position.array, I=geo.index?geo.index.array:null, n=I?I.length:P.length/3, start=WIN.p.length/3; // 目前 _dum 變換的任意幾何收進窗戶網格（不受光、顏色依時段）
   for(var t=0;t<n;t++){ var vi=I?I[t]:t; _v.set(P[vi*3],P[vi*3+1],P[vi*3+2]).applyMatrix4(_dum.matrix); WIN.p.push(_v.x,_v.y,_v.z); } geo.dispose(); WIN.list.push({s:start, n:n, kind:kind, r:0.5}); }
 var cWin=new T.Color(), cWa=new T.Color(), cWb=new T.Color();
@@ -344,9 +345,9 @@ function winColor(o,ph,gk,hor,out){
   if(ph==='dusk'||ph==='dawn') glass.multiplyScalar(0.72);
   if(gk) glass.multiplyScalar(0.92);
   return out.copy(glass).multiplyScalar(o.kind==='far'?0.95:1); }
-function paintWindows(ph,gk,hor){ var c=winMesh.geometry.attributes.color.array;
-  WIN.list.forEach(function(o){ winColor(o,ph,gk,hor,cWin); for(var k=0;k<o.n;k++){ var i=(o.s+k)*3; c[i]=cWin.r; c[i+1]=cWin.g; c[i+2]=cWin.b; } });
-  winMesh.geometry.attributes.color.needsUpdate=true; }
+function paintWindows(ph,gk,hor){ [[WIN,winMesh,3],[WINF,farWinMesh,4]].forEach(function(q){ var c=q[1].geometry.attributes.color.array, st=q[2];
+  q[0].list.forEach(function(o){ winColor(o,ph,gk,hor,cWin); for(var k=0;k<o.n;k++){ var i=(o.s+k)*st; c[i]=cWin.r; c[i+1]=cWin.g; c[i+2]=cWin.b; } });
+  q[1].geometry.attributes.color.needsUpdate=true; }); }
 
 // ── 地面：底層一大片（射線用）＋廣場石板、騎樓地磚、巷子水泥、馬路（全部不透明頂點色） ──
 var terrain, groundMesh;
@@ -378,6 +379,7 @@ var terrain, groundMesh;
 
 // ════════ 建築 ════════
 var BLD=GB(), STEAM=[], lampHeads=null, GLOWS=[];
+var FARB=GB(); FARB.bk=-1; var FAR_OP=0.6, FAR_BACK_A=0.7; // 第六版：遠景不透明度 0.6（最遠一排再乘 0.7≈0.42）
 function cageWin(b,F,u,v,w,h){ // 台灣常見的鐵窗：外凸的框＋直條
   var dz=0.28; lBox(b,F,w+0.08,0.05,dz,u,v+h/2+0.02,dz/2,C.grill); lBox(b,F,w+0.08,0.05,dz,u,v-h/2-0.02,dz/2,C.grill);
   [-1,1].forEach(function(s){ lBox(b,F,0.05,h+0.08,dz,u+s*(w/2+0.02),v,dz/2,C.grill); });
@@ -640,16 +642,27 @@ var SWAY=[];
   for(var x=-28;x<28;x+=5.4){ FAR.push({x:x+2.7, z:-20.5, w:3.6, d:4, h:(1+Math.round(hash01('fh'+x)))*FH, ry:0}); }
   [-1,1].forEach(function(s){ [[-10.0,4.0],[-2.0,4.4],[5.6,3.6]].forEach(function(r,k){ FAR.push({x:s*25.5, z:r[0], w:r[1]-0.1, d:4.5, h:(1+k%2)*FH, ry:-s*Math.PI/2}); }); });
   for(x=-44;x<44;x+=5.2) FAR.push({x:x+2.6, z:-31, w:4.2, d:4, h:(2+Math.round(hash01('fb'+x)*1.4))*FH, ry:0, back:true});
-  FAR.forEach(function(o,i){ var F={cx:o.x+Math.sin(o.ry)*o.d/2, cz:o.z+Math.cos(o.ry)*o.d/2, ry:o.ry, c:Math.cos(o.ry), s:Math.sin(o.ry)};
+  // 第六版（12-22 使用者：遠方建築增加透明度）：遠景另成一個半透明網格 FARB（見 farMesh）；由近到遠建，近的先寫深度，
+  // 被擋住的較遠面直接被深度測試擋掉，不會疊色成深淺斑塊；i 仍用原序號，外觀亂數不變
+  FAR.forEach(function(o,i){ o.i=i; o.dk=Math.hypot(o.x,o.z-40); }); FAR.sort(function(a,c){ return (a.back?1:0)-(c.back?1:0) || a.dk-c.dk; }); b=FARB;
+  FAR.forEach(function(o){ var i=o.i; if(o.back && FARB.bk<0){ FARB.bk=FARB.p.length/3; WINF.bk=true; } var F={cx:o.x+Math.sin(o.ry)*o.d/2, cz:o.z+Math.cos(o.ry)*o.d/2, ry:o.ry, c:Math.cos(o.ry), s:Math.sin(o.ry)};
     lBox(b,F,o.w,o.h,o.d,0,o.h/2,-o.d/2,i%2?C.far:C.farB,0.05); lBox(b,F,o.w+0.1,0.25,0.1,0,o.h+0.1,0,C.band);
     var fl=Math.round(o.h/FH); for(var f=0;f<fl;f++) [-0.8,0.8].forEach(function(u){ winQuad(F,0.95,1.1,u,f*FH+1.5,0.012,'far'); if(!o.back && f>0 && hash01('fg'+i+f+u)<0.5) cageWin(b,F,u,f*FH+1.5,0.95,1.1); });
-    if(hash01('ft'+i)<0.5) roofTank(b,o.x,o.h+0.25,o.z); });
+    if(hash01('ft'+i)<0.5) roofTank(b,o.x,o.h+0.25,o.z); }); WINF.bk=false;
 })();
 var bldMesh=gbMesh(BLD,world,{});
+// 遠景半透明：頂點色加第四個 alpha（最遠一排再淡一點）；depthWrite 開著＋由近到遠的建構順序＝每個像素只疊一層；最先畫（renderOrder 負）
+function rgba(c,n,bk,a2){ var o=new Float32Array(n*4); for(var v=0;v<n;v++){ o[v*4]=c[v*3]; o[v*4+1]=c[v*3+1]; o[v*4+2]=c[v*3+2]; o[v*4+3]=(bk>=0 && v>=bk)?a2:1; } return o; }
+var farMesh=gbMesh(FARB,world,{cast:false, m:{transparent:true, opacity:FAR_OP, depthWrite:true}}); farMesh.renderOrder=-2;
+farMesh.geometry.setAttribute('color',attr(rgba(FARB.c,FARB.p.length/3,FARB.bk,FAR_BACK_A),4));
 gbMesh(DARK,world,{cast:false});
 (function(){ var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g.setAttribute('position',attr(new Float32Array(WIN.p),3)); g.setAttribute('color',attr(new Float32Array(WIN.p.length),3)); g.computeBoundingSphere();
-  winMesh=mesh(g,new T.MeshBasicMaterial({vertexColors:true}),0,0,0,world,{cast:false,recv:false}); })();
+  winMesh=mesh(g,new T.MeshBasicMaterial({vertexColors:true}),0,0,0,world,{cast:false,recv:false});
+  var bkv=-1, cnt=WINF.p.length/3; WINF.list.forEach(function(o){ if(o.bk && bkv<0) bkv=o.s; });
+  g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g.setAttribute('position',attr(new Float32Array(WINF.p),3)); g.setAttribute('color',attr(rgba(new Float32Array(cnt*3),cnt,bkv,FAR_BACK_A),4)); g.computeBoundingSphere();
+  farWinMesh=mesh(g,new T.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:FAR_OP, depthWrite:false}),0,0,0,world,{cast:false,recv:false}); farWinMesh.renderOrder=-1; })();
 // 夜晚的地面光（柔邊圓盤，不用貼圖）：路燈下與店門口
 var GLOW_AT=LAMPS.map(function(l){ return {x:l.x+0.42, z:l.z, r:1.6}; }).concat([fw(BLDS[0].F,-0.6,-1.1),fw(BLDS[1].F,0.2,-1.1),fw(BLDS[2].F,0.2,1.9),fw(BLDS[3].F,-0.1,1.1)].map(function(p){ return {x:p.x, z:p.z, r:1.3}; }));
 var glowMats=[];
@@ -684,6 +697,7 @@ function applySky(){
   sun.color.set(s.sun); sun.intensity=s.sunI*(1-gk*0.75); var L=Math.hypot(s.pos[0],s.pos[1],s.pos[2]), k2=34/L; sun.position.set(s.pos[0]*k2,s.pos[1]*k2,s.pos[2]*k2); sun.target.position.set(0,0,-2);
   var night=ph==='night', eve=night||ph==='dusk';
   paintWindows(ph,gk,hor);
+  farWinMesh.material.opacity=night?0.9:ph==='dusk'?0.75:FAR_OP; // 第六版：遠景入夜後亮著的窗保持清楚（像遠方燈火），牆面仍半透明
   lampHeads.material.color.set(night?'#ffe2a8':ph==='dusk'?'#f3d6a0':'#8a8d90');
   signMats.forEach(function(m){ m.color.setScalar(night?1.0:eve?0.96:gk?0.8:0.9); });
   if(INTRO_SIGN.m){ var im=night?INTRO_SIGN.night:INTRO_SIGN.day; if(INTRO_SIGN.m.map!==im){ INTRO_SIGN.m.map=im; INTRO_SIGN.m.needsUpdate=true; } INTRO_SIGN.m.color.setScalar(night?1.0:gk?0.82:0.92); }
@@ -702,7 +716,7 @@ var SPOTS=[], SPOTS_DRY=[
   {id:'tree', name:'樹下', x:11.0, z:4.35, kind:'lie', face:'plaza'},
   {id:'introF', name:'Single room 門口', x:-11.5, z:3.8, kind:'sit', face:'plaza'},
   {id:'asokaF', name:'Aśoka 窗前', x:fw(ASF,-0.2,1.1).x, z:fw(ASF,-0.2,1.1).z, kind:'lie', face:'plaza'}, // 第四版：主街臨街的窗台前
-  {id:'qside', name:'藤椅旁', x:-9.6, z:-6.5, kind:'lie', face:'plaza'},
+  {id:'qside', name:'藤椅旁', x:fw(QF,1.6,1.3).x, z:fw(QF,1.6,1.3).z, kind:'lie', face:'plaza'}, // 第六版：跟著 Q Coffee 搬到主街
   {id:'street', name:'路邊', x:-1.5, z:6.4, kind:'sit', face:'plaza'},
   {id:'laneC', name:'中巷', x:-1.2, z:1.0, kind:'lie', face:'plaza'},
   {id:'parkT', name:'公園樹下', x:-6.35, z:3.3, kind:'lie', face:'plaza'}, // 第五版口袋公園
@@ -801,7 +815,7 @@ function catTick(dt,auto){
 // 位置只經 walkerPlaceAt（初始化）／walkerStep（每格移動）兩個入口改變；尋路與可站判斷用同一套 NAV／standable（進不了建築、出不了可走範圍）
 // 與寵物、店貓互相讓路：路人放進 PS.pets／CS.pets（寵物會讓路人），路人自己也讓寵物、店貓與其他路人；不可點擊、不可拖曳
 var WALKER_N=7, WALKER_R=0.3, WALKER_SPEED=0.5, WALKER_TURN=3; // 第五版：身體轉得比頭慢（頭先轉、身體跟上）
-var WALK_PTS=[[-16,5.5],[-14.9,5.5],[-5,5.5],[-1.5,5.5],[3.4,6.4],[8.3,2.0],[14.1,5.5],[17.95,5.5],[-7.4,-0.4],[-8.2,-3.2],[-5.5,3.3],[-1.5,2.6],[-1.5,-3.0],[14.1,-2.5],
+var WALK_PTS=[[-16,6.9],[-18.6,1.5],[-18.4,-3.5],[-5,5.5],[-1.5,5.5],[3.4,6.4],[8.3,2.0],[14.1,5.5],[17.95,5.5],[-7.4,-0.4],[-8.2,-3.2],[-5.5,3.3],[-1.5,2.6],[-1.5,-3.0],[14.1,-2.5],
   [-14.5,-6.6],[-8.2,-6.4],[-3.0,-6.3],[2.5,-6.6],[8.5,-6.6],[14.5,-6.6],[-14.35,-10.3]];
 var WALK_STOPS=[ // look＝停在店門口看看；sit＝坐長椅（邏輯位置在椅前可站處，坐下的身體往後挪到椅面，只是畫面上的姿勢）
   {id:'introS', x:-12.2, z:5.4, ry:Math.PI/2, kind:'look'},
@@ -1010,7 +1024,7 @@ controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minP
 controls.minAzimuthAngle=-0.9; controls.maxAzimuthAngle=0.9;
 controls.minDistance=5; controls.maxDistance=70; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
 if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點店門看照片・點寵物選取';
-var PAN_BOX={x0:-15, x1:15.5, y0:0, y1:6, z0:-10.5, z1:7.5}; // 第三版：街區變大，平移範圍涵蓋四家店與各條巷子
+var PAN_BOX={x0:-18, x1:15.5, y0:0, y1:6, z0:-10.5, z1:7.5}; // 第三版：街區變大，平移範圍涵蓋四家店與各條巷子
 controls.addEventListener('change', function(){ var t=controls.target, c=new T.Vector3(clamp(t.x,PAN_BOX.x0,PAN_BOX.x1),clamp(t.y,PAN_BOX.y0,PAN_BOX.y1),clamp(t.z,PAN_BOX.z0,PAN_BOX.z1)); if(c.distanceToSquared(t)>1e-12){ camera.position.add(c.clone().sub(t)); t.copy(c); } });
 function defView(){ return innerWidth/innerHeight<0.8 ? {az:0.14, pol:1.08, dist:34, tx:4, ty:3, tz:3} : {az:0.08, pol:1.1, dist:40, tx:0, ty:4.2, tz:-1.5}; } // 第三版：街區變大，俯角稍高讓視線越過前排看進巷子；第四版直式改為正對主街的 Aśoka 店面（右側看得到 Island Time）
 function sph(az,pol,dist,c){ c=c||controls.target; return new T.Vector3(c.x+dist*Math.sin(pol)*Math.sin(az), c.y+dist*Math.cos(pol), c.z+dist*Math.sin(pol)*Math.cos(az)); }
@@ -1100,8 +1114,8 @@ function buildShopGlows(){ SHOPS.forEach(function(s,i){ var z=doorZone(i), F=z.F
   m.position.set(p.x,0,p.z); m.rotation.y=F.ry; m.visible=false; m.renderOrder=2;
   var lp=fw(F,gg.uc,wf+0.1); SG.push({m:m, a:0, top:new T.Vector3(lp.x,gg.vtop+0.45,lp.z)}); }); }
 function shopFocus(i,dur){ FIND.i=i; FIND.until=performance.now()+(dur||4200); kick(); }
-// 每家店的「找店」視角（相機繞看向點的方位角、俯角、距離）；Q Coffee 在預設視角被前排擋住（上方也被屋頂擋），改把鏡頭降到西巷口、從東側低角度斜看進橫巷
-var FIND_VIEW=[{az:0.12, pol:1.12, dist:12},{az:-0.25, pol:1.05, dist:12},{az:0.02, pol:1.12, dist:12.5},{az:0.9, pol:1.15, dist:5.5}];
+// 每家店的「找店」視角（相機繞看向點的方位角、俯角、距離）；第六版 Q Coffee 搬到主街西端轉角，改從主街略偏西看（同時看到西側巷子與側窗）
+var FIND_VIEW=[{az:0.12, pol:1.12, dist:12},{az:-0.25, pol:1.05, dist:12},{az:0.02, pol:1.12, dist:12.5},{az:-0.3, pol:1.1, dist:12}];
 function findNext(){ if(DRIFT.on || SS.open) return; FIND.k=(FIND.k+1)%SHOPS.length; var i=FIND.k, z=doorZone(i), v=FIND_VIEW[i], c=fw(z.F,(z.u0+z.u1)/2,z.w1), tg=new T.Vector3(c.x,1.4,c.z);
   CAMA={t:0, dur:reduceMotion?0.01:1.1, p0:camera.position.clone(), t0:controls.target.clone(), t1:tg, p1:sph(v.az,v.pol,v.dist,tg)}; shopFocus(i,5200);
   bFind.setAttribute('aria-label','找店：第 '+(i+1)+'／'+SHOPS.length+' 家 '+SHOPS[i].name+'（再按換下一家）'); noteInteract(); }
