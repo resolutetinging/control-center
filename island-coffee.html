@@ -947,7 +947,7 @@ function doorZone(i){ var b=BLDS[i], F=b.F, g=-(b.A||0), r=b.recess||0;
   return SHOP_DOOR_EXTRA[b.id] ? SHOP_DOOR_EXTRA[b.id](b) : null; }
 var SHOP_DOOR_EXTRA={}; // Island Time、Q Coffee 的熱區（第三批加入）
 function doorAt(p){ for(var i=0;i<SHOPS.length;i++){ if(!ROOM_BUILD[SHOPS[i].id]) continue; var z=doorZone(i); if(!z) continue; var F=z.F, dx=p.x-F.cx, dz=p.z-F.cz, u=dx*F.c-dz*F.s, w=dx*F.s+dz*F.c;
-    if(u>=z.u0 && u<=z.u1 && w>=z.w0 && w<=z.w1 && p.y<=z.v1) return i; } return -1; }
+    if(u>=z.u0 && u<=z.u1 && w>=z.w0 && w<=z.w1+1.7 && p.y<=z.v1+0.7) return i; } return -1; } // 12-22：店門熱區含店面雨遮、招牌與門上方（外伸 1.7、上加 0.7）
 // ── 室內建構工具：lit＝受光的頂點色網格、lamp＝燈泡（不受光、夜晚與白天同樣亮）、pane＝窗外（不受光、顏色依時段） ──
 function roomKit(){ return {lit:GB(), lamp:GB(), pane:GB(), extra:[]}; }
 function wallF(ry,x,z){ return {cx:x, cz:z, ry:ry, c:Math.cos(ry), s:Math.sin(ry)}; } // 室內牆面的立面框架（朝房間內）
