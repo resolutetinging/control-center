@@ -1184,7 +1184,7 @@ function ssBtn(t,cls,fn){ var b=document.createElement('button'); b.type='button
 function ssLoad(keep){ var shop=SHOPS[SS.i].id, i0=SS.i; return phList(shop).then(function(a){ if(!SS.open || SS.i!==i0) { ssRevoke(a); return; } SS.idb=true; var old=SS.list; SS.list=a; ssRevoke(old); SS.confirm=-1;
     if(SS.k>=a.length) SS.k=Math.max(0,a.length-1); if(keep!=null) SS.k=Math.max(0,Math.min(a.length-1,keep)); ssRender(); if(a.length) ssShow(SS.k); else ssStop(); })
   .catch(function(){ SS.idb=false; SS.list=[]; ssRender(); ssMsg(''); }); }
-function ssOpen(i){ if(!SHOPS[i] || DRIFT.on) return false; if(SS.open) ssClose(); togglePanel(false); SS.open=true; SS.i=i; SS.k=0; SS.mng=false; SS.confirm=-1; SS.list=[];
+function ssOpen(i){ if(!SHOPS[i] || DRIFT.on) return false; if(SS.open) ssClose(); togglePanel(false); SS.open=true; SS.at=performance.now(); SS.i=i; SS.k=0; SS.mng=false; SS.confirm=-1; SS.list=[];
   document.getElementById('ssTtl').textContent=SHOPS[i].name; document.getElementById('ssEmptyName').textContent=SHOPS[i].name; ssMsg(''); ssRender();
   ssEl.hidden=false; document.body.classList.add('ssOn'); HOVER=-1; FIND.until=0; canvas.style.cursor='grab'; document.getElementById('ssClose').focus(); ssLoad(); kick(); return true; }
 function ssClose(){ if(!SS.open) return false; SS.open=false; ssStop(); SS.gen++; ssImgs.forEach(function(im){ im.classList.remove('on'); im.removeAttribute('src'); }); ssRevoke(SS.list); SS.list=[];
@@ -1196,7 +1196,7 @@ function ssAddFiles(files){ files=Array.prototype.slice.call(files||[]).filter(f
 function ssDelete(idx){ var r=SS.list[idx]; if(!r || SS.busy) return Promise.resolve(false); SS.busy=true; return phTx('readwrite',function(s){ return s.delete(r.id); }).then(function(){ SS.busy=false; ssMsg('已刪除一張'); return ssLoad(Math.min(idx,SS.list.length-2)); }).catch(function(){ SS.busy=false; ssMsg('刪除沒有成功'); ssRender(); }); }
 function ssMove(idx,d){ var a=SS.list[idx], b=SS.list[idx+d]; if(!a || !b || SS.busy) return Promise.resolve(false); SS.busy=true; var oa=a.ord, ob=b.ord; if(oa===ob){ ob=oa+d; }
   return phTx('readwrite',function(s){ var ra=phRec(a), rb=phRec(b); ra.ord=ob; rb.ord=oa; s.put(rb); return s.put(ra); }).then(function(){ SS.busy=false; return ssLoad(idx+d); }).catch(function(){ SS.busy=false; ssMsg('調整順序沒有成功'); ssRender(); }); }
-ssEl.addEventListener('click', function(e){ if(e.target===ssEl) ssClose(); });
+ssEl.addEventListener('click', function(e){ if(e.target===ssEl && performance.now()-(SS.at||0)>450) ssClose(); }); // 12-22：手機點店門開卡片後，同一下的 click 會落在剛出現的背景上：開啟後 0.45 秒內不當成點背景關閉
 document.getElementById('ssClose').addEventListener('click', function(){ ssClose(); });
 document.getElementById('ssPrev').addEventListener('click', function(e){ e.stopPropagation(); ssShow(SS.k-1); });
 document.getElementById('ssNext').addEventListener('click', function(e){ e.stopPropagation(); ssShow(SS.k+1); });
