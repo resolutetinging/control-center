@@ -392,7 +392,7 @@ var WX_LOCS=[{id:'taipei',name:'台北',lat:25.0375,lon:121.5637},{id:'taoyuan',
 var BREEDS={cat:[{id:'black',name:'黑貓'},{id:'calico',name:'三花'},{id:'tortie',name:'玳瑁'}], dog:[{id:'shiba',name:'柴犬'},{id:'golden',name:'黃金獵犬'},{id:'samoyed',name:'薩摩耶'}]};
 var THEME_IDS=['linen','cream','cool','graphite'];
 var STYLE_IDS=['pixel','paper']; // 繪製風格：像素（v1.2 以前的樣子）／手繪插圖（分階光影＋描邊＋紙張紋理）
-var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle','islandkey','beachkey']; // v1.8 islandkey＝小島鑰匙（房間造訪累積 KEY_NEED 天）；v1.9 beachkey＝沙灘鑰匙（露營場累積停留 BEACH_NEED 分鐘）
+var UNLOCK_IDS=['plant1','plant2','plant3','plant4','rug','kettle','islandkey','beachkey','mtnkey']; // v1.8 islandkey＝小島鑰匙（房間造訪累積 KEY_NEED 天）；v1.9 beachkey＝沙灘鑰匙（露營場累積停留 BEACH_NEED 分鐘）
 // ITEM_IDS 保留 'worship'：12-09 使用者要求移除祈福小架，但舊的點擊次數紀錄不刪（只讀不再增加）
 var ITEM_IDS=['sleep','sas','mental','renewable','overview','refueler','optimizer','scratch','aitracker','finance','mentaltool','wordvault','career','podcast','oasis','worship','door','stock','english','reading','lab'];
 // 天氣欄位驗證（快取讀出與 API 回應共用）：天氣代碼 0–99 整數、氣溫 -40～60 ℃、降雨機率 0–100 %；不合格回 null（畫面顯示「—」）
@@ -490,11 +490,13 @@ var PLANT_NAMES=['小苗','冒芽','雙葉','小樹','開花']; // 索引＝GROW
 var RUG_NEED=5, KETTLE_NEED=7, KEY_NEED=7; // v1.8 小島鑰匙：房間造訪累積 7 天（cc_room_device_v1.visits，各裝置各自計）
 var ISLAND_URL='island-camp.html';
 var BEACH_NEED=30, BEACH_URL='island-beach.html'; // v1.9 沙灘鑰匙：露營場累積停留 30 分鐘（讀 cc_track 的 cc_usage_stats['island-camp'].ms，只讀）
+var MTN_NEED=30, MTN_URL='island-mountain.html'; // v1.12 山徑鑰匙：房間造訪累積 30 天（同小島鑰匙的 visitDays 來源，不新增 key）
 // v1.10 小島清單（資料驅動）：大門選單、門的小地圖都讀這張表。新增一座島＝加一筆；key＝GROW 上的解鎖欄位（鑰匙本身仍要在 UNLOCK_IDS／computeGrowth 加）
 // mx／my＝小地圖上的位置（viewBox 260×150，房間在左下 40,118）；icon＝ISLE_ICON 的圖示名，沒有對應圖示時畫通用小島
 var ISLANDS=[
   {id:'camp', name:'露營場', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:118, my:52, cond:'房間造訪累積 '+KEY_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:KEY_NEED, unit:'天'}; }},
   {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:206, my:96, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
+  {id:'mountain', name:'山徑', url:MTN_URL, key:'mtnkey', icon:'mountain', mx:44, my:38, cond:'房間造訪累積 '+MTN_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:MTN_NEED, unit:'天'}; }}, // v1.12 第四座島：爬山步道
   {id:'coffee', name:'咖啡聚落', url:'island-coffee.html', key:'', icon:'coffee', mx:212, my:34, cond:'不需鑰匙'} // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
 ];
 function islandOpen(s){ return !s.key || !!(GROW && GROW[s.key]); } // v1.11 key 空＝永遠可去
@@ -526,7 +528,7 @@ function computeGrowth(){
   var m={ sleepGood:Math.max(sg, room.max.sleepGood), rug:rug, water:wat,
     learned:Math.max(DATA.learned, room.max.learned), oasis:Math.max(DATA.oasis, room.max.oasis), visits:vis, campMin:camp };
   var reached={}; PLANT_STAGES.forEach(function(p){ if(m.sleepGood>=p.need) reached[p.id]=1; });
-  if(rug>=RUG_NEED) reached.rug=1; if(wat>=KETTLE_NEED) reached.kettle=1; if(vis>=KEY_NEED) reached.islandkey=1; if(camp>=BEACH_NEED) reached.beachkey=1;
+  if(rug>=RUG_NEED) reached.rug=1; if(wat>=KETTLE_NEED) reached.kettle=1; if(vis>=KEY_NEED) reached.islandkey=1; if(camp>=BEACH_NEED) reached.beachkey=1; if(vis>=MTN_NEED) reached.mtnkey=1;
   newUnlocks=[];
   if(!TEST_STATE){
     room=roomSave(function(r){
@@ -537,7 +539,7 @@ function computeGrowth(){
   }
   var un=room.unlocked; UNLOCK_IDS.forEach(function(id){ if(reached[id]&&!un[id]) un[id]=TODAY; }); // 測試模式只顯示、不寫入
   var stage=0; PLANT_STAGES.forEach(function(p,i){ if(un[p.id]) stage=i+1; });
-  GROW={m:m, unlocked:un, plantStage:stage, rug:!!un.rug, kettle:!!un.kettle, islandkey:!!un.islandkey, beachkey:!!un.beachkey};
+  GROW={m:m, unlocked:un, plantStage:stage, rug:!!un.rug, kettle:!!un.kettle, islandkey:!!un.islandkey, beachkey:!!un.beachkey, mtnkey:!!un.mtnkey};
   DATA.learnedShow=m.learned; DATA.oasisShow=m.oasis;
 }
 computeGrowth();
@@ -1963,6 +1965,12 @@ var ISLE_ICON={ // 圖示：(父節點, 中心 x, 中心 y)；新島沒有專屬
     sv('path',{d:'M'+(x+29)+' '+(y+1)+' Q'+(x+33)+' '+(y+1)+' '+(x+33)+' '+(y+4)+' Q'+(x+33)+' '+(y+7)+' '+(x+29)+' '+(y+7), fill:'none', stroke:'#8a6a4a', 'stroke-width':1.2},g);
     sv('path',{d:'M'+(x+20)+' '+(y-5)+' Q'+(x+18)+' '+(y-8)+' '+(x+20)+' '+(y-11)+' M'+(x+25)+' '+(y-5)+' Q'+(x+23)+' '+(y-8)+' '+(x+25)+' '+(y-11), fill:'none', stroke:'#8a6a4a', 'stroke-width':1, 'stroke-linecap':'round'},g); // 熱氣
   },
+  mountain:function(g,x,y){
+    sv('path',{d:'M'+(x-24)+' '+(y+8)+' L'+(x-10)+' '+(y-10)+' L'+(x-3)+' '+(y-2)+' L'+(x+6)+' '+(y-16)+' L'+(x+22)+' '+(y+8)+'Z', fill:'#8fa58a', stroke:'#5f7a5c', 'stroke-width':1.2, 'stroke-linejoin':'round'},g); // 雙峰
+    sv('path',{d:'M'+(x+6)+' '+(y-16)+' L'+(x+2)+' '+(y-10)+' L'+(x+6)+' '+(y-11)+' L'+(x+10)+' '+(y-9)+'Z', fill:'#f1ece0'},g); // 峰頂
+    sv('path',{d:'M'+(x-14)+' '+(y+8)+' Q'+(x-6)+' '+(y+2)+' '+(x-2)+' '+(y+3)+' T'+(x+5)+' '+(y-8), fill:'none', stroke:'#8a6a4a', 'stroke-width':1.2, 'stroke-dasharray':'2 2', 'stroke-linecap':'round'},g); // 步道
+    sv('rect',{x:x+4, y:y-10, width:2.4, height:2.4, fill:'#8a6a4a'},g); // 三角點
+  },
   isle:function(g,x,y){ sv('path',{d:'M'+(x-10)+' '+(y+5)+' Q'+x+' '+(y-12)+' '+(x+10)+' '+(y+5)+'Z', fill:'#8fa58a'},g); }
 };
 function imapBuild(){ // 只在可去的島清單改變時重畫（不是每格）
@@ -2185,6 +2193,7 @@ function buildColl(){
   rows.push({id:'kettle', name:'水壺', have:m.water, need:KETTLE_NEED, unit:'天', cond:'一天喝水 2000 ml 以上累積 '+KETTLE_NEED+' 天'});
   rows.push({id:'islandkey', name:'小島鑰匙', have:m.visits||0, need:KEY_NEED, unit:'天', cond:'在這台裝置開房間累積 '+KEY_NEED+' 天（不用連續），取得後大門通往露營場'});
   rows.push({id:'beachkey', name:'沙灘鑰匙', have:m.campMin||0, need:BEACH_NEED, unit:'分鐘', cond:'在露營場累積停留 '+BEACH_NEED+' 分鐘，取得後大門也可以前往沙灘'});
+  rows.push({id:'mtnkey', name:'山徑鑰匙', have:m.visits||0, need:MTN_NEED, unit:'天', cond:'在這台裝置開房間累積 '+MTN_NEED+' 天（不用連續），取得後大門也可以前往山徑'});
   rows.forEach(function(r){
     var li=document.createElement('li'), got=!!un[r.id]; if(got) li.className='got';
     var b=document.createElement('b'); b.textContent=r.name; li.appendChild(b);
@@ -2198,7 +2207,7 @@ function buildColl(){
 }
 function announceUnlocks(){
   if(!newUnlocks.length) return;
-  var names=newUnlocks.map(function(id){ var p=PLANT_STAGES.filter(function(x){return x.id===id;})[0]; return p?p.name:(id==='rug'?'編織地毯':id==='kettle'?'水壺':id==='islandkey'?'小島鑰匙':id==='beachkey'?'沙灘鑰匙':id); });
+  var names=newUnlocks.map(function(id){ var p=PLANT_STAGES.filter(function(x){return x.id===id;})[0]; return p?p.name:(id==='rug'?'編織地毯':id==='kettle'?'水壺':id==='islandkey'?'小島鑰匙':id==='beachkey'?'沙灘鑰匙':id==='mtnkey'?'山徑鑰匙':id); });
   setTimeout(function(){ showToast('房間裡多了新東西：'+names.join('、'),'點右下角 ✿ 看收集圖鑑'); }, 900);
 }
 
