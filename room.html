@@ -56,6 +56,10 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #imap svg{display:block;width:100%;height:auto;aspect-ratio:260/150}
 #imapFt{font-size:11px;color:var(--faint);line-height:1.5;max-height:3em;overflow:hidden;margin:6px 4px 0} /* v1.14 高度貼合內容（最多兩行）；定位時仍預留兩行，文字變長也不會壓到別的東西 */
 #imapFt:empty{display:none}
+#imap.compact{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:8px;align-items:start} /* v1.14 精簡版：島圖在左、標題與提示在右（放不下一般版時用，文字仍 11px） */
+#imap.compact svg{grid-column:1;grid-row:1/3}
+#imap.compact h3{grid-column:2;grid-row:1;margin:2px 0 6px}
+#imap.compact #imapFt{grid-column:2;grid-row:2;margin:0;max-height:6em}
 #imapLead{position:fixed;inset:0;width:100%;height:100%;z-index:20;pointer-events:none;opacity:0;transition:opacity .15s}
 #imapLead.show{opacity:1}
 #imapLead line{stroke:var(--bstr);stroke-width:1.4;stroke-linecap:round;stroke-dasharray:1 5}
@@ -1949,7 +1953,7 @@ function placeTip(){
 //        面板每次定位時避開房間模型的螢幕外框、頁首、右下按鈕、鑰匙卡等，畫面放不下時改成底部置中的抽屜卡片（淡遮罩）
 var IMAP_HIDE_MS=300, SVGNS='http://www.w3.org/2000/svg';
 var IMAP={el:document.getElementById('imap'), svg:document.getElementById('imapSvg'), ft:document.getElementById('imapFt'), mask:document.getElementById('imapMask'),
-  on:false, over:false, t:0, sig:null, ax:0, ay:0, px:-1, py:-1, dr:null, maskAt:0, psig:'', mode:'', w:0, h:0, l:0, tp:0, hb:0, hint:'', lead:false};
+  on:false, over:false, t:0, sig:null, ax:0, ay:0, px:-1, py:-1, dr:null, maskAt:0, psig:'', mode:'', w:0, h:0, cs:0, l:0, tp:0, hb:0, hint:'', lead:false};
 function imapWanted(){ return doorOpts().length>0; } // 門上鎖時照舊顯示上鎖提示框
 function sv(tag,a,p){ var e=document.createElementNS(SVGNS,tag); for(var k in a) e.setAttribute(k,a[k]); if(p) p.appendChild(e); return e; }
 function imapRGB(c){ c=String(c||''); if(/^#[0-9a-f]{3}$/i.test(c)) c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3]; if(!/^#[0-9a-f]{6}$/i.test(c)) return [150,145,138]; var n=parseInt(c.slice(1),16); return [n>>16&255, n>>8&255, n&255]; }
@@ -2071,7 +2075,7 @@ function imapBridge(){ // 過橋區：門的螢幕外框與面板之間「掃過
   return imapSegDist(x,y,ax,ay,q[0],q[1])<=40;
 }
 var IMAP_GAP=10, IMAP_WS=[276,256,236,216,200], IMAP_AVOID='.top>*,.corner,#hint,#keyTip.show,.panel.show,#toast.show,#photoPanel.show,#quotePanel.show';
-var IMAP_STEP=32, IMAP_LEAD=520, IMAP_WPEN=1.5, IMAP_WIDE=900; // v1.14 候選粗格點間距（找到後在附近 ±32px 以 4px 細修）、超過多遠畫引導線（面板中心到門中心）、面板每窄 1px 的距離罰分、桌面寬視窗門檻（以上只看房間凸包）
+var IMAP_STEP=32, IMAP_LEAD=520, IMAP_WPEN=1.5, IMAP_WIDE=900, IMAP_SHRINK=300, IMAP_CS=[200,178], IMAP_CCOL=96, IMAP_CTXT=92, IMAP_PAD=0.22; // v1.14 候選粗格點間距（找到後在附近 ±32px 以 4px 細修）、超過多遠畫引導線（面板中心到門中心）、面板每窄 1px 的距離罰分、桌面寬視窗門檻（以上只看房間凸包）
 function imapHull(P){ // 凸包（單調鏈），回傳順時針或逆時針的頂點陣列
   P=P.slice().sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
   function cr(o,a,b){ return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]); }
@@ -2089,7 +2093,7 @@ function imapProj(min,max){ // 世界座標方盒投影到畫面：外框矩形�
 }
 function imapAvoid(){ // 要避開的區域：房間模型（FIT_BOX＝房間＋陽台，投影凸包）、頁首各顆按鈕、右下按鈕群、提示列、鑰匙卡、圖鑑／清單、toast、照片／金句面板（矩形）
   var L=[]; camera.updateMatrixWorld();
-  FIT_BOX.forEach(function(bx){ L.push(imapProj([bx[0],bx[2],bx[4]],[bx[1],bx[3],bx[5]])); });
+  var p=IMAP_PAD; [[-W/2-p,W/2+p,-0.72,H,-D/2-p,D/2+p],[BAL.x0-0.12,W/2+p,-0.64,2.0,D/2,BAL.z1+0.2],[BAL_WET_X-0.1,BAL.x1+0.1,2.3,3.4,D/2,BAL.z1+0.1]].forEach(function(bx){ L.push(imapProj([bx[0],bx[2],bx[4]],[bx[1],bx[3],bx[5]])); }); // v1.14 同 FIT_BOX 但牆外留白由 0.45 縮到 IMAP_PAD（房間牆外的空中可放面板；FIT_BOX 本身仍給鏡頭取景用）；陽台方盒加高到 2.0（落地燈、高株植物），另加客廳前雨遮方盒
   Array.prototype.forEach.call(document.querySelectorAll(IMAP_AVOID), function(e){ var r=e.getBoundingClientRect(); if(r.width<1||r.height<1) return;
     var cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.05) return; L.push({l:r.left,t:r.top,r:r.right,b:r.bottom}); });
   return L;
@@ -2122,10 +2126,10 @@ function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/m
   var dr=IMAP.dr, cx=dr&&dr.p?(dr.l+dr.r)/2:x, cy=dr&&dr.p?(dr.t+dr.b)/2:y; IMAP.ax=x; IMAP.ay=y; // 引導線指向門頂端中心；距離以門中心算
   var L=imapAvoid(), sig=W+','+H+'|'+Math.round(cx)+','+Math.round(cy)+'|'+L.map(function(o){ return Math.round(o.l)+','+Math.round(o.t)+','+Math.round(o.r)+','+Math.round(o.b); }).join('|');
   if(sig===IMAP.psig) return; IMAP.psig=sig;
-  if(!IMAP.hb){ el.classList.remove('drawer'); el.style.width='276px'; // 面板高度＝固定部分＋地圖高（寬×150/260）＋底部提示預留兩行（實際顯示貼合內容）
+  if(!IMAP.hb){ el.classList.remove('drawer','compact'); IMAP.svg.style.width=''; el.style.width='276px'; // 面板高度＝固定部分＋地圖高（寬×150/260）＋底部提示預留兩行（實際顯示貼合內容）
     var fs=parseFloat(getComputedStyle(IMAP.ft).fontSize)||11; IMAP.hb=el.offsetHeight-IMAP.svg.getBoundingClientRect().height-IMAP.ft.offsetHeight+Math.ceil(fs*3); }
-  var best=null, bs=1e9, oldOk=null, wide=!isTouch && W>=IMAP_WIDE, s, k;
-  function score(c){ return Math.hypot((c.l+c.r)/2-cx, (c.t+c.b)/2-cy)+(276-(c.r-c.l))*IMAP_WPEN; }
+  var best=null, bs=1e9, oldOk=null, wide=!isTouch && W>=IMAP_WIDE, k;
+  function dist(c){ return Math.hypot((c.l+c.r)/2-cx, (c.t+c.b)/2-cy); }
   function ht(w){ return Math.ceil(IMAP.hb+(w-22)*150/260); }
   function cands(w,h){ // 候選左上角：整個畫面每 IMAP_STEP 一格＋貼畫面邊緣＋以門為中心＋貼各障礙物四邊
     var xs=[], ys=[], v, i, j, out=[];
@@ -2136,32 +2140,42 @@ function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/m
       for(j=0;j<ys.length;j++){ var t=ys[j]; if(t<G || t+h>H-G) continue; out.push({l:l, t:t, r:l+w, b:t+h}); } }
     return out;
   }
-  for(s=0;s<IMAP_WS.length;s++){
-    var w=IMAP_WS[s], cs=cands(w,ht(w));
-    if(best && bs<=(276-w)*IMAP_WPEN) break; // 更窄的寬度不可能更好
-    for(k=0;k<cs.length;k++){ var c=cs[k]; c.s=score(c); if(c.s<bs && imapFree(c,L)){ bs=c.s; best=c; } } // 比分數較低的才檢查碰撞
+  function search(sizes){ // sizes：[{w,h,pen,cs}]，依序試；pen＝距離罰分（越窄越大），cs＝精簡版的島圖寬（0＝一般版）。回傳分數最低、不碰任何東西的位置
+    var b=null, sc=1e9;
+    for(var s=0;s<sizes.length;s++){ var z=sizes[s];
+      if(b && sc<=z.pen) break; // 罰分已經比目前最佳還大，後面的尺寸不可能更好
+      var cs=cands(z.w,z.h);
+      for(k=0;k<cs.length;k++){ var c=cs[k]; c.s=dist(c)+z.pen; if(c.s<sc && imapFree(c,L)){ sc=c.s; b=c; b.cs=z.cs; b.pen=z.pen; } } }
+    if(b){ var bw=b.r-b.l, bh=b.b-b.t, b0=b, dx, dy; // 細修：最佳位置附近 ±32px、每 4px 再找更近的
+      for(dx=-32;dx<=32;dx+=4) for(dy=-32;dy<=32;dy+=4){ var c2={l:b0.l+dx, t:b0.t+dy, r:b0.l+dx+bw, b:b0.t+dy+bh, cs:b0.cs, pen:b0.pen};
+        if(c2.l<G || c2.r>W-G || c2.t<G || c2.b>H-G) continue; c2.s=dist(c2)+b0.pen; if(c2.s<sc && imapFree(c2,L)){ sc=c2.s; b=c2; } } }
+    return b;
   }
-  if(best){ var bw=best.r-best.l, bh=best.b-best.t, b0=best, dx, dy; // 細修：最佳位置附近 ±32px、每 4px 再找更近的
-    for(dx=-32;dx<=32;dx+=4) for(dy=-32;dy<=32;dy+=4){ var c={l:b0.l+dx, t:b0.t+dy, r:b0.l+dx+bw, b:b0.t+dy+bh};
-      if(c.l<G || c.r>W-G || c.t<G || c.b>H-G) continue; c.s=score(c); if(c.s<bs && imapFree(c,L)){ bs=c.s; best=c; } } }
-  function oldFit(){ // v1.13 判法（房間用投影外框矩形）在任何寬度找得到位置嗎；只拿來決定要不要照舊用抽屜
+  best=search(IMAP_WS.map(function(w){ return {w:w, h:ht(w), pen:(276-w)*IMAP_WPEN, cs:0}; }));
+  if(wide && (!best || dist(best)>IMAP_SHRINK)){ // v1.14 縮小優先於遠放：一般版離門太遠（或放不下）時，改試精簡版（島圖與標題同列、島圖縮小）塞進離門更近的空白
+    var bc=search(IMAP_CS.map(function(S){ return {w:22+S+8+IMAP_CCOL, h:22+Math.max(Math.ceil(S*150/260),IMAP_CTXT), pen:(IMAP_CS[0]-S)*IMAP_WPEN, cs:S}; }));
+    if(bc && (!best || dist(bc)<dist(best)-40)) best=bc; }
+  if(best) bs=best.s;
+  function oldFit(){ // v1.13 判法（房間用投影外框矩形、一般版面板）在任何寬度找得到位置嗎；只拿來決定要不要照舊用抽屜
     if(oldOk!==null) return oldOk; oldOk=false;
     for(var q=0;q<IMAP_WS.length && !oldOk;q++){ var cs=cands(IMAP_WS[q],ht(IMAP_WS[q])); for(var n=0;n<cs.length;n++) if(imapFree(cs[n],L,true)){ oldOk=true; break; } }
     return oldOk;
   }
   if(best && !wide && !oldFit()) best=null; // 手機與窄視窗：v1.13 會用抽屜的情況照舊用抽屜
-  if(best && wide && Math.hypot((best.l+best.r)/2-cx,(best.t+best.b)/2-cy)>IMAP_LEAD && !oldFit()){ // 桌面寬視窗、v1.13 會用抽屜的情況（拉近時）：側邊位置比抽屜離門還遠就照舊用抽屜
-    var dw=Math.min(360,W-24), dh=IMAP.hb+(dw-22)*150/260; if(Math.hypot((best.l+best.r)/2-cx,(best.t+best.b)/2-cy)>Math.hypot(W/2-cx,H-12-dh/2-cy)) best=null; }
-  if(best && IMAP.mode==='side' && IMAP.w && IMAP.h){ // 原位置還能用、且沒比最佳位置遠超過 40px 就不動（鏡頭轉動時不跳）
-    var cur={l:IMAP.l, t:IMAP.tp, r:IMAP.l+IMAP.w, b:IMAP.tp+IMAP.h};
-    if(cur.l>=G && cur.r<=W-G && cur.t>=G && cur.b<=H-G && imapFree(cur,L) && score(cur)<=bs+40) best=cur; }
+  if(best && wide && dist(best)>IMAP_LEAD && !oldFit()){ // 桌面寬視窗、v1.13 會用抽屜的情況（拉近時）：側邊位置比抽屜離門還遠就照舊用抽屜
+    var dw=Math.min(360,W-24), dh=IMAP.hb+(dw-22)*150/260; if(dist(best)>Math.hypot(W/2-cx,H-12-dh/2-cy)) best=null; }
+  if(best && IMAP.mode==='side' && IMAP.w && IMAP.h && (IMAP.cs||0)===best.cs){ // 原位置還能用（同一種版面）、且沒比最佳位置遠超過 40px 就不動（鏡頭轉動時不跳）
+    var cur={l:IMAP.l, t:IMAP.tp, r:IMAP.l+IMAP.w, b:IMAP.tp+IMAP.h, cs:best.cs};
+    if(cur.l>=G && cur.r<=W-G && cur.t>=G && cur.b<=H-G && imapFree(cur,L) && dist(cur)+(IMAP.cs?(IMAP_CS[0]-IMAP.cs):(276-IMAP.w))*IMAP_WPEN<=bs+40) best=cur; }
   if(best){ // 桌面寬視窗：有位置就用側邊面板；手機與窄視窗：v1.13 判法也放得下才用（抽屜行為同 v1.13）
-    IMAP.mode='side'; IMAP.w=best.r-best.l; IMAP.h=best.b-best.t; IMAP.l=best.l; IMAP.tp=best.t;
+    IMAP.mode='side'; IMAP.w=best.r-best.l; IMAP.h=best.b-best.t; IMAP.l=best.l; IMAP.tp=best.t; IMAP.cs=best.cs||0;
     el.classList.remove('drawer'); IMAP.mask.classList.remove('show');
+    el.classList.toggle('compact', !!IMAP.cs); IMAP.svg.style.width=IMAP.cs?IMAP.cs+'px':'';
     el.style.width=IMAP.w+'px'; el.style.left=Math.round(best.l)+'px'; el.style.top=Math.round(best.t)+'px';
-    imapLead(Math.hypot((best.l+best.r)/2-cx,(best.t+best.b)/2-cy)>IMAP_LEAD);
+    imapLead(dist(best)>IMAP_LEAD);
   } else { // 畫面沒有夠大的空白（手機直式、拉近時）：底部置中抽屜＋淡遮罩，點遮罩收起
-    IMAP.mode='drawer'; el.classList.add('drawer'); el.style.width=''; el.style.left=''; el.style.top=''; imapLead(false);
+    IMAP.mode='drawer'; IMAP.cs=0; el.classList.remove('compact'); IMAP.svg.style.width='';
+    el.classList.add('drawer'); el.style.width=''; el.style.left=''; el.style.top=''; imapLead(false);
     if(!IMAP.mask.classList.contains('show')) IMAP.maskAt=performance.now();
     IMAP.mask.classList.add('show'); IMAP.mask.classList.toggle('tap', isTouch); // 手機才攔點擊（點空白收起）；滑鼠只是視覺遮罩
   }
@@ -3683,7 +3697,7 @@ window.__room = {ok:true, fit:function(){ var r=canvas.getBoundingClientRect(), 
   [bx[0],bx[1]].forEach(function(x){ [bx[2],bx[3]].forEach(function(y){ [bx[4],bx[5]].forEach(function(z){ v.set(x,y,z).project(camera); var px=r.left+(v.x+1)/2*r.width, py=r.top+(1-v.y)/2*r.height; o.l=Math.min(o.l,px); o.r=Math.max(o.r,px); o.t=Math.min(o.t,py); o.b=Math.max(o.b,py); }); }); }); });
   o.vw=innerWidth; o.vh=innerHeight; return o; }, setView:function(azDeg,polDeg,dist,tx,ty,tz){ setView(azDeg*Math.PI/180, polDeg*Math.PI/180, dist||getView().dist, true, tx!=null?new T.Vector3(tx,ty,tz):null); }, target:function(){ var t=controls.target; return [t.x,t.y,t.z]; },
   getView:function(){ var v=getView(); return {az:v.az*180/Math.PI, pol:v.pol*180/Math.PI, dist:v.dist}; },
-  imap:function(){ var r=IMAP.el.getBoundingClientRect(); return {shown:IMAP.on, over:IMAP.over, mode:IMAP.mode, ft:IMAP.ft.textContent, mask:IMAP.mask.classList.contains('show'), lead:IMAP.lead, rect:{l:r.left,t:r.top,w:r.width,h:r.height}, avoid:imapAvoid(), door:IMAP.dr, islands:Array.prototype.map.call(IMAP.svg.querySelectorAll('.isl'),function(g){ var b=g.querySelector('.sand').getBoundingClientRect(); return {id:g.getAttribute('data-id'), locked:g.classList.contains('lk'), x:b.left+b.width/2, y:b.top+b.height/2}; })}; }, // v1.10 測試用：小地圖狀態與每座島的螢幕中心
+  imap:function(){ var r=IMAP.el.getBoundingClientRect(); return {shown:IMAP.on, over:IMAP.over, mode:IMAP.mode, ft:IMAP.ft.textContent, mask:IMAP.mask.classList.contains('show'), lead:IMAP.lead, compact:IMAP.cs||0, rect:{l:r.left,t:r.top,w:r.width,h:r.height}, avoid:imapAvoid(), door:IMAP.dr, islands:Array.prototype.map.call(IMAP.svg.querySelectorAll('.isl'),function(g){ var b=g.querySelector('.sand').getBoundingClientRect(); return {id:g.getAttribute('data-id'), locked:g.classList.contains('lk'), x:b.left+b.width/2, y:b.top+b.height/2}; })}; }, // v1.10 測試用：小地圖狀態與每座島的螢幕中心
   islands:function(){ return ISLANDS.map(function(s){ return {id:s.id, name:s.name, url:s.url, key:s.key, open:islandOpen(s)}; }); },
   keycard:function(){ var el=document.getElementById('keyTip'); return {shown:el.classList.contains('show'), text:el.innerText, rows:Array.prototype.map.call(el.querySelectorAll('li'),function(li){ return li.innerText; })}; }, // v1.11 測試用：鑰匙說明卡
   select:function(id){ setSelected(id); kick(); }, selected:function(){ return selected; }, hover:function(id){ setHover(id); }, go:function(id){ go(id); },
