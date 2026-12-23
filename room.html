@@ -60,12 +60,14 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #imap.compact svg{grid-column:1;grid-row:1/3}
 #imap.compact h3{grid-column:2;grid-row:1;margin:2px 0 6px}
 #imap.compact #imapFt{grid-column:2;grid-row:2;margin:0;max-height:6em}
+/* v1.14 島圖縮小時（面板變窄、精簡版）島名與房間標籤依比例補大，實際渲染不小於約 10.4px（imapPlace 以 imapFont 設 --fn／--fl／--fd） */
+#imap .imap-lock{transform:translateX(calc(var(--dx) * var(--fd,0) * 1px))} /* 字變大後小鎖跟著往右移 */
 #imapLead{position:fixed;inset:0;width:100%;height:100%;z-index:20;pointer-events:none;opacity:0;transition:opacity .15s}
 #imapLead.show{opacity:1}
 #imapLead line{stroke:var(--bstr);stroke-width:1.4;stroke-linecap:round;stroke-dasharray:1 5}
 #imapLead circle{fill:var(--bstr)}
-#imap .imap-lbl{font-size:10.5px;fill:var(--sub)}
-#imap .imap-name{font-size:11px;font-weight:600;fill:var(--ink)}
+#imap .imap-lbl{font-size:var(--fl,10.5px);fill:var(--sub)}
+#imap .imap-name{font-size:var(--fn,11px);font-weight:600;fill:var(--ink)}
 #imap .lk .imap-name{fill:var(--faint);font-weight:400}
 #imap .imap-lock rect{fill:var(--faint)}
 #imap .imap-lock path{stroke:var(--faint)}
@@ -2038,7 +2040,7 @@ function imapBuild(){ // 只在可去的島清單或色調改變時重畫（不�
     imapBlock(g,s.mx,s.my,31,16,6,gc[0],gc[1],gr,idx+1);
     (ISLE_ICON[s.icon]||ISLE_ICON.isle)(g,s.mx,s.my-3,gr);
     var ty=s.my+33, t=sv('text',{x:s.mx, y:ty, 'text-anchor':'middle', 'class':'imap-name'},g); t.textContent=s.name;
-    if(gr){ var lx=s.mx+s.name.length*5.6+3, lg=sv('g',{'class':'imap-lock'},g); // 小鎖
+    if(gr){ var lx=s.mx+s.name.length*5.6+3, lg=sv('g',{'class':'imap-lock', style:'--dx:'+s.name.length},g); // 小鎖
       sv('path',{d:'M'+(lx+1.4)+' '+(ty-5.5)+' v-1.6 a2.6 2.6 0 0 1 5.2 0 v1.6', style:'fill:none;stroke-width:1.3'},lg);
       sv('rect',{x:lx, y:ty-5.5, width:8, height:6, rx:1.2},lg); }
     sv('ellipse',{cx:s.mx, cy:s.my+6, rx:40, ry:30, style:'fill:transparent', 'class':'hit'},g); // 加大點擊範圍（手機）
@@ -2075,7 +2077,7 @@ function imapBridge(){ // 過橋區：門的螢幕外框與面板之間「掃過
   return imapSegDist(x,y,ax,ay,q[0],q[1])<=40;
 }
 var IMAP_GAP=10, IMAP_WS=[276,256,236,216,200], IMAP_AVOID='.top>*,.corner,#hint,#keyTip.show,.panel.show,#toast.show,#photoPanel.show,#quotePanel.show';
-var IMAP_STEP=32, IMAP_LEAD=520, IMAP_WPEN=1.5, IMAP_WIDE=900, IMAP_SHRINK=300, IMAP_CS=[200,178], IMAP_CCOL=96, IMAP_CTXT=92, IMAP_PAD=0.22; // v1.14 候選粗格點間距（找到後在附近 ±32px 以 4px 細修）、超過多遠畫引導線（面板中心到門中心）、面板每窄 1px 的距離罰分、桌面寬視窗門檻（以上只看房間凸包）
+var IMAP_STEP=32, IMAP_LEAD=520, IMAP_WPEN=1.5, IMAP_WIDE=900, IMAP_SHRINK=300, IMAP_CS=[200], IMAP_CCOL=96, IMAP_CTXT=92, IMAP_PAD=0.22; // v1.14 候選粗格點間距（找到後在附近 ±32px 以 4px 細修）、超過多遠畫引導線（面板中心到門中心）、面板每窄 1px 的距離罰分、桌面寬視窗門檻（以上只看房間凸包）
 function imapHull(P){ // 凸包（單調鏈），回傳順時針或逆時針的頂點陣列
   P=P.slice().sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
   function cr(o,a,b){ return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]); }
@@ -2120,6 +2122,7 @@ function imapLead(show){ // v1.14 面板離門太遠時，從面板邊緣畫一�
   ln.setAttribute('x1',q[0].toFixed(1)); ln.setAttribute('y1',q[1].toFixed(1)); ln.setAttribute('x2',IMAP.ax.toFixed(1)); ln.setAttribute('y2',IMAP.ay.toFixed(1));
   dt.setAttribute('cx',IMAP.ax.toFixed(1)); dt.setAttribute('cy',IMAP.ay.toFixed(1)); sv.classList.add('show'); IMAP.lead=true;
 }
+function imapFont(fn,fl){ var st=IMAP.el.style; st.setProperty('--fn',fn.toFixed(2)+'px'); st.setProperty('--fl',fl.toFixed(2)+'px'); st.setProperty('--fd',((fn-11)/2).toFixed(2)); } // 島名／房間標籤字級（SVG 單位）與小鎖位移（每字半寬增量）
 function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/max＝門的世界外框。v1.14：在整個畫面掃格點，取不碰任何東西、面板中心離門中心最近的位置；放不下就改底部抽屜
   var el=IMAP.el, W=window.innerWidth, H=window.innerHeight, G=IMAP_GAP;
   if(min&&max) IMAP.dr=imapProj([min.x,min.y,min.z],[max.x,max.y,max.z]);
@@ -2172,9 +2175,10 @@ function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/m
     el.classList.remove('drawer'); IMAP.mask.classList.remove('show');
     el.classList.toggle('compact', !!IMAP.cs); IMAP.svg.style.width=IMAP.cs?IMAP.cs+'px':'';
     el.style.width=IMAP.w+'px'; el.style.left=Math.round(best.l)+'px'; el.style.top=Math.round(best.t)+'px';
+    var sw=IMAP.cs||IMAP.w-22, fn=Math.max(11,10.4*260/sw); imapFont(fn, Math.max(10.5,10.2*260/sw));
     imapLead(dist(best)>IMAP_LEAD);
   } else { // 畫面沒有夠大的空白（手機直式、拉近時）：底部置中抽屜＋淡遮罩，點遮罩收起
-    IMAP.mode='drawer'; IMAP.cs=0; el.classList.remove('compact'); IMAP.svg.style.width='';
+    IMAP.mode='drawer'; IMAP.cs=0; el.classList.remove('compact'); IMAP.svg.style.width=''; imapFont(11,10.5);
     el.classList.add('drawer'); el.style.width=''; el.style.left=''; el.style.top=''; imapLead(false);
     if(!IMAP.mask.classList.contains('show')) IMAP.maskAt=performance.now();
     IMAP.mask.classList.add('show'); IMAP.mask.classList.toggle('tap', isTouch); // 手機才攔點擊（點空白收起）；滑鼠只是視覺遮罩
