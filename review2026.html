@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Review 2026</title>
+<style>
+:root{--bg:#e8e4de;--bg2:#ede9e3;--card:#f4f1ec;--ink:#28261f;--sub:#55514a;--faint:#7a7570;--border:rgba(40,38,32,.09);--bstr:rgba(40,38,32,.16)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 Verdana,"PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+header{grid-column:1/-1}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 10px}
+.lead{margin:4px 0 0;font-size:12px;color:var(--faint)}
+section{background:var(--bg2);border:.5px solid var(--bstr);border-radius:10px;padding:12px;min-width:0}
+.btn{font:inherit;font-size:12px;font-weight:500;line-height:1.4;color:#7a7570;background:#f4f1ec;border:1px solid #cec8bf;border-radius:20px;padding:5px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){background:#ece8e0;color:var(--sub)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+ul{margin:0;padding-left:18px}
+li{margin:2px 0;font-size:13px;color:var(--sub)}
+.msg{font-size:12px;color:var(--sub);min-height:1.6em;margin:8px 0 0}
+.msg.bad{color:var(--ink);font-weight:600}
+#pv{display:block;width:360px;height:640px;background:#2c2a26;border-radius:8px}
+.bar{height:6px;background:var(--card);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.bar.on{display:block}
+#barIn{height:100%;width:0;background:#a89a88}
+#progT{font-size:12px;color:var(--faint);margin-top:4px;display:none}
+#progT.on{display:block}
+#fr{position:fixed;left:-20000px;top:0;width:1080px;height:1920px;border:0;pointer-events:none}
+@media (max-width:760px){main{grid-template-columns:1fr}#pv{width:270px;height:480px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>2026 回顧導覽</h1>
+  <p class="lead">試作版（只有房間段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
+</header>
+<section>
+  <h2>房間段路線</h2>
+  <ul>
+    <li>臥室起床：看床與窗、轉頭看衣櫃</li>
+    <li>走出臥室、沿走廊走進書房書桌（全球段之後換成書桌地球儀，目前是佔位字卡）</li>
+    <li>轉身看書架</li>
+    <li>經客廳走到玄關大門，淡出</li>
+  </ul>
+  <p class="lead">寵物照固定腳本出現；畫面以第一人稱眼高約 1.6 公尺行走</p>
+  <div class="row" style="margin-top:12px">
+    <button class="btn" id="bPlay">預覽播放</button>
+    <button class="btn" id="bExp">匯出 MP4</button>
+    <button class="btn" id="bCancel" disabled>取消</button>
+  </div>
+  <div class="bar" id="bar"><div id="barIn"></div></div>
+  <div id="progT"></div>
+  <p class="msg" id="msg"></p>
+</section>
+<section>
+  <canvas id="pv" width="540" height="960"></canvas>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var W=1080,H=1920,FPS=30;
+function $(id){return document.getElementById(id);}
+function pad(n){return String(n).padStart(2,'0');}
+var D0=new Date(), DATE=D0.getFullYear()+'-'+pad(D0.getMonth()+1)+'-'+pad(D0.getDate()); // 這次開頁固定同一天：預覽與匯出畫面一致
+function ymd(){return DATE.replace(/-/g,'');}
+function sleep(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
+function msg(s,bad){var e=$('msg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
+function cl(x,a,b){return x<a?a:x>b?b:x;}
+function ez(x){x=cl(x,0,1);return x*x*(3-2*x);}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60);}
+
+/* ── 隱藏 iframe：每次預覽／匯出都重新載入房間（?tour=1），確保從同一個起點開始 ── */
+var FR=null;
+function dropFrame(){if(FR){try{FR.src='about:blank';}catch(e){}FR.remove();FR=null;}}
+function loadRoom(){
+  dropFrame();
+  return new Promise(function(ok,bad){
+    var f=document.createElement('iframe');f.id='fr';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+    var done=false,t0=Date.now();
+    function poll(){
+      if(done)return;
+      var w=null;try{w=f.contentWindow;}catch(e){}
+      var tour=w&&w.__tour;
+      if(tour&&tour.ok){done=true;tour.start();ok(tour);return;}
+      if(Date.now()-t0>15000){done=true;bad(new Error('房間載入逾時（可能這台瀏覽器不支援 3D）'));return;}
+      setTimeout(poll,100);
+    }
+    f.addEventListener('load',function(){setTimeout(poll,300);}); // 等明信片照片等本機資料讀完
+    f.src='room.html?tour=1&tourDate='+DATE;
+    document.body.appendChild(f);FR=f;
+  });
+}
+
+/* ── 疊在畫面上的字卡與轉場（導覽頁自己畫，不進 3D） ── */
+function card(ctx,lines,a){
+  if(a<=0)return;
+  ctx.save();ctx.globalAlpha=a;
+  var w=760,h=64+lines.length*66,x=(W-w)/2,y=H*0.66;
+  ctx.fillStyle='rgba(244,241,236,.92)';ctx.strokeStyle='rgba(40,38,32,.18)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(x,y,w,h,28);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#28261f';ctx.textAlign='center';ctx.textBaseline='middle';
+  lines.forEach(function(s,i){ctx.font=(i===0?'600 46px':'32px')+' "PingFang TC","Microsoft JhengHei",sans-serif';ctx.fillStyle=i===0?'#28261f':'#55514a';ctx.fillText(s,W/2,y+52+i*66);});
+  ctx.restore();
+}
+function overlay(ctx,t,tour){
+  var g=tour.marks.globe,dr=tour.marks.door,a;
+  a=Math.min(ez((t-g[0]-0.2)/0.5),ez((g[1]-t)/0.5));
+  card(ctx,['了解全球','（書桌地球儀・下一階段製作）'],a);
+  if(t<0.8){ctx.save();ctx.globalAlpha=1-ez(t/0.8);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}            // 開場由黑淡入
+  a=ez((t-dr[0])/(dr[1]-dr[0]));if(a>0){ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#fbf8f1';ctx.fillRect(0,0,W,H);ctx.restore();} // 走到大門前淡到白光
+}
+function compose(ctx,tour,t){
+  var cv=tour.frame(t);
+  ctx.fillStyle='#cfe2ee';ctx.fillRect(0,0,W,H);
+  ctx.drawImage(cv,0,0,W,H);
+  overlay(ctx,t,tour);
+}
+
+/* ── 狀態 ── */
+var BUSY=null;
+function sync(){$('bPlay').textContent=BUSY&&BUSY.kind==='play'?'停止':'預覽播放';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp');$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
+var pv=$('pv'),pctx=pv.getContext('2d');
+var full=(typeof OffscreenCanvas!=='undefined')?new OffscreenCanvas(W,H):(function(){var c=document.createElement('canvas');c.width=W;c.height=H;return c;})();
+var fctx=full.getContext('2d');
+function blank(){pctx.fillStyle='#2c2a26';pctx.fillRect(0,0,pv.width,pv.height);}
+
+/* ── 預覽：真實時間播放（不保證不掉格；正式品質看匯出的 MP4） ── */
+async function play(){
+  if(BUSY){if(BUSY.kind==='play')BUSY.cancel=true;return;}
+  var job={kind:'play',cancel:false};BUSY=job;sync();msg('載入房間中…');
+  var tour;
+  try{tour=await loadRoom();}catch(e){BUSY=null;sync();msg(e.message,true);return;}
+  if(job.cancel){BUSY=null;sync();dropFrame();msg('');return;}
+  msg('預覽中（'+fmt(tour.duration)+'）');
+  var t0=performance.now();
+  await new Promise(function(done){
+    function step(now){
+      if(job.cancel){done();return;}
+      var t=(now-t0)/1000;if(t>tour.duration)t=tour.duration;
+      try{compose(fctx,tour,t);pctx.drawImage(full,0,0,pv.width,pv.height);}catch(e){job.err=e;done();return;}
+      if(t>=tour.duration){done();return;}
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+  BUSY=null;sync();dropFrame();
+  msg(job.err?'預覽失敗，請重新整理後再試一次':job.cancel?'已停止預覽':'預覽結束',!!job.err);
+}
+
+/* ── MP4 封裝（同 lookback.html：WebCodecs H.264 → 標準 MP4：單一 mdat、完整取樣表） ── */
+function mp4Box(t,parts){var n=8;parts.forEach(function(p){n+=p.length;});var o=new Uint8Array(n),v=new DataView(o.buffer);v.setUint32(0,n);for(var i=0;i<4;i++)o[4+i]=t.charCodeAt(i);var q=8;parts.forEach(function(p){o.set(p,q);q+=p.length;});return o;}
+function mp4U(arr,bytes){var o=new Uint8Array(arr.length*(bytes||4)),v=new DataView(o.buffer);arr.forEach(function(x,i){if((bytes||4)===2)v.setUint16(i*2,x);else if(bytes===1)o[i]=x;else v.setUint32(i*4,x>>>0);});return o;}
+function mp4Mux(S,avcC,w,h,ts){
+  var B=mp4Box,U=mp4U,dur=0,stts=[];S.forEach(function(x){dur+=x.d;var l=stts[stts.length-1];if(l&&l[1]===x.d)l[0]++;else stts.push([1,x.d]);});
+  var keys=[];S.forEach(function(x,i){if(x.k)keys.push(i+1);});
+  var mat=U([0x10000,0,0,0,0x10000,0,0,0,0x40000000]);
+  function stbl(co){
+    var avc1=B('avc1',[U([0,0,0,0,0,0],1),U([1],2),U([0,0,0,0],4).subarray(0,16),U([w,h],2),U([0x480000,0x480000,0],4),U([1],2),new Uint8Array(32),U([24],2),U([0xffff],2),B('avcC',[avcC])]);
+    return B('stbl',[B('stsd',[U([0,1]),avc1]),B('stts',[U([0,stts.length].concat([].concat.apply([],stts)))]),B('stss',[U([0,keys.length].concat(keys))]),B('stsc',[U([0,1,1,S.length,1])]),B('stsz',[U([0,0,S.length].concat(S.map(function(x){return x.s;})))]),B('stco',[U([0,1,co])])]);
+  }
+  function moov(co){
+    var mvhd=B('mvhd',[U([0,0,0,ts,dur,0x10000]),U([0x100],2),new Uint8Array(10),mat,new Uint8Array(24),U([2])]);
+    var tkhd=B('tkhd',[U([3,0,0,1,0,dur,0,0]),U([0,0,0,0],2),mat,U([w<<16,h<<16])]);
+    var mdhd=B('mdhd',[U([0,0,0,ts,dur]),U([0x55c4,0],2)]);
+    var hdlr=B('hdlr',[U([0,0]),new TextEncoder().encode('vide'),new Uint8Array(12),new TextEncoder().encode('Video\0')]);
+    var minf=B('minf',[B('vmhd',[U([1,0,0])]),B('dinf',[B('dref',[U([0,1]),B('url ',[U([1])])])]),stbl(co)]);
+    return B('moov',[mvhd,B('trak',[tkhd,B('mdia',[mdhd,hdlr,minf])])]);
+  }
+  var ftyp=B('ftyp',[new TextEncoder().encode('isom'),U([0x200]),new TextEncoder().encode('isomiso2avc1mp41')]);
+  var total=0;S.forEach(function(x){total+=x.s;});
+  var m=moov(ftyp.length+moov(0).length+8);
+  var out=new Uint8Array(ftyp.length+m.length+8+total),p=0;out.set(ftyp,p);p+=ftyp.length;out.set(m,p);p+=m.length;
+  new DataView(out.buffer).setUint32(p,8+total);out.set([109,100,97,116],p+4);p+=8;
+  S.forEach(function(x){out.set(x.b,p);p+=x.s;});return out;
+}
+
+/* ── 匯出：逐格推進房間假時鐘 → 抓畫面 → VideoEncoder → MP4 下載 ── */
+function progress(i,n){$('barIn').style.width=(i/n*100).toFixed(1)+'%';$('progT').textContent='第 '+i+' / '+n+' 格（'+Math.floor(i/n*100)+'%）';}
+async function doExport(){
+  if(BUSY)return;
+  if(!window.VideoEncoder||!window.VideoFrame||typeof OffscreenCanvas==='undefined'){msg('這個瀏覽器不能產生影片，請用最新版的電腦 Chrome',true);return;}
+  var cfgs=[{codec:'avc1.4D002A',width:W,height:H,bitrate:8000000,framerate:FPS,avc:{format:'avc'},hardwareAcceleration:'prefer-hardware'},
+            {codec:'avc1.42E02A',width:W,height:H,bitrate:8000000,framerate:FPS,avc:{format:'avc'}}];
+  var cfg=null;
+  for(var c=0;c<cfgs.length&&!cfg;c++){try{var r=await VideoEncoder.isConfigSupported(cfgs[c]);if(r.supported)cfg=cfgs[c];}catch(e){}}
+  if(!cfg){msg('這台電腦的瀏覽器不支援 H.264 編碼，無法產生影片',true);return;}
+  var job={kind:'exp',cancel:false};BUSY=job;sync();
+  $('bar').classList.add('on');$('progT').classList.add('on');progress(0,1);msg('載入房間中…');
+  var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),tour=null,maxMs=0;
+  try{
+    tour=await loadRoom();
+    var total=Math.round(tour.duration*FPS)+1;
+    msg('正在產生影片，請不要關閉這個分頁…');
+    enc=new VideoEncoder({output:function(ch,meta){if(meta&&meta.decoderConfig&&meta.decoderConfig.description&&!avcC)avcC=new Uint8Array(meta.decoderConfig.description);var b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({b:b,s:b.length,t:ch.timestamp,k:ch.type==='key'});},error:function(e){err=e;}});
+    enc.configure(cfg);
+    for(var i=0;i<total;i++){
+      if(job.cancel)throw new Error('cancel');
+      if(err)throw err;
+      var f0=performance.now();
+      compose(fctx,tour,i/FPS);
+      var vf=new VideoFrame(full,{timestamp:Math.round(i*1e6/FPS),duration:dur});
+      enc.encode(vf,{keyFrame:i%60===0});vf.close();
+      maxMs=Math.max(maxMs,performance.now()-f0);
+      if(i%6===0){pctx.drawImage(full,0,0,pv.width,pv.height);}
+      while(enc.encodeQueueSize>6&&!err&&!job.cancel)await sleep(4);  /* 編碼跟不上就等，不略格 */
+      if(i%5===0||i===total-1){progress(i+1,total);await sleep(0);}
+    }
+    await enc.flush();
+    if(err)throw err;
+    if(!S.length||!avcC)throw new Error('empty');
+    var mono=true;for(var q=1;q<S.length;q++)if(S[q].t<=S[q-1].t)mono=false;
+    S.forEach(function(x){x.d=3000;});  /* 90000 時基下 1/30 秒 */
+    var blob=new Blob([mp4Mux(S,avcC,W,H,90000)],{type:'video/mp4'});
+    var mem=(performance.memory&&performance.memory.usedJSHeapSize)||0;
+    window.__rvStats={frames:S.length,total:total,mono:mono,codec:cfg.codec,bytes:blob.size,secs:(Date.now()-t0)/1000,maxFrameMs:Math.round(maxMs),heapMB:Math.round(mem/1048576)};
+    var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='review-2026-'+ymd()+'.mp4';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},60000);
+    msg('影片已產生並下載（'+(blob.size/1048576).toFixed(1)+' MB，'+fmt(tour.duration)+'）');
+  }catch(e){
+    if(job.cancel)msg('已取消產生影片');
+    else msg(e&&e.message&&/房間/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
+    window.__rvErr=String(e&&e.message||e);
+  }finally{
+    try{if(enc&&enc.state!=='closed')enc.close();}catch(e){}
+    BUSY=null;dropFrame();$('bar').classList.remove('on');$('progT').classList.remove('on');sync();
+  }
+}
+$('bPlay').onclick=play;
+$('bExp').onclick=doExport;
+$('bCancel').onclick=function(){if(BUSY&&BUSY.kind==='exp')BUSY.cancel=true;};
+blank();sync();
+})();
+</script>
+<script src="cc_track.js" data-cc-key="review2026" data-cc-label="Review 2026"></script>
+</body>
+</html>
