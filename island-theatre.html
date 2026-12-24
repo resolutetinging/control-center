@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%220.9em%22 font-size=%2290%22>🎭</text></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Theatre｜Control Center</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#e8e4de;--bg2:#ede9e3;--card:#f4f1ec;--ink:#28261f;--sub:#55514a;--faint:#7a7570;--border:rgba(40,38,32,.09);--bstr:rgba(40,38,32,.16);--deep:#5c7a96;--panel:rgba(244,241,236,.9)}
+html,body{height:100%;overflow:hidden}
+body{background:#1b1513;color:var(--ink);font-family:Verdana,-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',sans-serif;font-style:normal}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;z-index:0}
+.top{position:fixed;top:0;left:0;right:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));pointer-events:none;z-index:10}
+.top>*{pointer-events:auto}
+.back{height:36px;padding:0 13px 0 11px;border-radius:100px;background:var(--panel);border:1px solid var(--bstr);box-shadow:0 2px 12px rgba(40,38,32,.1);display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);text-decoration:none;white-space:nowrap}
+.back:hover{background:var(--card)}
+.ttl{background:var(--panel);border:1px solid var(--bstr);border-radius:100px;padding:7px 14px;pointer-events:none}
+h1{font-size:14px;font-weight:600;letter-spacing:.06em;display:inline}
+h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:8px;letter-spacing:.03em}
+.corner{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:12;align-items:center}
+.ib{width:32px;height:32px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--bstr);color:var(--sub);font:inherit;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pb{height:32px;padding:0 13px;border-radius:100px;background:var(--panel);border:1px solid var(--bstr);color:var(--sub);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.pb:disabled{opacity:.55;cursor:default}
+.ib:focus-visible,.back:focus-visible,.pb:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11.5px;color:var(--faint);background:var(--panel);border:1px solid var(--border);border-radius:100px;padding:6px 14px;white-space:nowrap;z-index:5;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 40px);transform:translateX(-50%) translateY(8px);background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:11px 16px;font-size:12.5px;box-shadow:0 8px 28px rgba(40,38,32,.18);opacity:0;transition:.2s;z-index:30;max-width:92vw;text-align:center;pointer-events:none;line-height:1.55;color:var(--ink)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast b{font-weight:600}
+#toast small{display:block;color:var(--faint);font-size:11px}
+.panel{position:fixed;right:12px;top:64px;bottom:56px;width:300px;background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:12px 14px;overflow:auto;z-index:15;display:none;box-shadow:0 8px 28px rgba(40,38,32,.14);color:var(--ink)}
+.panel.show{display:block}
+.panel h3{font-size:12px;color:var(--faint);font-weight:600;letter-spacing:.08em;margin:2px 0 8px}
+.panel h4{font-size:12.5px;font-weight:600;margin:12px 0 4px}
+.panel ul{list-style:none}
+.panel li{font-size:12px;line-height:1.6;color:var(--sub);padding:2px 0 2px 12px;position:relative}
+.panel li::before{content:'・';position:absolute;left:0;color:var(--faint)}
+#ctxMsg,#noGL{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:14px 18px;font-size:12.5px;color:var(--sub);z-index:38;box-shadow:0 8px 28px rgba(40,38,32,.16);text-align:center;line-height:1.7}
+#ctxMsg.show,#noGL.show{display:block}
+#noGL a{color:var(--deep)}
+body.dark{--border:rgba(255,255,255,.1);--bstr:rgba(255,255,255,.2)}
+body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+@media (max-width:600px){
+  h1 small{display:block;margin:2px 0 0}
+  .top{gap:6px;padding:10px}
+  .panel{left:12px;right:12px;width:auto;top:auto;bottom:96px;max-height:56vh}
+  #hint{font-size:11px;bottom:56px;white-space:normal;width:88vw;text-align:center}
+}
+</style>
+</head><body>
+<canvas id="cv" tabindex="0" aria-label="3D 音樂劇場：坐在觀眾席，拖曳原地轉頭環視，滾輪或雙指拉近拉遠；點舞台換下一幕，點身旁的寵物牠會回頭看你"></canvas>
+<div class="top">
+  <a class="back" href="./room.html" aria-label="回房間" title="回房間">&#8592; 回房間</a>
+  <div class="ttl"><h1>音樂劇場<small id="sub"></small></h1></div>
+</div>
+<div class="corner">
+  <button class="pb" id="bNext" type="button" aria-label="換下一幕" title="下一幕">下一幕</button>
+  <button class="ib" id="bReset" type="button" aria-label="回正（看向舞台）" title="回正">&#8635;</button>
+  <button class="ib" id="bInfo" type="button" aria-label="這裡的說明" title="說明" aria-expanded="false" aria-controls="info">&#9432;</button>
+</div>
+<section id="info" class="panel" aria-label="音樂劇場說明">
+  <h3>音樂劇場</h3>
+  <ul><li>一座百老匯風格的劇院：金色鍍飾的舞台拱框、紅絨大布幕、兩側的樓層包廂、後方的二樓樓座，天花板中央是圓頂與大吊燈。你坐在一樓中段的座位上，可以原地轉頭四處看看，座位不會移動。</li><li>這頁只讀房間的設定：色調與寵物跟房間一樣，在房間裡改；這頁不存任何資料。</li></ul>
+  <h4>今晚的演出：《燈火與晚風》</h4>
+  <ul><li>四幕輪流上演，每幕約一分鐘：第一幕「天台上的約定」（城市屋頂夜景）、第二幕「霧笛碼頭」（黃昏的港口）、第三幕「燭光舞會」（舞會大廳）、第四幕「雨中街角」（雨夜街燈）。</li><li>每幕結尾演員一起謝幕鞠躬，布幕關上、觀眾席燈亮起；換好布景後燈暗下，布幕再拉開。點舞台或右下「下一幕」可以直接換景。</li><li>劇名、劇情、角色與造型都是這裡自己編的，不是真實的劇目。</li></ul>
+  <h4>演員</h4>
+  <ul><li>六位演員只在舞台上表演：走位、轉身、揮手、對望，一起踏簡單的舞步；追光燈跟著主角走。</li></ul>
+  <h4>寵物</h4>
+  <ul><li>寵物坐在你旁邊的座位上：第一隻在右邊，第二隻在左邊，第三隻坐右邊再過去一格。牠們不會在場內走動，偶爾轉頭看舞台、看看你、甩甩尾巴。</li><li>點寵物，牠會回頭看你。</li></ul>
+  <h4>燈光與時間</h4>
+  <ul><li>劇場在室內，時段與天氣都不影響畫面；開演時觀眾席燈暗下，換幕時亮起。這頁沒有聲音。</li></ul>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="hint">拖曳轉頭環視・滾輪拉近拉遠・點舞台或「下一幕」換景・轉頭看看身旁的寵物</div>
+<div id="ctxMsg" role="status" aria-live="polite">畫面暫時中斷，正在恢復…</div>
+<div id="noGL" role="status">這台裝置無法顯示 3D 音樂劇場（WebGL 未啟用）。<br><a href="./room.html">回房間</a></div>
+
+<script src="vendor/three-r187-room.min.js"></script>
+<script src="island_common.js"></script>
+<script>
+(function(){
+'use strict';
+// ════════ 音樂劇場（小島第六座，12-24）：只讀 localStorage，不新增、不寫入任何 key（cc_track.js 除外）；不連任何外部網址 ════════
+// 劇名、劇目、角色、造型全部原創；室內劇場，時段與天氣不影響畫面
+var q=new URLSearchParams(location.search);
+var reduceMotion=!!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var isTouch=!!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+var ISL=window.ISL, T=window.THREE;
+var clamp=ISL.clamp, lerp=ISL.lerp, sstep=ISL.sstep, hash01=ISL.hash01, hasGL=ISL.hasGL;
+var mat=ISL.mat, mesh=ISL.mesh, canvasTex=ISL.canvasTex, disposeTree=ISL.disposeTree, attr=ISL.attr;
+var THEME_IDS=ISL.THEME_IDS, breedName=ISL.breedName;
+
+// ── 讀房間的 key（只讀，規則在 island_common.js）：cc_room_v1.pet、cc_room_device_v1.theme ──
+var DEV=ISL.readDev();
+var themeKey=(THEME_IDS.indexOf(q.get('theme'))>=0) ? q.get('theme') : DEV.theme;
+var PET_CFG=ISL.readPets(q);
+
+// ── 顏色（依色調混色）：紅絨偏磚紅、金色鍍飾、奶油色牆；無紫紅 ──
+var BASE={ wall:'#e2d4b9', wallD:'#cbb898', fabric:'#7a3127', fabricD:'#55231c', gold:'#c9a256', goldD:'#97763c', ceil:'#e9dcc3', dome:'#efe4cd', domeT:'#f6eedc',
+  carpet:'#6c2a22', aisle:'#82352a', seat:'#913327', arm:'#4a3226', stage:'#5b4334', stageT:'#6b5141', back:'#1c1917', black:'#181614',
+  curtain:'#9a3428', curtainD:'#651f17', door:'#563b2a', booth:'#27303c', cream:'#efe4cc' };
+var gradeHex=ISL.makeGrade(themeKey);
+var C={}; for(var ck in BASE) C[ck]=gradeHex(BASE[ck]);
+ISL.applyUI(themeKey);
+
+if(!T || !hasGL()){ document.getElementById('noGL').classList.add('show'); return; }
+var canvas=document.getElementById('cv'), renderer;
+try{ renderer=new T.WebGLRenderer({canvas:canvas, antialias:true, alpha:false, powerPreference:'low-power'}); }
+catch(e){ document.getElementById('noGL').classList.add('show'); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, isTouch?1.5:2));
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.setClearColor(gradeHex('#1b1513'));
+var scene=new T.Scene();
+var camera=new T.PerspectiveCamera(56,1,0.05,140);
+var world=new T.Group(); scene.add(world);
+
+// ════════ 尺寸 ════════
+// 座標：x 向右、-z 是舞台、+z 是觀眾席後方；一樓地面前緣 y=0，往後每排升高（階梯式）
+var SH=1.0, PRO={x:7.5, y1:8.2, z:-6.5}, STAGE_FRONT=-5.0, BACKZ=-16.2, CURT_Z=-6.9;
+var AA={x0:-6.3, x1:6.3, z0:-12.2, z1:-7.4}; // 演員可站範圍（布幕線後方、拱框內）
+var HOUSE={x0:-12, x1:12, z0:-6.5, z1:15.6, h:13.5};
+var SW=1.0, ROW0=-2.4, ROW_D=1.2, NROW=15, RAKE=0.13, MY_ROW=7, CUSH=0.5, EYE=1.15;
+function rowZ(i){ return ROW0+i*ROW_D; } function rowY(i){ return Math.max(0,i)*ROW_D*RAKE; }
+function rowOf(z){ return clamp(Math.round((z-ROW0)/ROW_D),0,NROW-1); }
+function floorAt(z){ return z<ROW0-ROW_D/2 ? 0 : rowY(rowOf(z)); }
+var MYZ=rowZ(MY_ROW), MYY=rowY(MY_ROW);
+var EYE_P=new T.Vector3(0, MYY+EYE, MYZ+0.16); // 我的眼睛（坐姿）：座位中心略後
+var CENTER_K=[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6], SIDE_X=[8.9,9.9,10.9];
+var BAL={z0:10.2, soffit:4.8, tz0:10.36, tdz:0.95, ty0:5.4, tdy:0.5, n:5};
+var DOME={x:0, y:HOUSE.h, z:2.0, r:6.0};
+var BOOTH=new T.Vector3(0,9.7,15.3);
+var BOX_Z=[-3.5,-0.1,3.3], BOX_Y=[3.6,6.6];
+
+// ── 合併幾何（同咖啡聚落、教室）：多個小幾何體變換後收進同一個頂點色網格 ──
+var _dum=new T.Group(); _dum.rotation.order='YXZ'; var _v=new T.Vector3(), _cc=new T.Color(), _v2=new T.Vector3(), _v3=new T.Vector3();
+function GB(){ return {p:[], c:[]}; }
+function gbAt(px,py,pz,rx,ry,rz,sx,sy,sz){ _dum.position.set(px,py,pz); _dum.rotation.set(rx,ry,rz); _dum.scale.set(sx,sy,sz); _dum.updateMatrix(); }
+function gbGeo(b,geo,hex,jit,seed){ var P=geo.attributes.position.array, I=geo.index?geo.index.array:null, n=I?I.length:P.length/3, base=new T.Color(hex), m=_dum.matrix;
+  for(var t=0;t<n;t+=3){ var col=jit ? _cc.copy(base).multiplyScalar(1+(hash01(seed+':'+t)-0.5)*jit) : base;
+    for(var k=0;k<3;k++){ var vi=I?I[t+k]:t+k; _v.set(P[vi*3],P[vi*3+1],P[vi*3+2]).applyMatrix4(m); b.p.push(_v.x,_v.y,_v.z); b.c.push(col.r,col.g,col.b); } }
+  geo.dispose(); }
+function gbGeoV(b,geo,fn){ var P=geo.attributes.position.array, I=geo.index?geo.index.array:null, n=I?I.length:P.length/3, m=_dum.matrix; // 逐頂點上色（漸層背景、布幕皺褶）
+  for(var t=0;t<n;t++){ var vi=I?I[t]:t; _v.set(P[vi*3],P[vi*3+1],P[vi*3+2]).applyMatrix4(m); var c=fn(_v.x,_v.y,_v.z); b.p.push(_v.x,_v.y,_v.z); b.c.push(c.r,c.g,c.b); }
+  geo.dispose(); }
+function gbMesh(b,parent,o){ var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g.setAttribute('position',attr(new Float32Array(b.p),3)); g.setAttribute('color',attr(new Float32Array(b.c),3)); g.computeVertexNormals(); g.computeBoundingSphere();
+  var mo={vertexColors:true}, ex=(o&&o.m)||{}; for(var k in ex) mo[k]=ex[k]; var m=mesh(g,(o&&o.basic)?new T.MeshBasicMaterial(mo):mat('#ffffff',mo),0,0,0,parent,{cast:false,recv:false}); return m; }
+function gBox(b,w,h,d,x,y,z,hex,ry,jit,seed,rz){ gbAt(x,y,z,0,ry||0,rz||0,1,1,1); gbGeo(b,new T.BoxGeometry(w,h,d),hex,jit,seed||('b'+x+z+y)); }
+function gB(b,x0,x1,y0,y1,z0,z1,hex,jit){ var a=Math.min(x0,x1), c=Math.max(x0,x1), d=Math.min(z0,z1), e=Math.max(z0,z1); gBox(b,c-a,y1-y0,e-d,(a+c)/2,(y0+y1)/2,(d+e)/2,hex,0,jit); } // 用範圍描述的方塊
+function gCyl(b,rt,rb,h,seg,x,y,z,hex,rx,ry,rz,jit){ gbAt(x,y,z,rx||0,ry||0,rz||0,1,1,1); gbGeo(b,new T.CylinderGeometry(rt,rb,h,seg),hex,jit,'c'+x+y+z); }
+function gQuad(b,w,h,x,y,z,rx,ry,hex,jit,seed){ gbAt(x,y,z,rx||0,ry||0,0,1,1,1); gbGeo(b,new T.PlaneGeometry(w,h),hex,jit,seed); }
+function gIco(b,r,x,y,z,hex,det){ gbAt(x,y,z,0,0,0,1,1,1); gbGeo(b,new T.IcosahedronGeometry(r,det||0),hex); }
+function gTri(b,a,c,d,hex,want){ // 三角形：依想要的法線方向自動調整繞向（want＝[nx,ny,nz]）
+  _v.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]); _v2.set(d[0]-a[0],d[1]-a[1],d[2]-a[2]); _v3.crossVectors(_v,_v2);
+  if(want && _v3.x*want[0]+_v3.y*want[1]+_v3.z*want[2]<0){ var tmp=c; c=d; d=tmp; }
+  var col=new T.Color(hex); [a,c,d].forEach(function(v){ b.p.push(v[0],v[1],v[2]); b.c.push(col.r,col.g,col.b); }); }
+function gGrad(b,w,h,x,y,z,top,bot,segY){ var ct=new T.Color(top), cb=new T.Color(bot), y0=y-h/2; gbAt(x,y,z,0,0,0,1,1,1);
+  gbGeoV(b,new T.PlaneGeometry(w,h,1,segY||6),function(px,py){ return _cc.copy(cb).lerp(ct,clamp((py-y0)/h,0,1)).clone(); }); }
+function uvMesh(items,mt,parent){ var p=[], u=[]; // 保留 uv 的合併（出口燈共用一張貼圖）
+  items.forEach(function(it){ gbAt(it.x,it.y,it.z,0,it.ry||0,0,1,1,1); var g=new T.PlaneGeometry(it.w,it.h), P=g.attributes.position.array, U=g.attributes.uv.array, I=g.index.array;
+    for(var t=0;t<I.length;t++){ var vi=I[t]; _v.set(P[vi*3],P[vi*3+1],P[vi*3+2]).applyMatrix4(_dum.matrix); p.push(_v.x,_v.y,_v.z); u.push(U[vi*2],U[vi*2+1]); } g.dispose(); });
+  var g2=new T.PlaneGeometry(1,1,1,1); g2.setIndex(null); g2.deleteAttribute('normal'); g2.setAttribute('position',attr(new Float32Array(p),3)); g2.setAttribute('uv',attr(new Float32Array(u),2)); g2.computeBoundingSphere();
+  return mesh(g2,mt,0,0,0,parent,{cast:false,recv:false}); }
+var FONT='"PingFang TC","Heiti TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+
+// ════════ 燈光：觀眾席（半球光＋環境光，開演時調暗）、舞台兩盞染色燈、追光、座位旁一盞微光（照亮身旁的寵物） ════════
+var hemi=new T.HemisphereLight('#f4e8d6','#5a3a2c',1.0); scene.add(hemi);
+var amb=new T.AmbientLight('#ffffff',0.3); scene.add(amb);
+var washL=new T.PointLight('#ffffff',0,15,1), washR=new T.PointLight('#ffffff',0,15,1); washL.position.set(-3.8,SH+6.4,-7.8); washR.position.set(3.8,SH+6.4,-7.8); scene.add(washL); scene.add(washR);
+var follow=new T.PointLight('#fff0d6',0,6.5,1.2); scene.add(follow);
+var seatGlow=new T.PointLight('#ffd9aa',0.5,4.5,1.6); seatGlow.position.set(0.3,MYY+2.3,MYZ-0.9); scene.add(seatGlow);
+
+// ════════ 觀眾席：地面（階梯）、座椅、牆、包廂、樓座、天花、圓頂、拱框（靜態，一個網格） ════════
+var HB=GB(), GLOWH=GB(), GLOWS=GB(), SEATS=[], hallMesh, glowHMesh, glowSMesh, domeMesh, chanMesh;
+function seatAt(b,x,y,z,row,kind,k){ // 座椅（面向舞台 -z）：椅墊頂＝y＋0.5、椅背、右側扶手板
+  gB(b,x-0.42,x+0.42,y+0.34,y+CUSH,z-0.3,z+0.24,C.seat,0.07);
+  gB(b,x-0.39,x+0.39,y+0.42,y+0.98,z+0.25,z+0.37,C.seat,0.1); if(kind==='orch') gB(b,x-0.4,x+0.4,y+0.98,y+1.03,z+0.24,z+0.38,C.arm);
+  gB(b,x+0.46,x+0.54,y,y+0.7,z-0.24,z+0.34,C.arm,0.08);
+  SEATS.push({x:x, y:y, z:z, row:row, kind:kind, k:k}); }
+(function(){
+  var b=HB, H=HOUSE.h;
+  // 一樓地面：前方平地＋每排一階
+  gB(b,HOUSE.x0,HOUSE.x1,-0.2,0,STAGE_FRONT,ROW0-ROW_D/2,C.carpet,0.04);
+  for(var i=0;i<NROW;i++){ var z0=rowZ(i)-ROW_D/2, z1=i===NROW-1?HOUSE.z1:rowZ(i)+ROW_D/2, y=rowY(i);
+    gB(b,HOUSE.x0,HOUSE.x1,-0.2,y,z0,z1,C.carpet,0.05);
+    [-1,1].forEach(function(s){ gQuad(b,1.3,z1-z0,s*7.7,y+0.006,(z0+z1)/2,-Math.PI/2,0,C.aisle); // 側走道地毯
+      gB(GLOWH,s*7.06-0.06,s*7.06+0.06,y+0.02,y+0.05,z1-0.12,z1-0.04,'#ffcf8a'); }); // 走道階燈
+    CENTER_K.forEach(function(k){ seatAt(b,k*SW,y,rowZ(i),i,'orch',k); });
+    gB(b,-6.62,-6.54,y,y+0.7,rowZ(i)-0.24,rowZ(i)+0.34,C.arm);
+    SIDE_X.forEach(function(x){ [-1,1].forEach(function(s){ seatAt(b,s*x,y,rowZ(i),i,'side',s*x); }); });
+    gB(b,8.32,8.4,y,y+0.7,rowZ(i)-0.24,rowZ(i)+0.34,C.arm); gB(b,-8.4,-8.32,y,y+0.7,rowZ(i)-0.24,rowZ(i)+0.34,C.arm); }
+  // 側牆：奶油色牆面、下段紅絨、金色腰線、壁柱、壁燈、側門（含出口燈位置）
+  [-1,1].forEach(function(s){ var xw=s*HOUSE.x1;
+    gB(b,xw,xw+s*0.3,-0.2,H,HOUSE.z0,HOUSE.z1,C.wall);
+    gB(b,xw-s*0.03,xw,0,3.2,HOUSE.z0,HOUSE.z1,C.fabric,0.03);
+    gB(b,xw-s*0.06,xw,3.2,3.3,HOUSE.z0,HOUSE.z1,C.gold);
+    [-5.5,-1.8,1.6,5.2,8.7,12.2,15.2].forEach(function(z){ gB(b,xw-s*0.32,xw,0,H,z-0.25,z+0.25,C.wallD,0.04); gB(b,xw-s*0.4,xw,H-0.7,H-0.4,z-0.35,z+0.35,C.gold);
+      if(z>6 || z<-5){ gB(b,xw-s*0.42,xw-s*0.32,2.4,2.75,z-0.1,z+0.1,C.gold); gIco(GLOWH,0.11,xw-s*0.5,2.85,z,'#ffe0a8'); } });
+    gB(b,xw-s*0.05,xw,0,2.5,-5.0,-3.6,C.door); gB(b,xw-s*0.08,xw,2.5,2.62,-5.1,-3.5,C.gold); // 前側門
+    gB(b,xw-s*0.05,xw,rowY(9),rowY(9)+2.2,7.2,8.4,C.door); gB(b,xw-s*0.08,xw,rowY(9)+2.2,rowY(9)+2.3,7.1,8.5,C.gold); // 後側門
+    // 包廂：兩層、每層三間；地板、前欄（奶油底＋紅絨嵌板＋金扶手）、隔牆、頂上紅絨垂幔、深紅內牆
+    BOX_Y.forEach(function(y){ BOX_Z.forEach(function(z){ var xf=s*10.85;
+      gB(b,xf,xw,y-0.28,y,z-1.62,z+1.62,C.wall); gB(b,xf,xf+s*0.12,y,y+1.0,z-1.6,z+1.6,C.cream);
+      gB(b,xf-s*0.02,xf,y+0.22,y+0.78,z-1.35,z+1.35,C.fabric); gB(b,xf-s*0.03,xf+s*0.15,y+1.0,y+1.1,z-1.64,z+1.64,C.gold); gB(b,xf-s*0.03,xf+s*0.1,y-0.3,y-0.2,z-1.64,z+1.64,C.gold);
+      gB(b,xw-s*0.02,xw,y,y+2.9,z-1.55,z+1.55,C.fabricD);
+      [-1,1].forEach(function(e){ gB(b,xf,xw,y,y+2.95,z+e*1.62-0.06,z+e*1.62+0.06,C.wall); gB(b,xf,xf+s*0.22,y+1.15,y+2.6,z+e*1.45-0.13,z+e*1.45+0.13,C.curtain,0.08); });
+      gB(b,xf-s*0.02,xf+s*0.3,y+2.5,y+2.95,z-1.62,z+1.62,C.curtain,0.06); gB(b,xf-s*0.04,xf+s*0.3,y+2.45,y+2.5,z-1.62,z+1.62,C.gold);
+      gB(b,xf,xw,y+2.95,y+3.15,z-1.62,z+1.62,C.wall);
+      gIco(GLOWH,0.09,xw-s*0.4,y+1.9,z,'#ffd9a0'); }); }); });
+  // 後牆（樓座下兩扇門）、樓座（底板與嵌燈、前欄、五階座位）、放映室窗
+  gB(b,HOUSE.x0,HOUSE.x1,-0.2,H,HOUSE.z1,HOUSE.z1+0.3,C.wall);
+  [-6,6].forEach(function(x){ gB(b,x-0.9,x+0.9,rowY(NROW-1),4.15,HOUSE.z1-0.05,HOUSE.z1,C.door); gB(b,x-1.0,x+1.0,4.15,4.25,HOUSE.z1-0.08,HOUSE.z1,C.gold); });
+  gB(b,HOUSE.x0,HOUSE.x1,BAL.soffit-0.2,BAL.soffit,BAL.z0,HOUSE.z1,C.ceil);
+  for(var dx=-9;dx<=9;dx+=4.5) for(var dz=11.4;dz<15;dz+=1.6) gB(GLOWH,dx-0.12,dx+0.12,BAL.soffit-0.22,BAL.soffit-0.2,dz-0.12,dz+0.12,'#ffe8c0');
+  gB(b,HOUSE.x0,HOUSE.x1,BAL.soffit-0.2,6.25,BAL.z0,BAL.z0+0.16,C.cream);
+  gB(b,HOUSE.x0,HOUSE.x1,6.25,6.36,BAL.z0-0.06,BAL.z0+0.24,C.gold); gB(b,HOUSE.x0,HOUSE.x1,BAL.soffit-0.2,BAL.soffit-0.06,BAL.z0-0.04,BAL.z0+0.1,C.gold);
+  for(var px=-10.8;px<=10.81;px+=2.4){ gB(b,px+0.2,px+2.2,4.95,6.05,BAL.z0-0.02,BAL.z0,C.fabric,0.05); gB(b,px-0.06,px+0.06,4.7,6.25,BAL.z0-0.04,BAL.z0,C.gold); if(px<10) gIco(GLOWH,0.08,px+1.2,5.5,BAL.z0-0.08,'#ffdca6'); }
+  for(var j=0;j<BAL.n;j++){ var tz0=BAL.tz0+j*BAL.tdz, tz1=j===BAL.n-1?HOUSE.z1:tz0+BAL.tdz, ty=BAL.ty0+j*BAL.tdy;
+    gB(b,HOUSE.x0,HOUSE.x1,BAL.soffit,ty,tz0,tz1,C.carpet,0.05);
+    for(var sx=-10.5;sx<=10.51;sx+=1) seatAt(b,sx,ty,tz0+0.48,j,'bal',sx); }
+  gB(GLOWH,-1.4,1.4,9.0,10.3,HOUSE.z1-0.03,HOUSE.z1-0.01,'#3b4a5e'); gB(b,-1.55,1.55,8.85,10.45,HOUSE.z1-0.02,HOUSE.z1,C.goldD); // 放映室窗（追光從這裡打）
+  // 天花板：圓頂周圍是方形藻井，圓頂開口用三角形補滿（方形扣掉圓）
+  var S2=6.6, cz=DOME.z, R=DOME.r;
+  gB(b,HOUSE.x0,HOUSE.x1,H,H+0.3,HOUSE.z0,cz-S2,C.ceil); gB(b,HOUSE.x0,HOUSE.x1,H,H+0.3,cz+S2,HOUSE.z1,C.ceil);
+  gB(b,HOUSE.x0,-S2,H,H+0.3,cz-S2,cz+S2,C.ceil); gB(b,S2,HOUSE.x1,H,H+0.3,cz-S2,cz+S2,C.ceil);
+  var N=36; for(var k=0;k<N;k++){ var a0=k/N*Math.PI*2, a1=(k+1)/N*Math.PI*2;
+    function sq(a){ var c=Math.cos(a), s=Math.sin(a), m=Math.max(Math.abs(c),Math.abs(s)); return [c/m*S2, H, cz+s/m*S2]; }
+    var p0=[Math.cos(a0)*R,H,cz+Math.sin(a0)*R], p1=[Math.cos(a1)*R,H,cz+Math.sin(a1)*R], q0=sq(a0), q1=sq(a1);
+    gTri(b,p0,p1,q1,C.ceil,[0,-1,0]); gTri(b,p0,q1,q0,C.ceil,[0,-1,0]); }
+  [-S2,S2].forEach(function(e){ gB(b,-S2-0.2,S2+0.2,H-0.3,H,cz+e-0.2,cz+e+0.2,C.gold); gB(b,e-0.2,e+0.2,H-0.3,H,cz-S2,cz+S2,C.gold); });
+  [-9.3,9.3].forEach(function(x){ gB(b,x-0.18,x+0.18,H-0.25,H,HOUSE.z0,HOUSE.z1,C.goldD); });
+  [-5.6,11.6].forEach(function(z){ gB(b,HOUSE.x0,HOUSE.x1,H-0.25,H,z-0.18,z+0.18,C.goldD); });
+  gbAt(DOME.x,H-0.02,cz,Math.PI/2,0,0,1,1,1); gbGeo(b,new T.TorusGeometry(R+0.05,0.16,4,48),C.gold);
+  for(var r=0;r<12;r++){ gbAt(DOME.x,H,cz,0,r/12*Math.PI*2,0,1,1,1); gbGeo(b,new T.TorusGeometry(R-0.04,0.07,4,10,Math.PI/2),C.gold); } // 圓頂金色肋
+  // 舞台：台面、木條紋、前緣金飾、腳燈；後台牆、側翼黑幕
+  gB(b,-11.5,11.5,0,SH,BACKZ,STAGE_FRONT,C.stage); gB(b,-11,11,SH-0.1,SH,STAGE_FRONT-0.02,STAGE_FRONT+0.04,C.gold);
+  gB(b,-11,11,0,SH-0.1,STAGE_FRONT,STAGE_FRONT+0.02,C.wood||C.arm);
+  for(var pz=STAGE_FRONT-0.25;pz>PRO.z-0.1;pz-=0.5) gQuad(b,22.8,0.47,0,SH+0.004,pz,-Math.PI/2,0,C.stageT,0.06,'pl'+pz);
+  for(var fx=-7;fx<=7.01;fx+=0.5) gIco(GLOWS,0.055,fx,SH+0.03,STAGE_FRONT-0.14,'#ffe2a6');
+  gB(b,-11.5,11.5,0,H,BACKZ-0.3,BACKZ,C.back); [-1,1].forEach(function(s){ gB(b,s*11.5,s*11.8,0,H,BACKZ,PRO.z-0.25,C.back); });
+  gB(b,-11.5,11.5,H-0.3,H,BACKZ,PRO.z-0.25,C.back);
+  [-1,1].forEach(function(s){ gB(b,s*7.45,s*9.2,SH,SH+7.6,-9.06,-8.94,C.black); }); gB(b,-9.2,9.2,SH+7.25,SH+8.6,-9.06,-8.94,C.black); // 側翼黑幕與上方橫幕（只一道，讓背景幕整片露出）
+  // 拱框牆（中間開口 ±7.5 × 高 SH～8.2）＋金色鍍飾：壁柱、柱礎柱頭、楣梁、招牌底、頂飾、上角圓弧
+  gB(b,HOUSE.x0,-PRO.x,0,H,PRO.z-0.25,PRO.z,C.wall); gB(b,PRO.x,HOUSE.x1,0,H,PRO.z-0.25,PRO.z,C.wall); gB(b,-PRO.x,PRO.x,PRO.y1,H,PRO.z-0.25,PRO.z,C.wall);
+  [-1,1].forEach(function(s){ var xa=s*PRO.x, xb=s*(PRO.x+0.75);
+    gB(b,xa,xb,SH,PRO.y1,PRO.z,PRO.z+0.25,C.gold,0.04); gB(b,xa-s*0.08,xb+s*0.08,SH,SH+0.42,PRO.z,PRO.z+0.33,C.goldD); gB(b,xa-s*0.08,xb+s*0.08,PRO.y1-0.42,PRO.y1,PRO.z,PRO.z+0.33,C.goldD);
+    [0.22,0.52].forEach(function(f){ var x=s*(PRO.x+f); gB(b,x-0.05,x+0.05,SH+0.5,PRO.y1-0.5,PRO.z+0.25,PRO.z+0.28,C.goldD); });
+    gB(b,s*(PRO.x+1.2),s*(PRO.x+3.6),1.2,PRO.y1-0.6,PRO.z,PRO.z+0.03,C.fabric,0.04); gB(b,s*(PRO.x+1.12),s*(PRO.x+3.68),PRO.y1-0.6,PRO.y1-0.5,PRO.z,PRO.z+0.05,C.gold);
+    var cx0=s*(PRO.x-1.2), cy0=PRO.y1-1.2, cn=[s*PRO.x,PRO.y1,PRO.z+0.02], M=8; // 上角：角落到圓弧之間補成金色（拱形開口）
+    for(var m=0;m<M;m++){ var a0=m/M*Math.PI/2, a1=(m+1)/M*Math.PI/2; gTri(b,cn,[cx0+s*Math.cos(a0)*1.2,cy0+Math.sin(a0)*1.2,PRO.z+0.02],[cx0+s*Math.cos(a1)*1.2,cy0+Math.sin(a1)*1.2,PRO.z+0.02],C.gold,[0,0,1]); }
+    gbAt(cx0,cy0,PRO.z+0.06,0,s<0?Math.PI:0,0,1,1,1); gbGeo(b,new T.TorusGeometry(1.2,0.07,4,10,Math.PI/2),C.goldD); });
+  gB(b,-8.6,8.6,PRO.y1,PRO.y1+0.3,PRO.z,PRO.z+0.3,C.gold); gB(b,-8.6,8.6,PRO.y1+0.3,PRO.y1+1.75,PRO.z,PRO.z+0.22,C.cream); gB(b,-8.8,8.8,PRO.y1+1.75,PRO.y1+1.97,PRO.z,PRO.z+0.4,C.gold);
+  gB(b,-3.8,3.8,PRO.y1+0.36,PRO.y1+1.7,PRO.z+0.22,PRO.z+0.27,C.goldD);
+  gbAt(0,PRO.y1+2.55,PRO.z+0.2,0,0,0,1,1,1); gbGeo(b,new T.TorusGeometry(0.5,0.08,5,20),C.gold); gbAt(0,PRO.y1+2.55,PRO.z+0.16,0,0,0,1,1,1); gbGeo(b,new T.CircleGeometry(0.46,16),C.goldD);
+  [-1,1].forEach(function(s){ gbAt(s*0.95,PRO.y1+2.25,PRO.z+0.2,0,0,s<0?Math.PI*0.5:0,1,1,1); gbGeo(b,new T.TorusGeometry(0.32,0.06,4,10,Math.PI*1.3),C.gold); });
+  // 布幕上方的固定垂幔（五段弧形，紅絨皺褶）＋金色流蘇
+  var VW=15.6, VH=1.25, vy=PRO.y1-0.5, vz=CURT_Z+0.14; gbAt(0,0,0,0,0,0,1,1,1);
+  var vg=new T.PlaneGeometry(VW,VH,80,1), VP=vg.attributes.position;
+  for(var vi=0;vi<VP.count;vi++){ var x=VP.getX(vi), y=VP.getY(vi), u=(x+VW/2)/VW, fr=(u*5)%1;
+    if(y<0) y=-VH/2+0.42*(1-Math.sin(Math.PI*fr)); VP.setXYZ(vi,x,y+vy,vz+0.07*Math.sin(u*80*Math.PI/2)); }
+  gbGeoV(b,vg,function(x,y,z){ return _cc.set(C.curtainD).lerp(new T.Color(C.curtain),clamp((z-vz)/0.14+0.5,0,1)).clone(); });
+  for(var tq=0;tq<=5;tq++){ var tx=-VW/2+tq*VW/5; gbAt(clamp(tx,-7.6,7.6),vy-0.25,vz+0.1,Math.PI,0,0,1,1,1); gbGeo(b,new T.ConeGeometry(0.08,0.32,6),C.gold); }
+  gB(b,-7.8,7.8,vy+VH/2-0.06,vy+VH/2+0.04,vz+0.08,vz+0.16,C.gold);
+  hallMesh=gbMesh(b,world,{});
+  // 圓頂（從裡面看：BackSide）：底部奶油、往頂端更亮，靠底一圈淡金
+  var dg=new T.SphereGeometry(R,28,10,0,Math.PI*2,0,Math.PI/2), DP=dg.attributes.position, dc=new Float32Array(DP.count*3), c0=new T.Color(C.dome), c1=new T.Color(C.domeT), cg=new T.Color(C.gold);
+  for(var di=0;di<DP.count;di++){ var hy=DP.getY(di)/R; _cc.copy(c0).lerp(c1,hy); if(hy<0.16) _cc.lerp(cg,0.45); dc[di*3]=_cc.r; dc[di*3+1]=_cc.g; dc[di*3+2]=_cc.b; }
+  dg.setAttribute('color',attr(dc,3)); domeMesh=mesh(dg,mat('#ffffff',{vertexColors:true, side:1}),DOME.x,H,cz,world,{cast:false,recv:false});
+  // 大吊燈：三層金環＋水晶（發光）＋吊桿
+  var cb=GB(), CY=11.0; gCyl(cb,0.04,0.04,H+R-CY-0.6,5,0,(CY+0.6+H+R)/2,cz,C.gold);
+  [[1.35,CY,18],[0.9,CY+0.5,12],[0.48,CY+0.95,8]].forEach(function(t,ti){ gbAt(0,t[1],cz,Math.PI/2,0,0,1,1,1); gbGeo(cb,new T.TorusGeometry(t[0],0.05,4,28),C.gold);
+    for(var n=0;n<t[2];n++){ var a=n/t[2]*Math.PI*2; gIco(GLOWH,0.085,Math.cos(a)*t[0],t[1]-0.12,cz+Math.sin(a)*t[0],'#fff0c8'); gIco(GLOWH,0.05,Math.cos(a)*t[0],t[1]-0.3,cz+Math.sin(a)*t[0],'#ffe6b0'); } });
+  gIco(GLOWH,0.22,0,CY-0.45,cz,'#fff2d0',1); gCyl(cb,0.5,0.12,0.5,10,0,CY+1.35,cz,C.gold);
+  chanMesh=gbMesh(cb,world,{});
+  glowHMesh=gbMesh(GLOWH,world,{basic:true}); glowSMesh=gbMesh(GLOWS,world,{basic:true});
+})();
+
+// ── 招牌（原創劇名）與出口燈（canvas 貼圖、不透明） ──
+var SHOW_TITLE='燈火與晚風', SHOW_TITLE_EN='OF LANTERNS AND EVENING WIND';
+var signMesh, exitMesh;
+(function(){
+  var tex=canvasTex(1024,192,function(g,w,h){ g.fillStyle='#2a1c15'; g.fillRect(0,0,w,h); g.strokeStyle='#d9b46a'; g.lineWidth=6; g.strokeRect(10,10,w-20,h-20); g.lineWidth=2; g.strokeRect(22,22,w-44,h-44);
+    g.fillStyle='#ffe3a6'; for(var i=0;i<44;i++){ var x=34+i*(w-68)/43; [36,h-36].forEach(function(y){ g.beginPath(); g.arc(x,y,5,0,7); g.fill(); }); }
+    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f7e3b6'; g.font='700 74px '+FONT; g.fillText(SHOW_TITLE,w/2,h/2-14);
+    g.fillStyle='#d9b46a'; g.font='600 22px Verdana,sans-serif'; g.fillText(SHOW_TITLE_EN.split('').join(' '),w/2,h/2+40); });
+  signMesh=mesh(new T.PlaneGeometry(7.2,1.35),new T.MeshBasicMaterial({map:tex}),0,PRO.y1+1.03,PRO.z+0.31,world,{cast:false,recv:false});
+  var et=canvasTex(256,128,function(g,w,h){ g.fillStyle='#2f8a58'; g.fillRect(0,0,w,h); g.fillStyle='#f4f7f2'; g.font='700 64px '+FONT; g.textAlign='center'; g.textBaseline='middle'; g.fillText('出口',w*0.58,h/2+2);
+    g.strokeStyle='#f4f7f2'; g.lineWidth=7; g.lineCap='round'; g.beginPath(); g.arc(40,34,9,0,7); g.fillStyle='#f4f7f2'; g.fill(); g.beginPath(); g.moveTo(38,46); g.lineTo(32,74); g.lineTo(46,96); g.moveTo(32,74); g.lineTo(20,98); g.moveTo(36,52); g.lineTo(52,64); g.moveTo(36,52); g.lineTo(22,62); g.stroke(); });
+  exitMesh=uvMesh([{x:-11.9,y:2.9,z:-4.3,w:0.7,h:0.35,ry:Math.PI/2},{x:11.9,y:2.9,z:-4.3,w:0.7,h:0.35,ry:-Math.PI/2},{x:-11.9,y:rowY(9)+2.6,z:7.8,w:0.7,h:0.35,ry:Math.PI/2},{x:11.9,y:rowY(9)+2.6,z:7.8,w:0.7,h:0.35,ry:-Math.PI/2},
+    {x:-6,y:4.42,z:HOUSE.z1-0.03,w:0.6,h:0.3,ry:Math.PI},{x:6,y:4.42,z:HOUSE.z1-0.03,w:0.6,h:0.3,ry:Math.PI},{x:-9,y:9.4,z:HOUSE.z1-0.03,w:0.7,h:0.35,ry:Math.PI},{x:9,y:9.4,z:HOUSE.z1-0.03,w:0.7,h:0.35,ry:Math.PI}],new T.MeshBasicMaterial({map:et}),world);
+})();
+
+// ── 主布幕：左右兩片紅絨（皺褶＝位移加明暗頂點色），開幕時往兩側收攏 ──
+var CW=PRO.x+0.5, CH=PRO.y1-SH+0.35, curtL, curtR, FOLD_N=26;
+(function(){
+  function half(){ var g=new T.PlaneGeometry(CW,CH,FOLD_N*4,1), P=g.attributes.position, col=new Float32Array(P.count*3), cA=new T.Color(C.curtain), cD=new T.Color(C.curtainD);
+    for(var i=0;i<P.count;i++){ var x=P.getX(i)+CW/2, y=P.getY(i)+CH/2, ph=x/CW*FOLD_N*Math.PI*2; P.setXYZ(i,x,y,0.1*Math.sin(ph)); _cc.copy(cD).lerp(cA,0.5+0.5*Math.sin(ph+0.9)); col[i*3]=_cc.r; col[i*3+1]=_cc.g; col[i*3+2]=_cc.b; }
+    g.setAttribute('color',attr(col,3)); g.computeVertexNormals(); return g; }
+  curtL=mesh(half(),mat('#ffffff',{vertexColors:true, side:T.DoubleSide}),-CW,SH,CURT_Z,world,{cast:false,recv:false});
+  curtR=mesh(half(),mat('#ffffff',{vertexColors:true, side:T.DoubleSide}),CW,SH,CURT_Z-0.05,world,{cast:false,recv:false}); curtR.scale.x=-1;
+})();
+var CURT_OPEN=0.13; // 全開時剩下的寬度比例（收在拱框兩側）
+function curtainSet(k){ var s=lerp(CURT_OPEN,1,k); curtL.scale.x=s; curtR.scale.x=-s; }
+// 點舞台用的隱形平面（拱框開口）
+var stageHit=mesh(new T.PlaneGeometry(PRO.x*2,PRO.y1-SH),new T.MeshBasicMaterial({visible:false}),0,(PRO.y1+SH)/2,PRO.z-0.3,world,{cast:false,recv:false});
+
+// 追光光柱：從放映室打到主角（單色低不透明度、加法混色，不用漸層貼圖）
+var BEAM_F=0.45; // 光柱只畫靠舞台這一段（從放映室到主角的後 55%），不在頭頂上方形成一大片
+var beam=mesh(new T.CylinderGeometry(0.85*BEAM_F,0.85,1,18,1,true),new T.MeshBasicMaterial({color:'#fff1d0', transparent:true, opacity:0.05, depthWrite:false, blending:2, side:T.DoubleSide}),0,0,0,world,{cast:false,recv:false});
+beam.renderOrder=3; beam.visible=false;
+var _up=new T.Vector3(0,1,0), _dir=new T.Vector3();
+function beamTo(x,y,z){ _dir.set(BOOTH.x-x,BOOTH.y-y,BOOTH.z-z); var L=_dir.length(); _dir.multiplyScalar(1/L); var Lv=L*(1-BEAM_F); beam.scale.set(1,Lv,1); beam.position.set(x+_dir.x*Lv/2,y+_dir.y*Lv/2,z+_dir.z*Lv/2); beam.quaternion.setFromUnitVectors(_up,_dir); }
+
+// ════════ 四幕布景（全部原創）：每幕一個受光網格＋一個發光網格（窗、燈、月亮），只顯示當前這一幕 ════════
+function ov(b,hex,jit,seed){ gQuad(b,22.6,8.6,0,SH+0.008,-11.3,-Math.PI/2,0,hex,jit,seed); } // 台面覆蓋（布幕線後方）
+var ACTS=[
+  {id:'roof', name:'天台上的約定', wash:['#5d79c8','#8fa6dc'], spot:'#ffe6bf', solo:[-0.6,-8.4],
+    start:[[-1.8,-9.8],[3.4,-10.6],[-4.8,-10.4],[-3.4,-8.4],[0.9,-11.3],[4.6,-8.6]], line:[[-4.4,-10.6],[-1.5,-11.1],[1.5,-11.1],[3.9,-10.6]],
+    obst:[{k:'b', x0:4.45, x1:6.15, z0:-11.85, z1:-11.2}],
+    build:function(L,G){ gGrad(L,23,12.5,0,SH+6.2,-15.9,'#1a2442','#41507a',8); gbAt(4.6,SH+7.4,-15.85,0,0,0,1,1,1); gbGeo(G,new T.CircleGeometry(0.75,24),'#f1e9cf');
+      for(var i=0;i<46;i++) gQuad(G,0.07,0.07,-10.5+hash01('st'+i)*21,SH+5.2+hash01('sy'+i)*5.8,-15.86,0,0,'#e8e4d6');
+      for(var k=0;k<16;k++){ var w=1.0+hash01('bw'+k)*0.7, h=1.6+hash01('bh'+k)*4.2, x=-11+k*1.45+(hash01('bx'+k)-0.5)*0.3, z=-14.9-hash01('bz'+k)*0.5;
+        gB(L,x-w/2,x+w/2,SH,SH+h,z-0.5,z+0.5,'#262c40',0.25);
+        for(var wy=SH+0.5;wy<SH+h-0.3;wy+=0.45) for(var wx=x-w/2+0.22;wx<x+w/2-0.15;wx+=0.3) if(hash01('wn'+k+wy+wx)<0.32) gQuad(G,0.15,0.22,wx,wy,z+0.505,0,0,hash01('wc'+k+wx)<0.5?'#f0cf86':'#e9d9b0'); }
+      ov(L,'#4b4a4f',0.08,'rf'); gB(L,-11,11,SH,SH+0.75,-13.1,-12.8,'#6f6a63',0.05); gB(L,-11,11,SH+0.75,SH+0.85,-13.15,-12.75,'#8a857c');
+      [[-6.1,-14.4],[-5.1,-14.4],[-6.1,-13.5],[-5.1,-13.5]].forEach(function(p){ gCyl(L,0.06,0.06,2.4,5,p[0],SH+1.2,p[1],'#3d3530'); });
+      gCyl(L,0.85,0.85,1.5,12,-5.6,SH+3.15,-13.95,'#7a5a40',0,0,0,0.12); gbAt(-5.6,SH+4.2,-13.95,0,0,0,1,1,1); gbGeo(L,new T.ConeGeometry(0.95,0.6,12),'#5e4632');
+      gB(L,3.0,3.7,SH,SH+2.2,-13.9,-13.3,'#7a4f3e'); [-6.9,6.9].forEach(function(x){ gCyl(L,0.05,0.06,3.4,5,x,SH+1.7,-12.35,'#3b3530'); });
+      var P0=[-6.9,SH+3.3], P1=[6.9,SH+3.3], NB=22, prev=null; for(var n=0;n<=NB;n++){ var u=n/NB, x=lerp(P0[0],P1[0],u), y=lerp(P0[1],P1[1],u)-0.75*4*u*(1-u); if(n>0&&n<NB) gIco(G,0.07,x,y-0.08,-12.35,'#ffd98a');
+        if(prev){ var dx=x-prev[0], dy=y-prev[1]; gBox(L,Math.hypot(dx,dy),0.02,0.02,(x+prev[0])/2,(y+prev[1])/2,-12.35,'#2a2624',0,0,null,Math.atan2(dy,dx)); } prev=[x,y]; }
+      gB(L,4.5,6.1,SH+0.4,SH+0.48,-11.75,-11.3,'#8a6440'); gB(L,4.5,6.1,SH+0.5,SH+0.92,-11.8,-11.72,'#8a6440'); [4.6,6.0].forEach(function(x){ gB(L,x-0.05,x+0.05,SH,SH+0.4,-11.75,-11.3,'#3b3530'); }); } },
+  {id:'harbor', name:'霧笛碼頭', wash:['#e3a36b','#76a6ad'], spot:'#fff0d4', solo:[0.8,-8.4],
+    start:[[2.0,-9.6],[-3.2,-10.4],[4.8,-10.4],[3.2,-8.4],[-0.9,-11.3],[-4.4,-8.6]], line:[[-3.8,-10.4],[-1.3,-11.0],[1.3,-11.0],[3.8,-10.4]],
+    obst:[{k:'b', x0:-6.4, x1:-4.6, z0:-12.0, z1:-11.0},{k:'c', x:5.7, z:-8.0, r:0.24},{k:'c', x:5.0, z:-11.4, r:0.36}],
+    build:function(L,G){ gGrad(L,23,12.5,0,SH+6.2,-15.9,'#56708f','#e8a676',8); gbAt(-3.2,SH+2.1,-15.85,0,0,0,1,1,1); gbGeo(G,new T.CircleGeometry(1.1,24),'#f7c47e');
+      gGrad(L,23,2.2,0,SH+1.1,-15.7,'#5f86a0','#2f566e',2); for(var r=0;r<6;r++) gQuad(G,1.6-r*0.18,0.05,-3.2+(hash01('sr'+r)-0.5)*0.4,SH+1.9-r*0.27,-15.65,0,0,'#f1b779');
+      gCyl(L,0.45,0.7,4.6,10,6.8,SH+2.3,-14.8,'#ece4d6'); [1.2,3.0].forEach(function(y){ gCyl(L,0.66-y*0.05,0.69-y*0.05,0.5,10,6.8,SH+y,-14.8,'#a64a3a'); });
+      gCyl(L,0.7,0.7,0.12,10,6.8,SH+4.62,-14.8,'#3a3532'); gCyl(G,0.36,0.36,0.55,8,6.8,SH+4.96,-14.8,'#ffe2a0'); gbAt(6.8,SH+5.48,-14.8,0,0,0,1,1,1); gbGeo(L,new T.ConeGeometry(0.5,0.5,8),'#a64a3a');
+      gB(L,-10.5,-3.6,SH,SH+1.5,-14.6,-13.4,'#3d3734'); gB(L,-10.55,-3.55,SH+1.18,SH+1.33,-14.62,-13.38,'#a64a3a'); gB(L,-8.4,-6.0,SH+1.5,SH+2.6,-14.4,-13.6,'#e4dccb');
+      [-7.9,-7.2,-6.5].forEach(function(x){ gQuad(G,0.36,0.3,x,SH+2.1,-13.59,0,0,'#ffd99a'); });
+      [-9.2,-5.0].forEach(function(x){ gCyl(L,0.07,0.09,5.2,6,x,SH+4.1,-14.0,'#5a4130'); gBox(L,2.6,0.07,0.07,x,SH+5.2,-14.0,'#5a4130'); gBox(L,3.0,0.025,0.025,x+0.9,SH+3.8,-14.0,'#2a2624',0,0,null,-0.9); });
+      for(var pz=-15.6;pz<-7.0;pz+=0.45) gQuad(L,22.6,0.43,0,SH+0.008,pz+0.22,-Math.PI/2,0,(Math.round(pz*20)%2)?'#8a6a4a':'#7c5e40',0.1,'pk'+pz);
+      for(var px=-10.8;px<=10.81;px+=1.8) gCyl(L,0.16,0.16,1.1,7,px,SH+0.55,-12.9,'#5a4130');
+      gB(L,-6.3,-5.5,SH,SH+0.8,-11.95,-11.15,'#9a7650',0.1); gB(L,-5.45,-4.65,SH,SH+0.8,-11.85,-11.05,'#9a7650',0.1); gB(L,-5.95,-5.15,SH+0.8,SH+1.6,-11.9,-11.1,'#a58058',0.1);
+      gCyl(L,0.2,0.22,0.5,8,5.7,SH+0.25,-8.0,'#2f2c2a'); gCyl(L,0.25,0.25,0.07,8,5.7,SH+0.52,-8.0,'#2f2c2a');
+      gbAt(5.0,SH+0.08,-11.4,Math.PI/2,0,0,1,1,1); gbGeo(L,new T.TorusGeometry(0.27,0.07,5,14),'#c8b48a');
+      gCyl(L,0.06,0.08,3.2,6,-6.75,SH+1.6,-8.2,'#2e2a28'); gB(G,-6.92,-6.58,SH+3.2,SH+3.55,-8.37,-8.03,'#ffd590'); } },
+  {id:'ball', name:'燭光舞會', wash:['#f3c07a','#f0d9a6'], spot:'#fff3dc', solo:[-1.0,-8.4],
+    start:[[-0.8,-11.4],[0.8,-11.4],[-4.6,-9.2],[-2.6,-8.4],[2.6,-8.4],[4.6,-9.2]], line:[[-4.5,-10.8],[-1.5,-11.4],[1.5,-11.4],[4.5,-10.8]], obst:[],
+    build:function(L,G){ gB(L,-11.5,11.5,SH,SH+9,-15.95,-15.7,'#d9c59c'); gB(L,-11.5,11.5,SH,SH+1.2,-15.7,-15.62,'#b89a6a');
+      [-8.0,-3.2,3.2,8.0].forEach(function(x){ gB(L,x-0.25,x+0.25,SH,SH+8.2,-15.7,-15.5,'#c4a062'); });
+      [-5.6,5.6].forEach(function(x){ gQuad(G,2.0,3.2,x,SH+3.6,-15.6,0,0,'#33476e'); gbAt(x,SH+5.2,-15.6,0,0,0,1,1,1); gbGeo(G,new T.CircleGeometry(1.0,16,0,Math.PI),'#33476e');
+        gB(L,x-0.04,x+0.04,SH+2.0,SH+6.2,-15.58,-15.54,'#c4a062'); gB(L,x-1.0,x+1.0,SH+3.95,SH+4.03,-15.58,-15.54,'#c4a062'); [-1,1].forEach(function(e){ gB(L,x+e*1.15-0.22,x+e*1.15+0.22,SH+1.6,SH+6.5,-15.55,-15.35,'#9a3428',0.1); }); });
+      for(var i=0;i<9;i++){ var y=SH+0.2*(i+1), z0=-12.35-i*0.36; gB(L,-2.3,2.3,SH,y,z0,-15.5,'#e8dcc0',0.05); gQuad(L,1.6,0.34,0,y+0.005,z0-0.18,-Math.PI/2,0,'#9a3428'); gQuad(L,1.6,0.2,0,y-0.1,z0+0.005,0,0,'#8a2e24'); }
+      [-1,1].forEach(function(s){ var ang=Math.atan2(1.8,3.24); gbAt(s*2.25,SH+1.85,-13.95,ang,0,0,1,1,1); gbGeo(L,new T.BoxGeometry(0.08,0.08,3.75),'#c4a062');
+        for(var pi=0;pi<9;pi+=2) gB(L,s*2.25-0.03,s*2.25+0.03,SH+0.2*(pi+1),SH+0.2*(pi+1)+0.9,-12.55-pi*0.36,-12.49-pi*0.36,'#c4a062'); });
+      [-5.4,5.4].forEach(function(x){ gB(L,x-0.42,x+0.42,SH,SH+0.4,-13.1,-12.3,'#d8ccb0'); gCyl(L,0.28,0.3,5.6,12,x,SH+3.2,-12.7,'#efe4cc'); gB(L,x-0.42,x+0.42,SH+6.0,SH+6.35,-13.1,-12.3,'#c4a062'); });
+      gCyl(L,0.03,0.03,1.9,4,0,SH+7.55,-10.2,'#c4a062'); gbAt(0,SH+6.6,-10.2,Math.PI/2,0,0,1,1,1); gbGeo(L,new T.TorusGeometry(0.8,0.05,4,20),'#c4a062');
+      for(var n=0;n<12;n++){ var a=n/12*Math.PI*2; gIco(G,0.08,Math.cos(a)*0.8,SH+6.48,-10.2+Math.sin(a)*0.8,'#fff0c8'); } for(var n2=0;n2<8;n2++){ var a2=n2/8*Math.PI*2; gIco(G,0.06,Math.cos(a2)*0.45,SH+6.85,-10.2+Math.sin(a2)*0.45,'#fff0c8'); }
+      for(var tx=-11;tx<11;tx+=1) for(var tz=-15.6;tz<-7.0;tz+=1) gQuad(L,0.98,0.98,tx+0.5,SH+0.008,tz+0.5,-Math.PI/2,0,((Math.round(tx)+Math.round(tz))%2)?'#e9dfc8':'#9c8466',0.05,'mb'+tx+tz);
+      [-6.85,6.85].forEach(function(x){ gCyl(L,0.28,0.22,0.5,8,x,SH+0.25,-10.6,'#b89452'); for(var f=0;f<7;f++){ var a=f/7*Math.PI*2; gbAt(x+Math.cos(a)*0.3,SH+0.9,-10.6+Math.sin(a)*0.3,Math.sin(a)*0.7,0,-Math.cos(a)*0.7,1,1,1); gbGeo(L,new T.BoxGeometry(0.1,0.9,0.03),'#4f6b46'); } }); } },
+  {id:'rain', name:'雨中街角', wash:['#7896b6','#a8b8c8'], spot:'#eef3ff', solo:[0.2,-8.6],
+    start:[[-2.2,-9.2],[2.8,-10.0],[-5.2,-9.4],[-0.6,-11.2],[1.4,-8.2],[5.0,-8.8]], line:[[-3.6,-10.0],[-1.2,-10.9],[1.2,-10.9],[3.4,-10.2]],
+    obst:[{k:'c', x:-4.6, z:-10.9, r:0.26},{k:'b', x0:3.05, x1:4.75, z0:-12.05, z1:-11.35}],
+    build:function(L,G){ gGrad(L,23,12.5,0,SH+6.2,-15.9,'#252d39','#4f5a66',8);
+      for(var k=0;k<10;k++){ var x=-10.5+k*2.3, h=4+hash01('fb'+k)*4; gB(L,x-1.05,x+1.05,SH,SH+h,-15.6,-15.2,'#2e3540',0.15); if(hash01('fw'+k)<0.6) gQuad(G,0.3,0.4,x+0.3,SH+h-1.2,-15.19,0,0,'#c9b27e'); }
+      gB(L,-11,-1.6,SH,SH+6.0,-14.2,-13.8,'#8b6f5a',0.05); gQuad(G,5.0,2.0,-6.7,SH+1.6,-13.79,0,0,'#f2cf90'); gB(L,-9.3,-4.1,SH+2.6,SH+2.72,-13.8,-13.7,'#4a3a2e'); [-8.0,-6.7,-5.4].forEach(function(x){ gB(L,x-0.04,x+0.04,SH+0.6,SH+2.6,-13.79,-13.72,'#4a3a2e'); });
+      gB(L,-3.6,-2.4,SH,SH+2.4,-13.79,-13.72,'#4a3a2e'); [-8.6,-6.2,-3.8].forEach(function(x){ gQuad(G,0.8,1.0,x,SH+4.4,-13.79,0,0,hash01('uw'+x)<0.5?'#e6cf98':'#d9c08a'); });
+      for(var st=0;st<8;st++){ gbAt(-9.3+st*0.65+0.325,SH+3.05,-13.2,0.5,0,0,1,1,1); gbGeo(L,new T.BoxGeometry(0.65,0.05,1.3),st%2?'#efe4cc':'#4f6e64'); }
+      gB(L,1.6,11,SH,SH+7.0,-14.4,-14.0,'#6f7a84',0.05); for(var r=0;r<3;r++) for(var c=0;c<4;c++){ var wx=2.9+c*2.2, wy=SH+1.6+r*1.8; if(hash01('rw'+r+c)<0.55) gQuad(G,0.9,1.1,wx,wy,-13.99,0,0,'#e9d39a'); else gB(L,wx-0.45,wx+0.45,wy-0.55,wy+0.55,-14.0,-13.98,'#3a4048'); }
+      ov(L,'#3f4349',0.06,'st'); gB(L,-11,11,SH,SH+0.12,-12.65,-12.35,'#8d8a84'); gQuad(L,22,1.4,0,SH+0.012,-13.35,-Math.PI/2,0,'#7d7a74',0.08,'sw');
+      gCyl(L,0.07,0.1,3.6,6,-4.6,SH+1.8,-10.9,'#2e2a28'); gCyl(L,0.16,0.2,0.25,8,-4.6,SH+0.12,-10.9,'#2e2a28'); gBox(L,0.6,0.05,0.05,-4.35,SH+3.55,-10.9,'#2e2a28'); gIco(G,0.22,-4.05,SH+3.4,-10.9,'#ffe1a2',1);
+      gB(L,3.1,4.7,SH+0.4,SH+0.48,-11.95,-11.45,'#6d5a48'); gB(L,3.1,4.7,SH+0.5,SH+0.92,-12.0,-11.92,'#6d5a48'); [3.2,4.6].forEach(function(x){ gB(L,x-0.05,x+0.05,SH,SH+0.4,-11.95,-11.45,'#2e2a28'); });
+      [[-3.4,-9.4,0.7,0.4],[1.8,-8.2,0.55,0.32],[4.9,-10.2,0.5,0.3]].forEach(function(p){ gbAt(p[0],SH+0.016,p[1],-Math.PI/2,0,0,p[2],p[3],1); gbGeo(G,new T.CircleGeometry(1,16),'#56636f'); gbAt(p[0]-0.1,SH+0.02,p[1],-Math.PI/2,0,0,p[2]*0.3,p[3]*0.18,1); gbGeo(G,new T.CircleGeometry(1,10),'#a99d80'); }); } }
+];
+var SETS=ACTS.map(function(a){ var L=GB(), G=GB(); a.build(L,G); var lm=gbMesh(L,world,{}), gm=gbMesh(G,world,{basic:true}); lm.visible=gm.visible=false; return {lam:lm, glow:gm}; });
+// 第四幕的雨：細長面片，整片往下捲動（舞台地板與拱框擋住範圍外的部分）
+var RAIN_N=280, rainMesh;
+(function(){ var b=GB(); for(var i=0;i<RAIN_N;i++){ gbAt(-7.2+hash01('rx'+i)*14.4,SH+hash01('ry'+i)*16,-13.5+hash01('rz'+i)*6.2,0,0,0,1,1,1); gbGeo(b,new T.PlaneGeometry(0.014,0.5),'#c9d3dc'); }
+  rainMesh=gbMesh(b,world,{basic:true, m:{transparent:true, opacity:0.55, side:T.DoubleSide, depthWrite:false}}); rainMesh.visible=false; rainMesh.frustumCulled=false; SETS[3].rain=rainMesh; })();
+function setsShow(a){ SETS.forEach(function(s,i){ s.lam.visible=s.glow.visible=(i===a); if(s.rain) s.rain.visible=(i===a) && !reduceMotion; }); }
+
+// ════════ 演員與觀眾：頭身約 1:3 的原創小人（仿咖啡聚落路人），全部收進一個頂點色網格，每格在 CPU 依部位做剛體變換 ════════
+// 演員位置只經 walkerPlaceAt（只在布幕全關時呼叫，用來換幕重排）／walkerStep（每格移動）兩個入口改變；zone：stage＝演員（舞台上）、aud＝觀眾（固定座位）
+var WALKER_R=0.36, WALKER_SPEED=0.85, WALKER_TURN=3.2;
+var W_HIP=0.46, W_LEG=0.42, W_NECK=0.88, W_SH=0.82, W_PARTS=7; // 部位：0 影子、1 身體、2 頭、3 左手、4 右手、5 左腳、6 右腳
+var W_PIV=[[0,0,0],[0,W_HIP,0],[0,W_NECK,0],[0,W_SH,-0.16],[0,W_SH,0.16],[0,W_HIP,-0.075],[0,W_HIP,0.075]];
+// 演員造型（原創）：0 主角（深藍長外套、軟呢帽）、1 女主角（暖黃長裙、髮夾花）、2 水手帽與條紋衫、3 鏽橘舞裙、4 橄欖背心領結、5 圍巾與鴨舌帽
+var CAST=[
+  {top:'#3d5a7a', coat:'#3d5a7a', bot:'#34363b', hair:'#3a2f28', st:0, hat:'#2e2a28', band:'#b08a52'},
+  {top:'#e0b25a', skirt:'#e0b25a', bot:'#e0b25a', hair:'#5a3a28', st:1, pin:'#f2e6d0'},
+  {top:'#ece6da', stripe:'#3f5f7f', bot:'#2f4f6f', hair:'#2b2724', st:0, cap:'#f3f0ea'},
+  {top:'#c46a3a', skirt:'#c46a3a', short:true, bot:'#4a3a30', hair:'#3a2f28', st:2},
+  {top:'#ece6da', vest:'#6b7a5a', bot:'#4a4038', hair:'#5a4434', st:0, bowtie:'#8a2e24'},
+  {top:'#d8c79a', bot:'#5c6b78', hair:'#4a3a2e', st:0, scarf:'#9a3428', flat:'#5c5248'}];
+var AUD_LOOKS=[{top:'#5c6670',bot:'#3f4247',hair:'#2b2724',st:0},{top:'#8c6c4c',bot:'#4d5258',hair:'#3a2f28',st:1},{top:'#3f4b58',bot:'#5e5a52',hair:'#5a4434',st:0},
+  {top:'#b5654a',bot:'#4d5258',hair:'#2b2724',st:2},{top:'#6f8a86',bot:'#4a4038',hair:'#3a2f28',st:1},{top:'#d8cfc0',bot:'#3f4b5a',hair:'#4a3a2e',st:0},
+  {top:'#7f9a6a',bot:'#5e5a52',hair:'#2b2724',st:1},{top:'#a8b8c4',bot:'#4a4038',hair:'#77706a',st:0}];
+var PEOPLE=[], ACTORS=[], AUD=[], PPL={p:[], c:[], part:[]}, pplMesh=null, LEAD=null, HERO=null;
+function buildPerson(look,shadow,lite){ // lite＝觀眾：坐在椅子裡看不到腳與臉部細節，省三角形 // 回傳該人在共用網格的頂點範圍（局部座標：+x 朝前）
+  var g=GB(), part=[], gh=gradeHex, skin=gh('#f1d3b8'), dark=gh('#2b2724'), hair=gh(look.hair), topC=gh(look.coat||look.top);
+  function add(k,geo,hex){ var n0=g.p.length; gbGeo(g,geo,hex); for(var q2=n0;q2<g.p.length;q2+=3) part.push(k); }
+  if(shadow){ gbAt(0,0.012,0,-Math.PI/2,0,0,1,0.72,1); add(0,new T.CircleGeometry(0.24,10),shadow); }
+  if(!lite) [-1,1].forEach(function(s){ var k=s<0?5:6; gbAt(0,0.25,s*0.075,0,0,0,1,1,1); add(k,new T.CylinderGeometry(0.056,0.05,0.42,6),gh(look.bot)); gbAt(0.03,0.03,s*0.075,0,0,0,1,1,1); add(k,new T.BoxGeometry(0.15,0.06,0.085),dark); });
+  gbAt(0,0.5,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.15,0.165,0.12,8),gh(look.bot));
+  gbAt(0,0.68,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.12,0.155,0.34,8),gh(look.top));
+  if(look.stripe){ [0.6,0.7,0.8].forEach(function(y){ gbAt(0,y,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.143-(y-0.6)*0.12,0.148-(y-0.6)*0.12,0.03,8),gh(look.stripe)); }); }
+  if(look.coat){ gbAt(0,0.42,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.165,0.2,0.3,8),topC); gbAt(0.12,0.68,0,0,0,0,1,1,1); add(1,new T.BoxGeometry(0.03,0.3,0.06),gh('#f0ece4')); }
+  if(look.skirt){ var sl=look.short?0.26:0.46; gbAt(0,0.56-sl/2,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.15,look.short?0.25:0.3,sl,10),gh(look.skirt)); }
+  if(look.vest){ gbAt(0.005,0.69,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.126,0.158,0.3,8),gh(look.vest)); }
+  if(look.bowtie){ [-1,1].forEach(function(s){ gbAt(0.135,0.84,s*0.03,0,0,s*0.3,1,1,1); add(1,new T.BoxGeometry(0.02,0.045,0.05),gh(look.bowtie)); }); }
+  if(look.scarf){ gbAt(0,0.86,0,0,0,0,1,1,1); add(1,new T.CylinderGeometry(0.11,0.125,0.08,8),gh(look.scarf)); gbAt(0.12,0.74,0.05,0,0,0.12,1,1,1); add(1,new T.BoxGeometry(0.03,0.2,0.07),gh(look.scarf)); }
+  gbAt(0,1.05,0,0,0,0,1,0.97,1); add(2,new T.IcosahedronGeometry(0.175,1),skin);
+  gbAt(-0.04,1.095,0,0,0,0,1,0.92,1.03); add(2,new T.IcosahedronGeometry(0.182,1),hair);
+  gbAt(0.1,1.15,0,0,0,0,0.6,0.5,1.25); add(2,new T.IcosahedronGeometry(0.1,0),hair);
+  if(look.st===1){ gbAt(-0.1,0.93,0,0,0,0,0.7,1.25,1.15); add(2,new T.IcosahedronGeometry(0.15,0),hair); }
+  if(look.st===2){ gbAt(-0.17,1.2,0,0,0,0,1,1,1); add(2,new T.IcosahedronGeometry(0.075,0),hair); }
+  if(look.hat){ gbAt(-0.01,1.215,0,0,0,0.06,1,1,1); add(2,new T.CylinderGeometry(0.25,0.25,0.025,12),gh(look.hat)); gbAt(-0.02,1.31,0,0,0,0.06,1,1,1); add(2,new T.CylinderGeometry(0.135,0.155,0.17,10),gh(look.hat)); gbAt(-0.02,1.25,0,0,0,0.06,1,1,1); add(2,new T.CylinderGeometry(0.157,0.158,0.04,10),gh(look.band)); }
+  if(look.cap){ gbAt(-0.01,1.24,0,0,0,0,1,1,1); add(2,new T.CylinderGeometry(0.2,0.175,0.07,12),gh(look.cap)); gbAt(-0.01,1.275,0,0,0,0,1,1,1); add(2,new T.CylinderGeometry(0.205,0.205,0.012,12),gh('#2f4f6f')); }
+  if(look.flat){ gbAt(-0.01,1.22,0,0,0,0.12,1.05,1,1); add(2,new T.CylinderGeometry(0.19,0.19,0.06,10),gh(look.flat)); gbAt(0.17,1.2,0,0,0,0,1,1,1); add(2,new T.BoxGeometry(0.12,0.02,0.2),gh(look.flat)); }
+  if(look.pin){ gbAt(0.0,1.19,0.15,0,0,0,1,1,1); add(2,new T.IcosahedronGeometry(0.04,0),gh(look.pin)); }
+  [-1,1].forEach(function(s){
+    gbAt(0.152,1.027,s*0.062,0,s*-0.38,0,0.55,1.25,1); add(2,new T.IcosahedronGeometry(0.03,0),gh('#2e221b'));
+    if(lite) return; gbAt(0.172,1.04,s*0.062+0.009,0,0,0,1,1,1); add(2,new T.IcosahedronGeometry(0.0105,0),'#ffffff');
+    gbAt(0.136,0.99,s*0.103,0,Math.PI/2-s*0.65,0,1,0.7,1); add(2,new T.CircleGeometry(0.026,8),gh('#eeb3a3')); });
+  gbAt(0.168,0.972,0,0,0,0,1,1,1); add(2,new T.BoxGeometry(0.008,0.01,0.032),gh('#b0705f'));
+  [-1,1].forEach(function(s){ var k=s<0?3:4; gbAt(0,0.685,s*0.163,s*0.12,0,0,1,1,1); add(k,new T.CylinderGeometry(0.048,0.034,0.31,6),topC); gbAt(0,0.515,s*0.19,0,0,0,1,1,1); add(k,new T.IcosahedronGeometry(0.042,0),skin); });
+  var v0=PPL.p.length/3; for(var i=0;i<g.p.length;i++){ PPL.p.push(g.p[i]); PPL.c.push(g.c[i]); } for(var j=0;j<part.length;j++) PPL.part.push(part[j]);
+  return {v0:v0, n:part.length}; }
+function newPerson(role,look,sc){ var r=buildPerson(look,role==='actor'?gradeHex('#3a2c22'):null,role==='aud'), i=PEOPLE.length, h1=hash01('wk'+i), h2=hash01('wk2'+i), h3=hash01('wk3'+i);
+  var w={i:i, role:role, isWalker:true, R:WALKER_R, zone:role==='actor'?'stage':'aud', pos:new T.Vector3(), ry:0, st:'rest', path:null, seg:0, t:Math.random()*5, mt:0, mode:'idle', face:'aud', after:null,
+    phase:Math.random()*6, v:0, gk:0, waitT:0, replans:0, blocks:0, active:true, v0:r.v0, n:r.n, sc:sc||1, spinLeft:0,
+    spd:WALKER_SPEED*(0.9+0.2*h1), stride:0.3*(0.9+0.2*h2)*(sc||1), swing:0.42*(0.9+0.2*h3),
+    hy:0, hp:0, lean:0, aL:0, aR:0, aRx:0, op:0, armK:0, sitK:role==='aud'?1:0, shift:0, shiftT:0, shiftAt:3, gl:0, glEnd:2+Math.random()*5, seat:null};
+  PEOPLE.push(w); return w; }
+
+// ── 演員可站判斷：舞台演出範圍內（拱框內、布幕線後方）、避開當幕道具 ──
+function stOk(a,x,z,R){ if(x<AA.x0+R || x>AA.x1-R || z<AA.z0+R || z>AA.z1-R) return false; var ob=ACTS[a].obst;
+  for(var i=0;i<ob.length;i++){ if(ISL.obstDist(ob[i],x,z)<R) return false; } return true; }
+var ANAV=ACTS.map(function(a,ai){ return ISL.createNav({x0:AA.x0, x1:AA.x1, z0:AA.z0, z1:AA.z1, cell:0.2, anchor:{x:0,z:-9.6}, standable:function(x,z,R){ return stOk(ai,x,z,R); }}); });
+var SHOW={act:0, st:'closed', t:0, k:1, house:1, lit:0, beat:0, quick:false, cycle:0, simT:0};
+var TELE=[]; // 換幕重排紀錄（測試用：每筆當下的布幕關閉程度 k，必須是 1）
+// ── 位置只經這兩個入口改變 ──
+function walkerPlaceAt(w,x,z){
+  if(w.zone==='aud'){ var s=SEATS.filter(function(q2){ return Math.abs(q2.x-x)<1e-6 && Math.abs(q2.z-z)<1e-6; })[0]; if(!s) return false; w.seat=s; w.pos.set(s.x,s.y,s.z); return true; }
+  var nv=ANAV[SHOW.act]; if(!nv.reachable(x,z,w.R)){ var c=nv.nearestComp(x,z,w.R,false); if(!c) return false; x=c.x; z=c.z; }
+  w.pos.set(x,SH,z); TELE.push({i:w.i, t:SHOW.simT, k:SHOW.k, st:SHOW.st}); return true; }
+function walkerStep(w,x,z){ if(w.zone!=='stage' || !stOk(SHOW.act,x,z,w.R)){ w.blocks++; return false; } w.pos.set(x,SH,z); return true; }
+function walkerBlocked(w,x,z){ return ACTORS.some(function(o){ if(o===w) return false; var dn=Math.hypot(o.pos.x-x,o.pos.z-z); return dn<o.R+w.R+0.04 && dn<Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z); }); }
+function wAng(a){ while(a>Math.PI) a-=Math.PI*2; while(a<-Math.PI) a+=Math.PI*2; return a; }
+function setMode(w,m,face){ w.mode=m; w.mt=0; if(face!==undefined) w.face=face; if(m==='spin') w.spinLeft=Math.PI*2; }
+function go(w,x,z,mode,face){ var path=ANAV[SHOW.act].findPath(w.pos,{x:x,z:z},w.R);
+  if(!path || path.length<2){ setMode(w,mode,face); return false; }
+  w.path=path; w.seg=1; w.st='walk'; w.after={mode:mode, face:face}; w.waitT=0; w.replans=0; return true; }
+function sortedGo(list,pts,mode,face){ var ws=list.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }), ps=pts.slice().sort(function(a,b){ return a[0]-b[0]; }); ws.forEach(function(w,i){ go(w,ps[i][0],ps[i][1],mode,face); }); }
+function faceAng(w){ var f=w.face; if(f==null) return null; if(typeof f==='number') return f;
+  if(f==='aud') return Math.atan2(-(EYE_P.z-w.pos.z),EYE_P.x-w.pos.x)*0.55+(-Math.PI/2)*0.45; // 面向觀眾（略朝向我）
+  if(f==='partner'){ var o=w===LEAD?HERO:LEAD; return Math.atan2(-(o.pos.z-w.pos.z),o.pos.x-w.pos.x); } return null; }
+function ENS(){ return ACTORS.slice(2); }
+function walkTick(w,dt){ // 走路一格；回傳轉角（給頭部先轉用）
+  var tgt=w.path[w.seg], dx=tgt.x-w.pos.x, dz=tgt.z-w.pos.z, dist=Math.hypot(dx,dz);
+  var last=w.seg>=w.path.length-1, vT=last ? Math.min(w.spd, 0.1+1.1*dist) : w.spd;
+  w.v+=(vT-w.v)*Math.min(1,dt*2.6); var mv=Math.min(dist,Math.max(0.02,w.v)*dt);
+  var want=Math.atan2(-dz,dx), da=wAng(want-w.ry); w.ry+=da*Math.min(1,WALKER_TURN*dt);
+  if(dist>1e-6){ var nx=w.pos.x+dx/dist*mv, nz=w.pos.z+dz/dist*mv;
+    if(walkerBlocked(w,nx,nz)){ w.v*=Math.max(0,1-dt*6); w.waitT+=dt; if(w.waitT>2.5) arrive(w); return da; }
+    w.waitT=0;
+    if(!walkerStep(w,nx,nz)){ var g=w.path[w.path.length-1], af=w.after; if(w.replans<3 && go(w,g.x,g.z,af?af.mode:'idle',af?af.face:'aud')){ w.replans++; } else arrive(w); return 0; }
+    w.phase+=mv/w.stride*Math.PI; }
+  if(dist-mv<1e-4){ w.seg++; if(w.seg>=w.path.length) arrive(w); }
+  return da; }
+function arrive(w){ w.st='rest'; w.path=null; var af=w.after||{mode:'idle', face:'aud'}; w.after=null; setMode(w,af.mode,af.face); }
+
+// ── 演出流程：開幕 → 表演（節拍表）→ 走到謝幕線 → 鞠躬 → 關幕（觀眾席燈亮）→ 全關時換景重排 → 開幕（燈暗） ──
+var ACT_S=46, OPEN_S=3.2, CLOSE_S=2.8, CLOSED_S=2.6, BOW_S=3.6, QBOW_S=2.2, BOWWALK_MAX=7;
+var FIN=[[-4.3,-10.0],[-2.6,-9.1],[-0.75,-8.4],[0.75,-8.4],[2.6,-9.1],[4.3,-10.0]], BOWLINE=[-3.9,-2.35,-0.78,0.78,2.35,3.9], BOW_Z=-7.85;
+var BEATS=[
+  {t:0.3, f:function(){ ACTORS.forEach(function(w){ setMode(w,'idle','aud'); }); ENS().forEach(function(w){ setMode(w,'sway','aud'); }); }},
+  {t:1.2, f:function(){ var p=ACTS[SHOW.act].solo; go(LEAD,p[0],p[1],'sing','aud'); }},
+  {t:7.5, f:function(){ var s=LEAD.pos.x>0?-1:1, x=LEAD.pos.x+s*1.5; go(HERO,x,LEAD.pos.z-0.1,'gaze','partner'); if(LEAD.st!=='walk') setMode(LEAD,'gaze','partner'); else LEAD.after={mode:'gaze', face:'partner'}; }},
+  {t:8.5, f:function(){ sortedGo(ENS(),ACTS[SHOW.act].line,'dance','aud'); }},
+  {t:15.5, f:function(){ [LEAD,HERO].forEach(function(w){ if(w.st!=='walk') setMode(w,'wave','aud'); }); }},
+  {t:19, f:function(){ sideStep(0.9); }}, {t:22, f:function(){ sideStep(-0.9); }},
+  {t:23.5, f:function(){ [LEAD,HERO].forEach(function(w){ if(w.st!=='walk') setMode(w,'sing','partner'); }); }},
+  {t:25, f:function(){ sideStep(0.9); }}, {t:28, f:function(){ sideStep(-0.9); }},
+  {t:31, f:wander},
+  {t:38.5, f:function(){ var mid=FIN.slice(2,4), outer=FIN.slice(0,2).concat(FIN.slice(4)); sortedGo([LEAD,HERO],mid,'armsUp','aud'); sortedGo(ENS(),outer,'armsUp','aud'); }}
+];
+function sideStep(dx){ ENS().forEach(function(w){ if(w.st==='walk') return; var x=w.pos.x+dx; if(stOk(SHOW.act,x,w.pos.z,w.R)) go(w,x,w.pos.z,'dance','aud'); }); }
+function wander(){ var ws=ACTORS.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }), lw=(AA.x1-AA.x0)/ws.length;
+  ws.forEach(function(w,i){ var sd=SHOW.act+'|'+SHOW.cycle+'|'+i, x=AA.x0+lw*(i+0.25+0.5*hash01('wx'+sd)), z=-11.3+3.0*hash01('wz'+sd); go(w,x,z,'spin','aud'); }); }
+function stageColors(a){ var A=ACTS[a]; washL.color.set(A.wash[0]); washR.color.set(A.wash[1]); follow.color.set(A.spot); }
+function setupAct(a){ // 只在布幕全關（SHOW.k===1）時呼叫：換布景、演員回到開場位置
+  SHOW.act=a; SHOW.beat=0; SHOW.cycle++; setsShow(a); stageColors(a);
+  var F=ACTS[a].start; ACTORS.forEach(function(w,i){ w.st='rest'; w.path=null; w.after=null; w.v=0; w.gk=0; walkerPlaceAt(w,F[i][0],F[i][1]); w.ry=-Math.PI/2; setMode(w,'idle','aud'); });
+  updateSub(); }
+function enter(st){ SHOW.st=st; SHOW.t=0;
+  if(st==='bowWalk'){ var ws=ACTORS.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }); ws.forEach(function(w,i){ go(w,BOWLINE[i],BOW_Z,'ready','aud'); }); }
+  if(st==='bow'){ ACTORS.forEach(function(w){ if(w.st==='walk'){ w.st='rest'; w.path=null; w.after=null; } setMode(w,'bow','aud'); }); }
+  if(st==='closed'){ SHOW.k=1; curtainSet(1); setupAct((SHOW.act+1)%ACTS.length); }
+  updateSub(); }
+function ease(x){ x=clamp(x,0,1); return x*x*(3-2*x); }
+function showTick(dt){ var S=SHOW; S.t+=dt; S.simT+=dt;
+  if(S.st==='closed'){ S.k=1; S.house+=(1-S.house)*Math.min(1,dt*3); S.lit=0; if(S.t>=CLOSED_S) enter('opening'); }
+  else if(S.st==='opening'){ var e=S.t/OPEN_S; S.house=1-ease(e/0.6); S.k=1-ease((e-0.25)/0.75); S.lit=ease(e/0.5); if(S.t>=OPEN_S){ S.k=0; enter('play'); } }
+  else if(S.st==='play'){ S.k=0; S.house=0; S.lit=1; while(S.beat<BEATS.length && S.t>=BEATS[S.beat].t){ BEATS[S.beat].f(); S.beat++; } if(S.t>=ACT_S) enter('bowWalk'); }
+  else if(S.st==='bowWalk'){ if(S.t>=BOWWALK_MAX || ACTORS.every(function(w){ return w.st!=='walk'; })) enter('bow'); }
+  else if(S.st==='bow'){ if(S.t>=(S.quick?QBOW_S:BOW_S)){ S.quick=false; enter('closing'); } }
+  else if(S.st==='closing'){ var c=S.t/CLOSE_S; S.k=ease(c); S.house=ease((c-0.45)/0.55); if(S.t>=CLOSE_S) enter('closed'); }
+  curtainSet(S.k); }
+function nextAct(){ if(SHOW.st==='play' || SHOW.st==='bowWalk'){ SHOW.quick=SHOW.st==='play'; enter('bow'); return true; } return false; }
+var NUM=['一','二','三','四'];
+function updateSub(){ var s=SHOW.st, el=document.getElementById('sub'); if(!el) return;
+  el.textContent = s==='closed' ? '換景中…' : '第'+NUM[SHOW.act]+'幕・'+ACTS[SHOW.act].name+(s==='bow'||s==='bowWalk'?'・謝幕':s==='closing'?'・落幕':'');
+  var bn=document.getElementById('bNext'); if(bn) bn.disabled=!(s==='play'||s==='bowWalk'); }
+
+// ── 每格：演員依模式動作；觀眾坐著看戲，謝幕時鼓掌 ──
+function personUpdate(w,dt){
+  w.t+=dt; w.mt+=dt; var turn=0;
+  if(w.zone==='aud'){ if(w.t>w.glEnd){ w.gl=Math.random()<0.3?(Math.random()<0.5?-1:1)*(0.3+Math.random()*0.35):0; w.glEnd=w.t+(w.gl?1.5+Math.random()*1.5:4+Math.random()*8); } }
+  else if(w.st==='walk'){ turn=walkTick(w,dt); }
+  else { w.v*=Math.max(0,1-dt*5);
+    if(w.mode==='spin'){ var d=Math.min(w.spinLeft,dt*4.6); w.ry+=d; w.spinLeft-=d; turn=0; if(w.spinLeft<=1e-4) setMode(w,'wave','aud'); }
+    else { var fa=faceAng(w); if(fa!=null){ var da=wAng(fa-w.ry); w.ry+=da*Math.min(1,WALKER_TURN*1.2*dt); turn=da*0.5; } }
+    if(w.mode==='dance') w.phase+=dt*6.2; }
+  poseTargets(w,dt,turn); }
+function poseTargets(w,dt,turn){
+  var walking=w.st==='walk', hp=0, hy=walking?clamp(turn*1.3,-0.75,0.75):0, lean=0, aL=0, aR=0, armK=0, aRx=0, op=0, gkT=walking?clamp(w.v/w.spd,0,1):0, t=w.t, m=w.mode;
+  if(w.zone==='aud'){ armK=1; var clap=SHOW.st==='bow'||SHOW.st==='closing';
+    if(clap){ aL=aR=1.25; op=-0.32+0.26*(0.5+0.5*Math.sin(t*15+w.i*1.7)); hp=0.12; }
+    else { aL=aR=0.72; hp=0.1+Math.sin(t*0.4+w.i)*0.03; if(LEAD && SHOW.lit>0.5){ var a=wAng(Math.atan2(-(LEAD.pos.z-w.pos.z),LEAD.pos.x-w.pos.x)-w.ry); hy=clamp(a,-0.5,0.5); } if(w.gl) hy=w.gl; } }
+  else if(!walking){
+    if(m==='sing'){ armK=1; aL=aR=1.35+Math.sin(t*1.6)*0.12; op=0.75; hp=0.18; }
+    else if(m==='gaze'){ armK=1; aR=0.95+Math.sin(t*1.2)*0.06; aL=0.15; op=0.15; hp=0.06; lean=-0.05; }
+    else if(m==='wave'){ armK=1; aR=2.65; aL=0.12; aRx=Math.sin(t*7)*0.38; hp=0.08; }
+    else if(m==='dance'){ gkT=0.85; hp=0.1; }
+    else if(m==='spin'){ armK=1; aL=aR=1.35; op=0.95; hp=0.1; }
+    else if(m==='armsUp'){ armK=1; aL=aR=2.55+Math.sin(t*2)*0.05; op=0.55; hp=0.22; }
+    else if(m==='sway'){ armK=1; aL=0.3+Math.sin(t*1.5+w.i)*0.18; aR=0.3+Math.sin(t*1.5+w.i+Math.PI)*0.18; hy=Math.sin(t*0.9+w.i)*0.2; }
+    else if(m==='bow'){ var bb=w.mt<3.6?Math.pow(Math.sin(Math.PI*w.mt/1.8),2):0; lean=-0.95*bb; hp=-0.25*bb; armK=1; aL=0.15; aR=0.15+0.55*bb; op=-0.35*bb; }
+    else { hy=Math.sin(t*0.6+w.i)*0.15; } }
+  var k=Math.min(1,dt*4); w.hp+=(hp-w.hp)*k; w.hy+=(hy-w.hy)*Math.min(1,dt*(walking?5:3)); w.lean+=(lean-w.lean)*Math.min(1,dt*5); w.armK+=(armK-w.armK)*k; w.aL+=(aL-w.aL)*k; w.aR+=(aR-w.aR)*k; w.aRx+=(aRx-w.aRx)*Math.min(1,dt*8); w.op+=(op-w.op)*k;
+  w.gk+=(gkT-w.gk)*Math.min(1,dt*5);
+  if(!walking && w.zone==='stage' && (m==='idle'||m==='sway'||m==='ready')){ if(w.t>w.shiftAt){ w.shiftT=w.shiftT>0?-1:1; w.shiftAt=w.t+3+Math.random()*4; } } else w.shiftT=0;
+  w.shift+=(w.shiftT-w.shift)*Math.min(1,dt*1.8); }
+// 小型 4×4 矩陣（同咖啡聚落 wPivot：旋轉順序 YXZ，繞部位樞紐轉，再平移）
+function m4(){ return new Float64Array(16); }
+var _wM=[], _wT=m4(); for(var _k=0;_k<W_PARTS;_k++) _wM.push(m4());
+function wPivot(e,k,rx,ry,rz,tx,ty,tz){ var p=W_PIV[k], cx=Math.cos(rx), sx=Math.sin(rx), cy=Math.cos(ry), sy=Math.sin(ry), cz=Math.cos(rz), sz=Math.sin(rz);
+  e[0]=cy*cz+sy*sx*sz; e[4]=-cy*sz+sy*sx*cz; e[8]=sy*cx;
+  e[1]=cx*sz;          e[5]=cx*cz;           e[9]=-sx;
+  e[2]=-sy*cz+cy*sx*sz; e[6]=sy*sz+cy*sx*cz; e[10]=cy*cx;
+  e[3]=0; e[7]=0; e[11]=0; e[15]=1;
+  e[12]=p[0]+tx-(e[0]*p[0]+e[4]*p[1]+e[8]*p[2]); e[13]=p[1]+ty-(e[1]*p[0]+e[5]*p[1]+e[9]*p[2]); e[14]=p[2]+tz-(e[2]*p[0]+e[6]*p[1]+e[10]*p[2]); return e; }
+function m4mul(o,a,b){ for(var c=0;c<4;c++) for(var r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3]; return o; }
+var BP=null, BN=null;
+function personPose(w){ // 部位剛體變換 → 再套人的位置與朝向（根節點位置只由 walkerPlaceAt／walkerStep 決定）
+  var A=pplMesh.geometry.attributes, P=A.position.array, N=A.normal.array, PT=PPL.part;
+  var sit=w.sitK, gk=w.gk*(1-sit), s1=Math.sin(w.phase), th=w.swing*gk*s1, now=w.t, dnc=w.mode==='dance'&&w.st!=='walk';
+  var drop=W_LEG*(1-Math.cos(th)), breath=Math.sin(now*1.7+w.i)*0.006*(1-gk), lean=-0.07*gk*(dnc?0:1)+w.lean, sway=s1*0.05*gk+w.shift*0.035*(1-gk)*(1-sit), hz=s1*0.012*gk+w.shift*0.02*(1-gk)*(1-sit);
+  var hop=dnc ? Math.abs(Math.sin(w.phase))*0.05 : 0;
+  wPivot(_wM[0],0,0,0,0,0,0,0);
+  wPivot(_wM[1],1,sway,0,lean,0,-drop+breath+hop,hz);
+  wPivot(_wT,2,0.04*Math.sin(now*0.9+w.i)*(1-gk),w.hy,w.hp+0.03*Math.sin(now*0.6+w.i*2)*(1-gk),0,0,0); m4mul(_wM[2],_wM[1],_wT);
+  var aL=-th*0.85*(dnc?1.6:1)-0.05*(1-gk), aR=th*0.85*(dnc?1.6:1)-0.05*(1-gk); aL=aL*(1-w.armK)+w.aL*w.armK; aR=aR*(1-w.armK)+w.aR*w.armK;
+  if(sit && w.armK<0.5){ aL=aL*(1-sit)+0.5*sit; aR=aR*(1-sit)+0.5*sit; }
+  wPivot(_wT,3,-0.06,w.op,aL,0,0,0); m4mul(_wM[3],_wM[1],_wT);
+  wPivot(_wT,4,0.06+w.aRx,-w.op,aR,0,0,0); m4mul(_wM[4],_wM[1],_wT);
+  var lg=1.4*sit; wPivot(_wM[5],5,0,0,th+lg,0,-drop+hop,hz); wPivot(_wM[6],6,0,0,-th+lg,0,-drop+hop,hz);
+  var c=Math.cos(w.ry), s=Math.sin(w.ry), sc=w.sc, px=w.pos.x, py=w.pos.y, pz=w.pos.z;
+  for(var v2=w.v0;v2<w.v0+w.n;v2++){ var e=_wM[PT[v2]], j=v2*3, x=BP[j], y=BP[j+1], z=BP[j+2];
+    var lx=(e[0]*x+e[4]*y+e[8]*z+e[12])*sc, ly=(e[1]*x+e[5]*y+e[9]*z+e[13])*sc, lz=(e[2]*x+e[6]*y+e[10]*z+e[14])*sc;
+    P[j]=px+lx*c+lz*s; P[j+1]=py+ly; P[j+2]=pz-lx*s+lz*c;
+    x=BN[j]; y=BN[j+1]; z=BN[j+2]; var nx=e[0]*x+e[4]*y+e[8]*z, ny=e[1]*x+e[5]*y+e[9]*z, nz=e[2]*x+e[6]*y+e[10]*z;
+    N[j]=nx*c+nz*s; N[j+1]=ny; N[j+2]=-nx*s+nz*c; } }
+var PPL_FR=0;
+function peopleApply(all){ PPL_FR++; PEOPLE.forEach(function(w){ if(all || w.zone==='stage' || (PPL_FR+w.i)%3===0) personPose(w); }); var A=pplMesh.geometry.attributes; A.position.needsUpdate=true; A.normal.needsUpdate=true; }
+function audSeats(){ // 觀眾座位：一樓前後排、樓座、包廂；我這一排與正前方兩排的中央不坐人（不擋舞台）
+  var out=[], i=0; SEATS.forEach(function(s){ i++; if(s.kind==='orch' || s.kind==='side'){ if(s.row===MY_ROW) return; if((s.row===MY_ROW-1||s.row===MY_ROW-2) && Math.abs(s.x)<2.6) return; if(hash01('au'+s.row+'|'+s.x)<(s.kind==='side'?0.06:0.05)) out.push(s); }
+    else if(s.kind==='bal' && hash01('ab'+s.row+'|'+s.x)<0.045) out.push(s); }); return out.slice(0,22); }
+function initPeople(){
+  CAST.forEach(function(lk,i){ var w=newPerson('actor',lk,1.35); ACTORS.push(w); }); LEAD=ACTORS[0]; HERO=ACTORS[1];
+  var seats=audSeats(); seats.forEach(function(s,i){ var w=newPerson('aud',AUD_LOOKS[i%AUD_LOOKS.length],1.08); w.seat=s; AUD.push(w); });
+  [[BOX_Z[0],BOX_Y[0],-1],[BOX_Z[1],BOX_Y[0],-1],[BOX_Z[1],BOX_Y[1],1],[BOX_Z[2],BOX_Y[0],1]].forEach(function(b,i){ // 包廂裡的觀眾：直接坐在包廂地板的椅子上
+    [-0.6,0.6].forEach(function(dz,j){ if(i%2 && j) return; var x=b[2]*11.45, s={x:x, y:b[1], z:b[0]+dz, row:-1, kind:'box', k:i*2+j}; SEATS.push(s); var w=newPerson('aud',AUD_LOOKS[(i*3+j+2)%AUD_LOOKS.length],1.08); w.seat=s; AUD.push(w); BOXCHAIRS.push(s); }); });
+  var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g.setAttribute('position',attr(new Float32Array(PPL.p),3)); g.setAttribute('color',attr(new Float32Array(PPL.c),3)); g.computeVertexNormals();
+  pplMesh=mesh(g,mat('#ffffff',{vertexColors:true}),0,0,0,world,{cast:false,recv:false}); pplMesh.frustumCulled=false;
+  var A=g.attributes; BP=new Float32Array(A.position.array); BN=new Float32Array(A.normal.array); A.position.setUsage(35048); A.normal.setUsage(35048);
+  AUD.forEach(function(w){ walkerPlaceAt(w,w.seat.x,w.seat.z); w.ry = w.seat.kind==='box' ? Math.atan2(-(-9.5-w.pos.z),0-w.pos.x) : Math.PI/2; }); }
+var BOXCHAIRS=[];
+function peopleTick(dt){ if(reduceMotion) return; PEOPLE.forEach(function(w){ personUpdate(w,dt); }); }
+
+// ════════ 寵物：只坐在我旁邊的座位上（第一隻右邊、第二隻左邊、第三隻右邊再過去一格），不在場內走動 ════════
+var PET_SEATS=[1,-1,2,-2].map(function(k){ return {k:k, x:k*SW, z:MYZ-0.16}; });
+function inCush(x,z){ for(var i=0;i<PET_SEATS.length;i++){ var s=PET_SEATS[i]; if(Math.abs(x-s.x)<=0.36 && Math.abs(z-s.z)<=0.3) return true; } return false; }
+function groundY(x,z){ return inCush(x,z) ? MYY+CUSH : floorAt(z); } // 寵物所在的「地面」＝椅墊頂
+function standable(x,z){ return inCush(x,z); }
+var PNAV={reachable:function(x,z){ return inCush(x,z); }, findPath:function(){ return null; }, // 座位之間不能走：沒有路徑
+  nearestComp:function(x,z){ var b=null, bd=1e9; PET_SEATS.forEach(function(s){ var d=Math.hypot(s.x-x,s.z-z); if(d<bd){ bd=d; b=s; } }); return b?{x:b.x,z:b.z}:null; }};
+var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standable, nav:PNAV, spots:[], bounds:{x0:HOUSE.x0,x1:HOUSE.x1,z0:HOUSE.z0,z1:HOUSE.z1}, edge:0, obst:[], face:{}, curlFace:null});
+var USER=[], PET_SEL=null, lastInteract=performance.now();
+var petApply=PS.petApply, petUpdate=PS.petUpdate, petPlaceAt=PS.petPlaceAt, settle=PS.settle;
+var FACE_STAGE=Math.PI/2, PET_SEAT_SC=0.6;
+function initPets(){
+  PET_CFG.forEach(function(cfg,i){ var pet=PS.makePet(cfg); PS.buildPet(pet); PS.pets.push(pet); USER.push(pet);
+    pet.root.scale.setScalar(PET_SEAT_SC); // 坐在座位上：整隻縮小（腳底仍貼椅墊）
+    var s=PET_SEATS[i]; petPlaceAt(pet,s.x,s.z); pet.seat=i; settle(pet,{id:'seat'+i, name:'座位', kind:'sit', ry:FACE_STAGE}); pet.pose.lie=0; pet.pose.sit=1;
+    pet.lk={m:'stage', until:3+Math.random()*6, turn:0}; petApply(pet); });
+}
+function angTo(p,x,z,base){ return wAng(Math.atan2(-(z-p.pos.z),x-p.pos.x)-base); }
+function petMood(p,dt){ var P=p.pose, L=p.lk; L.until-=dt;
+  if(L.until<=0){ L.m = (L.m==='me' || Math.random()<0.72) ? 'stage' : 'me'; L.until = L.m==='me' ? 2+Math.random()*1.6 : 6+Math.random()*10; }
+  var me=L.m==='me', tgt=0, up=0, turnT=0;
+  if(me){ var a=angTo(p,EYE_P.x,EYE_P.z,FACE_STAGE); turnT=clamp(a*0.3,-0.5,0.5); tgt=clamp(a-turnT,-1.15,1.15); up=0.3; }
+  else if(LEAD && SHOW.lit>0.5){ tgt=clamp(angTo(p,LEAD.pos.x,LEAD.pos.z,FACE_STAGE),-0.7,0.7)*0.8; up=0.14; }
+  L.turn+=(turnT-L.turn)*Math.min(1,dt*2.5); p.ry=FACE_STAGE+L.turn; // 只轉身體朝向，位置不動
+  if(p.fid) return;
+  P.headYaw+=(tgt-P.headYaw)*Math.min(1,dt*3); P.headUp+=(up-P.headUp)*Math.min(1,dt*3);
+  P.tailYaw = p.d.kind==='cat' ? Math.sin(p.t*1.5)*0.32*(0.55+0.45*Math.sin(p.t*0.21)) : 0; }
+function petTap(p){ PET_SEL=p; p.lk.m='me'; p.lk.until=3.2; if(p.d.kind==='dog'){ p.fid={type:'wag',t:0,dur:2.0}; showToast(breedName(p.breed)+'開心地搖尾巴','牠一直坐在你旁邊陪你看戲'); }
+  else { p.fid=null; showToast(breedName(p.breed)+'轉頭看了看你','又回頭看舞台了'); } }
+function stepAll(dt){ showTick(dt); USER.forEach(function(p){ petUpdate(p,dt,!reduceMotion); petMood(p,dt); }); peopleTick(dt); }
+
+// ════════ 鏡頭：第一人稱，坐在座位上原地轉頭（水平 360 度、俯仰有限），縮放只改視角 ════════
+var PITCH_MIN=-0.5, PITCH_MAX=0.9;
+var CAM={yaw:0, pitch:0, fov:56, yawT:0, pitchT:0, fovT:56};
+var _fwd=new T.Vector3(), _look=new T.Vector3();
+function portrait(){ return innerWidth/innerHeight<0.8; }
+function fovRange(){ return portrait() ? [44,84] : [32,70]; }
+function defView(){ return portrait() ? {yaw:0, pitch:0.12, fov:72} : {yaw:0, pitch:0.08, fov:56}; }
+function camApply(){ var cp=Math.cos(CAM.pitch); camera.position.copy(EYE_P); _fwd.set(-Math.sin(CAM.yaw)*cp, Math.sin(CAM.pitch), -Math.cos(CAM.yaw)*cp); _look.copy(camera.position).add(_fwd); camera.lookAt(_look);
+  if(Math.abs(camera.fov-CAM.fov)>1e-4){ camera.fov=CAM.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); }
+function camTick(dt){ var k=reduceMotion?1:1-Math.exp(-dt*10), ch=Math.abs(CAM.yawT-CAM.yaw)+Math.abs(CAM.pitchT-CAM.pitch)+Math.abs(CAM.fovT-CAM.fov);
+  if(ch<1e-5) return false; CAM.yaw+=(CAM.yawT-CAM.yaw)*k; CAM.pitch+=(CAM.pitchT-CAM.pitch)*k; CAM.fov+=(CAM.fovT-CAM.fov)*k; camApply(); return true; }
+function camSet(yaw,pitch,fov){ if(yaw!=null) CAM.yaw=CAM.yawT=yaw; if(pitch!=null) CAM.pitch=CAM.pitchT=clamp(pitch,PITCH_MIN,PITCH_MAX); if(fov!=null){ var r=fovRange(); CAM.fov=CAM.fovT=clamp(fov,r[0],r[1]); } camApply(); }
+function zoomBy(f){ var r=fovRange(); CAM.fovT=clamp(CAM.fovT*f,r[0],r[1]); kick(); }
+function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; var r=fovRange(); CAM.fov=CAM.fovT=clamp(CAM.fovT,r[0],r[1]); camera.fov=CAM.fov; camera.updateProjectionMatrix(); camApply(); }
+function resetView(){ var dv=defView(); CAM.yawT=Math.round(CAM.yaw/(Math.PI*2))*Math.PI*2+dv.yaw; CAM.pitchT=dv.pitch; CAM.fovT=dv.fov; kick(); }
+if(isTouch) document.getElementById('hint').textContent='拖曳轉頭・雙指拉近拉遠・點舞台換景・轉頭看看身旁的寵物';
+
+var ray=new T.Raycaster(), ndc=new T.Vector2();
+function rayAt(cx0,cy0){ ndc.set(cx0/innerWidth*2-1, -(cy0/innerHeight)*2+1); ray.setFromCamera(ndc,camera); }
+function petHitAt(cx0,cy0){ rayAt(cx0,cy0); var hs=ray.intersectObjects(USER.map(function(p){ return p.hit; }),false); if(!hs.length) return null;
+  var f=ray.intersectObject(hallMesh,false); if(f.length && f[0].distance<hs[0].distance-0.05) return null; return hs[0].object.userData.pet; }
+function stageAt(cx0,cy0){ rayAt(cx0,cy0); var h=ray.intersectObject(stageHit,false); if(!h.length) return false; var f=ray.intersectObject(hallMesh,false); return !(f.length && f[0].distance<h[0].distance-0.05); }
+var toastT=0;
+function showToast(title,detail){ var el=document.getElementById('toast'); el.textContent=''; var b=document.createElement('b'); b.textContent=title; el.appendChild(b);
+  if(detail){ var sm=document.createElement('small'); sm.textContent=detail; el.appendChild(sm); } el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('show'); },3200); }
+function noteInteract(){ lastInteract=performance.now(); kick(); }
+function tapStage(){ if(nextAct()){ showToast('換下一幕','演員謝幕後，布幕會關上換景'); return true; } showToast('正在換景','布幕拉開後就能再換'); return false; }
+function lookK(){ return CAM.fov*Math.PI/180/Math.max(1,innerHeight); } // 拖過整個畫面高度＝轉一個視角
+var down=null, look=null, pinch=null, PTRS={};
+canvas.addEventListener('pointerdown', function(e){ noteInteract(); PTRS[e.pointerId]={x:e.clientX, y:e.clientY}; var ids=Object.keys(PTRS);
+  if(ids.length>=2){ down=null; look=null; var a=PTRS[ids[0]], b=PTRS[ids[1]]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y), f:CAM.fovT}; return; }
+  if(e.button!==0 || e.metaKey || e.ctrlKey) return;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  down={x:e.clientX, y:e.clientY, t:e.timeStamp, id:e.pointerId}; look={x:e.clientX, y:e.clientY, yaw:CAM.yawT, pitch:CAM.pitchT, on:false}; canvas.style.cursor='grabbing'; });
+window.addEventListener('pointermove', function(e){ var pp=PTRS[e.pointerId]; if(pp){ pp.x=e.clientX; pp.y=e.clientY; }
+  if(pinch){ var ids=Object.keys(PTRS); if(ids.length>=2){ var a=PTRS[ids[0]], b=PTRS[ids[1]], d=Math.hypot(a.x-b.x,a.y-b.y); var r=fovRange(); CAM.fovT=clamp(pinch.f*pinch.d/Math.max(20,d),r[0],r[1]); noteInteract(); } return; }
+  if(!look || !down || e.pointerId!==down.id) return; noteInteract();
+  var dx=e.clientX-look.x, dy=e.clientY-look.y; if(!look.on && Math.hypot(dx,dy)>4) look.on=true;
+  if(look.on){ var k=lookK(); CAM.yawT=look.yaw+dx*k; CAM.pitchT=clamp(look.pitch+dy*k,PITCH_MIN,PITCH_MAX); } });
+function ptrEnd(e){ delete PTRS[e.pointerId]; if(pinch){ if(Object.keys(PTRS).length<2) pinch=null; down=null; look=null; return true; } return false; }
+window.addEventListener('pointerup', function(e){ canvas.style.cursor='grab'; if(ptrEnd(e)) return; if(!down || e.pointerId!==down.id) return; var d0=down; down=null; look=null;
+  if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6 || e.timeStamp-d0.t>700) return;
+  var pt=petHitAt(e.clientX,e.clientY); if(pt){ petTap(pt); kick(); return; }
+  if(stageAt(e.clientX,e.clientY)) tapStage(); });
+window.addEventListener('pointercancel', function(e){ delete PTRS[e.pointerId]; down=null; look=null; pinch=null; canvas.style.cursor='grab'; });
+canvas.addEventListener('wheel', function(e){ e.preventDefault(); noteInteract(); zoomBy(Math.exp(clamp(e.deltaY,-120,120)*0.0018)); }, {passive:false});
+window.addEventListener('keydown', function(e){ noteInteract(); if(e.key==='Escape'){ togglePanel(false); return; }
+  if(e.target!==canvas && e.target!==document.body) return;
+  if(e.key==='ArrowLeft') CAM.yawT+=0.12; else if(e.key==='ArrowRight') CAM.yawT-=0.12; else if(e.key==='ArrowUp') CAM.pitchT=clamp(CAM.pitchT+0.08,PITCH_MIN,PITCH_MAX); else if(e.key==='ArrowDown') CAM.pitchT=clamp(CAM.pitchT-0.08,PITCH_MIN,PITCH_MAX);
+  else if(e.key==='+'||e.key==='=') zoomBy(0.9); else if(e.key==='-') zoomBy(1/0.9); });
+document.getElementById('bReset').addEventListener('click', function(){ resetView(); noteInteract(); });
+document.getElementById('bNext').addEventListener('click', function(e){ e.stopPropagation(); noteInteract(); tapStage(); });
+var bInfo=document.getElementById('bInfo');
+function togglePanel(on){ var p=document.getElementById('info'); on = on==null ? !p.classList.contains('show') : on; p.classList.toggle('show',on); bInfo.setAttribute('aria-expanded',on?'true':'false'); }
+bInfo.addEventListener('click', function(){ togglePanel(); });
+canvas.style.cursor='grab';
+
+// ════════ 燈光套用（每格）：觀眾席明暗、舞台染色燈與追光、發光物亮度 ════════
+var _fc=new T.Color();
+function lightsApply(){ var hk=SHOW.house, lit=SHOW.lit;
+  hemi.intensity=lerp(0.2,1.0,hk); amb.intensity=lerp(0.07,0.3,hk); seatGlow.intensity=lerp(0.55,0.15,hk);
+  washL.intensity=washR.intensity=7.5*lit; glowSMesh.material.color.setScalar(lerp(0.35,1,lit));
+  glowHMesh.material.color.setScalar(lerp(0.42,1,hk)); signMesh.material.color.setScalar(lerp(0.78,1,hk));
+  var on=lit>0.05 && LEAD && SHOW.st!=='closed'; follow.intensity=on?8*lit:0; beam.visible=!!on && lit>0.5;
+  if(on){ follow.position.set(LEAD.pos.x,SH+3.0,LEAD.pos.z+0.8); beamTo(LEAD.pos.x,SH+0.05,LEAD.pos.z); beam.material.opacity=0.045*lit; }
+  if(rainMesh.visible) rainMesh.position.y=-((SHOW.simT*7.5)%8); }
+
+// ════════ 迴圈：演出一直進行，分頁可見時持續重繪；互動後 30 秒內全速，其餘約 30fps；分頁隱藏一律停 ════════
+var running=false, lastT=0, lastDraw=0, frames=0, ctxLost=false, disposed=false;
+var FULL_MS=30000, SLOW_MS=1000/30;
+function renderOnce(){ if(document.hidden||ctxLost||disposed) return; renderer.render(scene,camera); frames++; }
+function kick(){ if(running||document.hidden||ctxLost||disposed) return; running=true; lastT=performance.now(); requestAnimationFrame(tick); }
+function frameAll(dt){ camTick(dt); stepAll(dt); USER.forEach(petApply); peopleApply(false); lightsApply(); }
+function tick(now){
+  if(document.hidden||ctxLost||disposed){ running=false; return; }
+  var since=now-lastInteract, slow=since>FULL_MS;
+  if(slow && now-lastDraw<SLOW_MS-2){ requestAnimationFrame(tick); return; }
+  var dt=Math.min(0.05,(now-lastT)/1000); lastT=now; lastDraw=now;
+  PS.active=!reduceMotion;
+  frameAll(dt);
+  renderer.render(scene,camera); frames++;
+  requestAnimationFrame(tick);
+}
+document.addEventListener('visibilitychange', function(){ if(document.hidden) return; lastInteract=performance.now(); kick(); });
+window.addEventListener('resize', function(){ resize(); kick(); });
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); ctxLost=true; running=false; document.getElementById('ctxMsg').classList.add('show'); });
+canvas.addEventListener('webglcontextrestored', function(){ location.reload(); });
+function cleanup(){ if(disposed) return; disposed=true; running=false; try{ disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); }catch(e){} }
+window.addEventListener('pagehide', cleanup);
+window.addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+// ════════ 測試介面（不讀寫任何 key） ════════
+function petInfo(p,i){ return {i:i, type:p.type, breed:p.breed, R:p.R, x:p.pos.x, y:p.pos.y, z:p.pos.z, ry:p.ry, st:p.st, seat:PET_SEATS[p.seat].k, cushY:MYY+CUSH, fid:p.fid?p.fid.type:null, look:p.lk.m, headYaw:p.pose.headYaw}; }
+function scr(x,y,z){ var v=new T.Vector3(x,y,z).project(camera); return {x:(v.x+1)/2*innerWidth, y:(1-v.y)/2*innerHeight, front:v.z<1}; }
+window.__theatre={
+  pets:function(){ return USER.map(petInfo); },
+  petSeats:function(){ return PET_SEATS.map(function(s){ return {k:s.k, x:s.x, z:s.z, y:MYY+CUSH}; }); },
+  tapPet:function(i){ var p=USER[i]; if(!p) return false; petTap(p); kick(); return true; },
+  tapScreen:function(x,y){ var pt=petHitAt(x,y); if(pt){ petTap(pt); return 'pet'; } if(stageAt(x,y)){ tapStage(); return 'stage'; } return null; },
+  actors:function(){ return ACTORS.map(function(w){ return {i:w.i, x:w.pos.x, y:w.pos.y, z:w.pos.z, ry:w.ry, st:w.st, mode:w.mode, blocks:w.blocks}; }); },
+  audience:function(){ return AUD.map(function(w){ return {x:w.pos.x, y:w.pos.y, z:w.pos.z, kind:w.seat.kind}; }); },
+  state:function(){ return {act:SHOW.act, name:ACTS[SHOW.act].name, st:SHOW.st, t:SHOW.t, k:SHOW.k, house:SHOW.house, lit:SHOW.lit, cycle:SHOW.cycle, beat:SHOW.beat}; },
+  next:function(){ return nextAct(); },
+  // sim：照迴圈順序推進；log 每格 {k, st, act, a:[[x,z,st],...], p:[[x,y,z],...]}
+  sim:function(sec,opt){ opt=opt||{}; var dt=1/30, n=Math.round(sec/dt), log=[]; PS.active=true;
+    for(var k=0;k<n;k++){ stepAll(dt); if(opt.log!==false) log.push({k:SHOW.k, st:SHOW.st, act:SHOW.act, a:ACTORS.map(function(w){ return [w.pos.x,w.pos.z,w.st,w.pos.y]; }), p:USER.map(function(p){ return [p.pos.x,p.pos.y,p.pos.z]; })}); if(opt.until && opt.until(SHOW)) break; }
+    USER.forEach(petApply); peopleApply(true); lightsApply(); camApply(); lastInteract=performance.now(); return log; },
+  petBox:function(i){ var p=USER[i]; if(!p) return null; p.root.updateMatrixWorld(true); var v=new T.Vector3(), mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
+    p.root.traverse(function(o){ if(!o.isMesh || o===p.hit || o===p.p.shadow) return; var P=o.geometry.attributes.position; for(var k=0;k<P.count;k+=3){ v.set(P.getX(k),P.getY(k),P.getZ(k)).applyMatrix4(o.matrixWorld); mn[0]=Math.min(mn[0],v.x); mn[1]=Math.min(mn[1],v.y); mn[2]=Math.min(mn[2],v.z); mx[0]=Math.max(mx[0],v.x); mx[1]=Math.max(mx[1],v.y); mx[2]=Math.max(mx[2],v.z); } });
+    return {min:mn.map(function(x){ return +x.toFixed(3); }), max:mx.map(function(x){ return +x.toFixed(3); }), seatZ:MYZ, cushY:MYY+CUSH, rel:[+(mn[2]-MYZ).toFixed(3), +(mx[2]-MYZ).toFixed(3)]}; },
+  tele:function(){ return TELE.slice(); },
+  aa:function(){ return {x0:AA.x0, x1:AA.x1, z0:AA.z0, z1:AA.z1, R:WALKER_R, speed:WALKER_SPEED*1.1}; },
+  stOk:function(a,x,z){ return stOk(a,x,z,WALKER_R); },
+  acts:function(){ return ACTS.map(function(a){ return {id:a.id, name:a.name}; }); },
+  titles:function(){ return {show:SHOW_TITLE, en:SHOW_TITLE_EN, acts:ACTS.map(function(a){ return a.name; })}; },
+  cam:function(){ var p=camera.position; return {p:[p.x,p.y,p.z], yaw:CAM.yaw, pitch:CAM.pitch, fov:camera.fov, eye:[EYE_P.x,EYE_P.y,EYE_P.z], floorY:MYY, range:fovRange()}; },
+  camSet:function(yawDeg,pitchDeg,fov){ camSet(yawDeg==null?null:yawDeg*Math.PI/180, pitchDeg==null?null:pitchDeg*Math.PI/180, fov); renderOnce(); },
+  probe:function(n){ n=n||600; var objs=[hallMesh,domeMesh,chanMesh,curtL,curtR].concat(SETS.map(function(s){ return s.lam; })), min=1e9, rc=new T.Raycaster(), d=new T.Vector3();
+    USER.forEach(function(p){ p.root.traverse(function(o){ if(o.isMesh && o!==p.hit) objs.push(o); }); });
+    for(var i=0;i<n;i++){ var u=(i+0.5)/n, th=Math.acos(1-2*u), ph=i*2.399963; d.set(Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)); rc.set(EYE_P,d); rc.near=0; rc.far=50;
+      var h=rc.intersectObjects(objs,false); if(h.length && h[0].distance<min) min=h[0].distance; } return min; },
+  screenOf:scr, petScreen:function(i){ var p=USER[i]; return p ? scr(p.pos.x,p.pos.y+0.3,p.pos.z) : null; }, actorScreen:function(i){ var w=ACTORS[i]; return w ? scr(w.pos.x,w.pos.y+1.0,w.pos.z) : null; },
+  stageScreen:function(){ return scr(0,SH+3.5,PRO.z-0.3); },
+  tris:function(){ return renderer.info.render.triangles; }, calls:function(){ return renderer.info.render.calls; },
+  frames:function(){ return frames; }, running:function(){ return running; },
+  meshStats:function(){ var o={hall:0, people:0, pets:0, sets:0, other:0, n:0}; scene.traverse(function(m){ if(!m.isMesh || !m.visible) return; var g=m.geometry, t=(g.index?g.index.count:g.attributes.position.count)/3; o.n++;
+    if(m===hallMesh) o.hall+=t; else if(m===pplMesh) o.people+=t; else if(SETS.some(function(s){ return s.lam===m||s.glow===m||s.rain===m; })) o.sets+=t; else if(USER.some(function(p){ var f=false; p.root.traverse(function(nn){ if(nn===m) f=true; }); return f; })) o.pets+=t; else o.other+=t; }); for(var k in o) o[k]=Math.round(o[k]); return o; },
+  toast:function(){ return document.getElementById('toast').textContent; },
+  render:function(){ USER.forEach(petApply); peopleApply(true); lightsApply(); camApply(); renderOnce(); }
+};
+
+// ════════ 啟動 ════════
+var A0=parseInt(q.get('act'),10); A0=(A0>=1&&A0<=4)?A0-1:0; // ?act=1–4 測試用：從第幾幕開始
+resize();
+initPeople();
+SHOW.act=(A0+ACTS.length-1)%ACTS.length; enter('closed'); SHOW.t=CLOSED_S-1.6; // 開場：布幕關著、觀眾席燈亮，約 1.6 秒後開幕
+initPets();
+var dv0=defView(); camSet(dv0.yaw,dv0.pitch,dv0.fov);
+USER.forEach(petApply); peopleApply(true); lightsApply();
+renderOnce();
+kick();
+})();
+</script>
+<script src="cc_track.js" data-cc-key="island-theatre" data-cc-label="音樂劇場"></script>
+</body></html>

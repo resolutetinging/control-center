@@ -516,13 +516,14 @@ var ISLAND_URL='island-camp.html';
 var BEACH_NEED=30, BEACH_URL='island-beach.html'; // v1.9 沙灘鑰匙：露營場累積停留 30 分鐘（讀 cc_track 的 cc_usage_stats['island-camp'].ms，只讀）
 var MTN_NEED=7, MTN_URL='island-mountain.html'; // v1.12 山徑鑰匙：房間造訪累積天數（v1.13 使用者要求 30→7 天，與小島鑰匙同時解鎖；解鎖 toast 會一起列出兩把）（同小島鑰匙的 visitDays 來源，不新增 key）
 // v1.10 小島清單（資料驅動）：大門選單、門的小地圖都讀這張表。新增一座島＝加一筆；key＝GROW 上的解鎖欄位（鑰匙本身仍要在 UNLOCK_IDS／computeGrowth 加）
-// mx／my＝小地圖上的位置（viewBox 260×150，房間在左下 40,118）；icon＝ISLE_ICON 的圖示名，沒有對應圖示時畫通用小島
+// mx／my＝小地圖上的位置（viewBox 260×150，v1.16 起房間在左側中段 36,72，六座島圍成扇形、連線互不穿過）；sz＝島塊縮放（v1.16 全部 0.8）；icon＝ISLE_ICON 的圖示名，沒有對應圖示時畫通用小島
 var ISLANDS=[
-  {id:'camp', name:'露營場', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:118, my:52, cond:'房間造訪累積 '+KEY_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:KEY_NEED, unit:'天'}; }},
-  {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:206, my:96, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
-  {id:'mountain', name:'山徑', url:MTN_URL, key:'mtnkey', icon:'mountain', mx:44, my:38, cond:'房間造訪累積 '+MTN_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:MTN_NEED, unit:'天'}; }}, // v1.12 第四座島：爬山步道
-  {id:'coffee', name:'咖啡聚落', url:'island-coffee.html', key:'', icon:'coffee', mx:212, my:34, cond:'不需鑰匙'}, // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
-  {id:'astrology', name:'命理學習教室', url:'island-astrology.html', key:'', icon:'astrology', mx:108, my:122, sz:0.78, cond:'不需鑰匙'} // v1.15 第五座島：不需鑰匙（12-24 主對話定、使用者可改）；sz＝小地圖島塊縮放（放在房間→沙灘連線下方，不擋連線）
+  {id:'camp', name:'露營場', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:105, my:31, sz:0.8, cond:'房間造訪累積 '+KEY_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:KEY_NEED, unit:'天'}; }},
+  {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:230, my:111, sz:0.8, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
+  {id:'mountain', name:'山徑', url:MTN_URL, key:'mtnkey', icon:'mountain', mx:30, my:21, sz:0.8, cond:'房間造訪累積 '+MTN_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:MTN_NEED, unit:'天'}; }}, // v1.12 第四座島：爬山步道
+  {id:'coffee', name:'咖啡聚落', url:'island-coffee.html', key:'', icon:'coffee', mx:230, my:61, sz:0.8, cond:'不需鑰匙'}, // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
+  {id:'astrology', name:'命理學習教室', url:'island-astrology.html', key:'', icon:'astrology', mx:76, my:116, sz:0.8, cond:'不需鑰匙'}, // v1.15 第五座島：不需鑰匙（12-24 主對話定、使用者可改）
+  {id:'theatre', name:'音樂劇場', url:'island-theatre.html', key:'', icon:'theatre', mx:162, my:116, sz:0.8, cond:'不需鑰匙'} // v1.16 第六座島：音樂劇場，不需鑰匙
 ];
 function islandOpen(s){ return !s.key || !!(GROW && GROW[s.key]); } // v1.11 key 空＝永遠可去
 function doorOpts(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, url:s.url}; }); } // v1.9 大門可去的小島（只有小島鑰匙時＝只有露營場，行為同 v1.8）；v1.10 改讀 ISLANDS
@@ -2026,18 +2027,25 @@ var ISLE_ICON={ // 圖示：(父節點, 中心 x, 中心 y, 是否灰階)；一�
     imapBox(g,x,y+1.5,10,4.5,4.6,C.paper,C.tan,gr,2.2);
     [-7,-2.4,2.4,7].forEach(function(u){ var P=function(uu,z){ return imapIso(x,y+1.5,uu,4.6,z); }; imapPoly(g,[P(u-0.7,0),P(u+0.7,0),P(u+0.7,4.1),P(u-0.7,4.1)], imapCol(C.wood,0.95,gr)); });
   },
+  theatre:function(g,x,y,gr){ // v1.16 音樂劇場：方正劇院＋正面金色拱框與紅絨布幕＋屋頂招牌
+    var a=10, b=6, h=11; function P(u,z){ return imapIso(x,y+2,u,b,z); }
+    imapBox(g,x,y+2,a,b,h,C.cream,C.paper,gr);
+    imapPoly(g,[P(-6.6,0),P(6.6,0),P(6.6,8.6),P(-6.6,8.6)], imapCol(C.gold,1,gr));
+    imapPoly(g,[P(-5.2,0),P(-0.15,0),P(-0.15,7.4),P(-5.2,7.4)], imapCol(C.rust,0.95,gr)); imapPoly(g,[P(0.15,0),P(5.2,0),P(5.2,7.4),P(0.15,7.4)], imapCol(C.rust,0.82,gr));
+    imapPoly(g,[P(-5.6,h),P(5.6,h),P(5.6,h+3.6),P(-5.6,h+3.6)], imapCol(C.gold,1.08,gr));
+  },
   isle:function(g,x,y,gr){ imapCone(g,x,y+4,6,12,C.leaf,gr); }
 };
 var ISLE_GROUND={ camp:function(){ return [C.leafL, C.wood]; }, beach:function(){ return [imapMix(C.cream,C.gold,0.28), C.tan]; },
   coffee:function(){ return [imapMix(C.cream,C.tan,0.35), C.woodD]; }, mountain:function(){ return [C.greenL, C.tan]; },
-  astrology:function(){ return [imapMix(C.paper,C.tan,0.3), C.woodD]; } }; // 島的頂面／側面色（取各島場景主色的色調版）
+  astrology:function(){ return [imapMix(C.paper,C.tan,0.3), C.woodD]; }, theatre:function(){ return [imapMix(C.cream,C.rust,0.2), C.woodD]; } }; // 島的頂面／側面色（取各島場景主色的色調版）
 function imapCond(s){ var pr=s.prog?s.prog(GROW.m||{}):null; return s.name+'（還沒解鎖）：'+s.cond+(pr?'・目前 '+Math.min(pr.have,pr.need)+'／'+pr.need+' '+pr.unit:''); }
 function imapFt(txt){ IMAP.ft.textContent=txt||IMAP.hint; }
 function imapBuild(){ // 只在可去的島清單或色調改變時重畫（不是每格）
   var svg=IMAP.svg, opts=doorOpts(), ok={}; opts.forEach(function(o){ ok[o.id]=o; });
   while(svg.firstChild) svg.removeChild(svg.firstChild);
   sv('rect',{x:0, y:0, width:260, height:150, rx:10, style:'fill:'+C.water+';fill-opacity:.16'},svg); // 海（平塗）
-  var HX=40, HY=118;
+  var HX=36, HY=72; // v1.16 房間移到左側中段（原左下 40,118），六座島才排得下
   ISLANDS.forEach(function(s){ // 連線：已解鎖實線、未解鎖小點線；顏色同頁面按鈕描邊
     var x0=HX+10, y0=HY-4, dx=s.mx-x0, dy=s.my-y0, L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, t=(s.sz||1)/Math.sqrt((ux/31)*(ux/31)+(uy/16)*(uy/16));
     sv('line',{x1:x0, y1:y0, x2:(s.mx-ux*t).toFixed(1), y2:(s.my-uy*t).toFixed(1), 'class':'imap-path'+(ok[s.id]?'':' lk')},svg);
