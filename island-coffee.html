@@ -816,7 +816,8 @@ function catTick(dt,auto){
 // ════════ 路人：Q 版小人（大頭小身、低多邊形，原創造型），只在咖啡聚落頁內，沿街道與巷子慢走、偶爾停在店門口看看或坐長椅 ════════
 // 位置只經 walkerPlaceAt（初始化）／walkerStep（每格移動）兩個入口改變；尋路與可站判斷用同一套 NAV／standable（進不了建築、出不了可走範圍）
 // 與寵物、店貓互相讓路：路人放進 PS.pets／CS.pets（寵物會讓路人），路人自己也讓寵物、店貓與其他路人；不可點擊、不可拖曳
-var WALKER_N=7, WALKER_R=0.3, WALKER_SPEED=0.5, WALKER_TURN=3; // 第五版：身體轉得比頭慢（頭先轉、身體跟上）
+var WALKER_N=7, WALKER_R=0.3, WALKER_SPEED=0.5, WALKER_TURN=3;
+var WALKER_K=1.32; // 12-24：路人整體放大（站高 1.26→約 1.67，對齊門高約 2.2、長椅 0.46 的公尺尺度）；坐下時往下補 W_HIP×(K−1) 讓腰貼椅面 // 第五版：身體轉得比頭慢（頭先轉、身體跟上）
 var WALK_PTS=[[-16,6.9],[-14.85,1.8],[-14.85,-3.2],[-23.6,2.6],[-17.2,0.6],[-21.6,-1.0],[-21.5,-6.6],[-23.8,-10.5],[-24.0,6.6],[-5,5.5],[-1.5,5.5],[3.4,6.4],[8.3,2.0],[14.1,5.5],[17.95,5.5],[-7.4,-0.4],[-8.2,-3.2],[-5.5,3.3],[-1.5,2.6],[-1.5,-3.0],[14.1,-2.5],
   [-14.5,-6.6],[-8.2,-6.4],[-3.0,-6.3],[2.5,-6.6],[8.5,-6.6],[14.5,-6.6],[-14.35,-10.3]];
 var WALK_STOPS=[ // look＝停在店門口看看；sit＝坐長椅（邏輯位置在椅前可站處，坐下的身體往後挪到椅面，只是畫面上的姿勢）
@@ -863,7 +864,7 @@ function buildWalker(i){
   if(L.prop==='bag'){ gbAt(0,0.4,-0.21,0,0,0,1,1,1); add(3,new T.BoxGeometry(0.17,0.19,0.06),gh(L.bag)); gbAt(0,0.52,-0.2,0,0,0,1,1,1); add(3,new T.BoxGeometry(0.1,0.06,0.02),gh(L.bag)); } // 左手提袋
   if(L.prop==='cup'){ gbAt(0.045,0.54,0.2,0,0,0,1,1,1); add(4,new T.CylinderGeometry(0.036,0.031,0.09,6),C.cup); gbAt(0.045,0.535,0.2,0,0,0,1,1,1); add(4,new T.CylinderGeometry(0.039,0.037,0.035,6),gh('#9a7352')); } // 右手咖啡杯
   gbAt(0.2,1.5,0.16,0,0,0,1,1,1); gbGeo(u,new T.ConeGeometry(0.52,0.2,8),gh(L.umb)); gbAt(0.22,1.08,0.18,0,0,0,1,1,1); gbGeo(u,new T.CylinderGeometry(0.012,0.012,0.84,4),dark); // 傘（下雨才出現，右手舉著）
-  var root=new T.Group(); world.add(root); var inner=new T.Group(); root.add(inner);
+  var root=new T.Group(); world.add(root); var inner=new T.Group(); inner.scale.setScalar(WALKER_K); root.add(inner);
   var body=gbMesh(g,inner,{cast:false}), umb=gbMesh(u,inner,{cast:false}); umb.visible=false;
   var ga=body.geometry.attributes; ga.position.setUsage(35048); ga.normal.setUsage(35048); body.frustumCulled=false; // 35048＝DynamicDrawUsage
   var h1=hash01('wk'+i), h2=hash01('wk2'+i), h3=hash01('wk3'+i);
@@ -879,7 +880,7 @@ function wStandable(x,z,R){ if(!standable(x,z,R)) return false; for(var i=0;i<WA
 var WNAV=ISL.createNav({x0:WALK.x0, x1:WALK.x1, z0:WALK.z0, z1:WALK.z1, cell:0.2, anchor:{x:-1.5,z:5.6}, standable:wStandable});
 function walkerPlaceAt(w,x,z){ if(!WNAV.reachable(x,z,w.R)){ var c=WNAV.nearestComp(x,z,w.R,false); if(!c) return false; x=c.x; z=c.z; } w.pos.set(x,groundY(x,z),z); return true; }
 function walkerStep(w,x,z){ if(!wStandable(x,z,w.R)){ w.blocks++; return false; } w.pos.set(x,groundY(x,z),z); return true; }
-function walkerBlocked(w,x,z){ return PS.pets.some(function(o){ if(o===w || o.st==='drag' || (o.isWalker && !o.active)) return false; var dn=Math.hypot(o.pos.x-x,o.pos.z-z); return dn<o.R+w.R+0.08 && dn<Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z); }); }
+function walkerBlocked(w,x,z){ return PS.pets.some(function(o){ if(o===w || o.w===w || o.st==='drag' || (o.isWalker && !o.active)) return false; var dn=Math.hypot(o.pos.x-x,o.pos.z-z); return dn<(o.isWalker?WALKER_R:o.R)+w.R+0.08 && dn<Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z); }); }
 function walkerGo(w,x,z,stop){ var path=WNAV.findPath(w.pos,{x:x,z:z},w.R); if(!path || path.length<2) return false; w.path=path; w.seg=1; w.st='walk'; w.stop=stop||null; w.waitT=0; return true; }
 function stopTaken(sp,w){ return WALKERS.some(function(o){ return o!==w && o.active && (o.stop===sp || Math.hypot(o.pos.x-sp.x,o.pos.z-sp.z)<0.8); }); }
 function walkerPick(w){ // 下雨不停在店門口（騎樓口留給躲雨的寵物），撐傘繼續走；第五版：下雨時偶爾到口袋公園休憩亭下的長椅坐一下躲雨
@@ -888,7 +889,7 @@ function walkerPick(w){ // 下雨不停在店門口（騎樓口留給躲雨的�
   w.restEnd=w.t+1+Math.random()*2; }
 function wAng(a){ while(a>Math.PI) a-=Math.PI*2; while(a<-Math.PI) a+=Math.PI*2; return a; }
 // 頭偶爾轉向：附近的寵物、店貓、路人（前方半圈內）或店面；沒有就隨意看看
-function walkerGlance(w){ var best=null, bd=3.2; PS.pets.forEach(function(o){ if(o===w || (o.isWalker && !o.active)) return; var d=Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z); if(d<bd){ var a=wAng(Math.atan2(-(o.pos.z-w.pos.z),o.pos.x-w.pos.x)-w.ry); if(Math.abs(a)<1.5){ bd=d; best=a; } } });
+function walkerGlance(w){ var best=null, bd=3.2; PS.pets.forEach(function(o){ if(o===w || o.w===w || (o.isWalker && !o.active)) return; var d=Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z); if(d<bd){ var a=wAng(Math.atan2(-(o.pos.z-w.pos.z),o.pos.x-w.pos.x)-w.ry); if(Math.abs(a)<1.5){ bd=d; best=a; } } });
   w.hyT = best!=null ? clamp(best,-0.95,0.95) : (Math.random()-0.5)*0.9; w.glEnd=w.t+1.2+Math.random()*1.2; w.glT=w.t+4+Math.random()*5; }
 function walkerUpdate(w,dt){
   if(!w.active) return; w.t+=dt;
@@ -951,13 +952,16 @@ function walkerPose(w,sit){ // 依部位做剛體變換，寫回頂點與法線�
   w.umb.position.set(0,-drop+breath,0); }
 function walkerApply(w){ w.root.visible=w.active; if(!w.active) return; w.root.position.copy(w.pos); w.root.rotation.y=w.ry;
   var walking=w.st==='walk', sitting=!walking && w.stop && w.stop.kind==='sit' && w.restEnd-w.t>0.6; w.sitK=lerp(w.sitK,sitting?1:0,0.12);
-  w.inner.position.set(-(w.stop&&w.stop.back||0.6)*w.sitK, (w.stop&&w.stop.seat||0)*w.sitK, 0); w.inner.rotation.x=0;
+  w.inner.position.set(-(w.stop&&w.stop.back||0.6)*w.sitK, ((w.stop&&w.stop.seat||0)-W_HIP*(WALKER_K-1))*w.sitK, 0); w.inner.rotation.x=0;
   w.umb.visible=RAINY && !walkerUnderRoof(w); walkerPose(w,w.sitK); }
 function walkersActiveCount(){ return PH==='night' ? Math.ceil(WALKER_N/2) : WALKER_N; } // 夜晚人數減半
 function walkersSync(){ // 依時段決定在街上的人數；在街上的路人放進讓路名單
   if(!WALKERS.length) return; var n=walkersActiveCount();
   WALKERS.forEach(function(w,i){ w.active=i<n; });
-  [PS.pets, CS.pets].forEach(function(arr){ for(var k=arr.length-1;k>=0;k--) if(arr[k].isWalker) arr.splice(k,1); WALKERS.forEach(function(w){ if(w.active) arr.push(w); }); }); }
+  [PS.pets, CS.pets].forEach(function(arr){ for(var k=arr.length-1;k>=0;k--) if(arr[k].isWalker) arr.splice(k,1); WALKERS.forEach(function(w){ if(w.active) arr.push(walkerProxy(w)); }); }); }
+// 12-24 讓路代理（同命理教室）：共用模組的寵物讓路容許半徑和的 85%，路人放大後會看得出重疊；給寵物與店貓看的路人半徑放大到 WALKER_YIELD_R（≥(0.3＋0.532)／0.85－0.532≈0.447），位置與狀態直接讀路人本人；路人自己的尋路半徑仍是 WALKER_R
+var WALKER_YIELD_R=0.46;
+function walkerProxy(w){ if(!w.px) w.px={isWalker:true, w:w, pos:w.pos, R:WALKER_YIELD_R, get st(){ return w.st; }, get active(){ return w.active; }, get spot(){ return null; }}; return w.px; }
 function initWalkers(){
   for(var i=0;i<WALKER_N;i++){ var w=buildWalker(i), p=WALK_PTS[(i*3+1)%WALK_PTS.length]; walkerPlaceAt(w,p[0],p[1]); w.ry=hash01('wr'+i)*6.28; WALKERS.push(w); }
   walkersSync(); WALKERS.forEach(walkerApply); }
@@ -1053,7 +1057,11 @@ function catPoke(){ if(!CAT) return; showToast('Island Time 的店貓','胖胖�
 function walkersMakeRoom(p){ WALKERS.forEach(function(w){ if(!w.active || Math.hypot(p.pos.x-w.pos.x,p.pos.z-w.pos.z)>=p.R+w.R+0.1) return;
   for(var k=0;k<10;k++){ var a=Math.atan2(w.pos.z-p.pos.z,w.pos.x-p.pos.x)+(Math.random()-0.5)*1.6, r=1.0+Math.random()*1.0, x=w.pos.x+Math.cos(a)*r, z=w.pos.z+Math.sin(a)*r;
     if(wStandable(x,z,w.R) && WNAV.reachable(x,z,w.R) && walkerGo(w,x,z,null)) return; } }); }
-function afterDrop(p){ walkersMakeRoom(p); if(!CAT || CAT.st==='walk') return; if(Math.hypot(p.pos.x-CAT.pos.x,p.pos.z-CAT.pos.z)<p.R+CAT.R+0.1){ var l=catSpotList().filter(function(s){ return Math.hypot(s.x-p.pos.x,s.z-p.pos.z)>p.R+CAT.R+0.4; }); CAT.fid=null; if(l.length) catGo(l[0]); } }
+// 12-24：放下時壓到人就把寵物放到旁邊最近、不碰到人也可達的地方（位置仍只經 petPlaceAt），人再照舊讓開
+function dropClear(p){ function clear(x,z){ return WALKERS.every(function(w){ return !w.active || Math.hypot(x-w.pos.x,z-w.pos.z)>=p.R+WALKER_R+0.06; }); }
+  if(p.st==='drag' || clear(p.pos.x,p.pos.z)) return;
+  for(var r=0.3;r<=2.41;r+=0.15) for(var k=0;k<16;k++){ var a=k/16*Math.PI*2, x=p.pos.x+Math.cos(a)*r, z=p.pos.z+Math.sin(a)*r; if(standable(x,z,p.R) && reachable(x,z,p.R) && clear(x,z)){ petPlaceAt(p,x,z); petApply(p); return; } } }
+function afterDrop(p){ dropClear(p); walkersMakeRoom(p); if(!CAT || CAT.st==='walk') return; if(Math.hypot(p.pos.x-CAT.pos.x,p.pos.z-CAT.pos.z)<p.R+CAT.R+0.1){ var l=catSpotList().filter(function(s){ return Math.hypot(s.x-p.pos.x,s.z-p.pos.z)>p.R+CAT.R+0.4; }); CAT.fid=null; if(l.length) catGo(l[0]); } }
 var down=null, drag=null;
 canvas.addEventListener('pointerdown', function(e){ noteInteract(); CAMA=null; if(HOVER>=0 && e.pointerType!=='mouse'){ HOVER=-1; } if(e.button!==0 || e.shiftKey || e.metaKey || e.ctrlKey) return;
   var pt=petHitAt(e.clientX,e.clientY); down={x:e.clientX,y:e.clientY,t:performance.now(),pet:pt,id:e.pointerId};
@@ -1286,6 +1294,9 @@ window.__coffee={
   resetView:function(){ resetView(); renderOnce(); },
   walkers:function(){ return WALKERS.map(function(w){ return {i:w.i, x:w.pos.x, z:w.pos.z, R:w.R, st:w.st, active:w.active, stop:w.stop?w.stop.id:null, umbrella:w.umb.visible, sit:w.sitK, blocks:w.blocks}; }); },
   walkerScreen:function(i){ var w=WALKERS[i]; return w ? scr(w.pos.x,0.7,w.pos.z) : null; },
+  sizes:function(){ var v=new T.Vector3(); function top(o){ var hi=-1e9; o.updateWorldMatrix(true,true); o.traverse(function(n){ if(!n.isMesh || !n.visible) return; var m=n.material; if(m && (m.colorWrite===false || (m.transparent && m.opacity<0.3))) return; var A=n.geometry.attributes.position; for(var i=0;i<A.count;i++){ v.fromBufferAttribute(A,i).applyMatrix4(n.matrixWorld); hi=Math.max(hi,v.y); } }); return hi; } // 12-24：人物與寵物實際高度（測試用）
+    function pt(p){ var ap=p.isShopCat?CS.petApply:petApply, s0=[p.pose.lie,p.pose.sit]; p.pose.lie=0; p.pose.sit=0; ap(p); var r={breed:p.breed||'shopcat', top:+(top(p.root)-p.pos.y).toFixed(3), shoulder:+(top(p.p.bodyMesh)-p.pos.y).toFixed(3)}; p.pose.lie=s0[0]; p.pose.sit=s0[1]; ap(p); return r; }
+    return {pets:USER.map(pt), cat:CS.pets.filter(function(p){ return p.isShopCat; }).map(pt), walkers:WALKERS.filter(function(w){ return w.active; }).map(function(w){ walkerApply(w); return {top:+(top(w.body)-w.pos.y).toFixed(3), sitK:+w.sitK.toFixed(2)}; })}; },
   openShop:function(i){ return ssOpen(i); }, closeShow:function(){ return ssClose(); },
   show:function(){ return {open:SS.open, i:SS.i, n:SS.list.length, k:SS.k, idb:SS.idb, mng:SS.mng, busy:SS.busy, confirm:SS.confirm, front:SS.front, ords:SS.list.map(function(r){ return r.ord; }), ids:SS.list.map(function(r){ return r.id; }), urls:SS.list.filter(function(r){ return !!r.url; }).length}; },
   showGo:function(k){ ssShow(k); return SS.k; }, showMove:function(idx,d){ return ssMove(idx,d); }, showDelete:function(idx){ return ssDelete(idx); }, showManage:function(on){ SS.mng=!!on; SS.confirm=-1; ssRender(); ssPlan(); return SS.mng; },

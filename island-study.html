@@ -36,7 +36,29 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:8px;lette
 #noGL a{color:var(--deep)}
 body.dark{--border:rgba(255,255,255,.1);--bstr:rgba(255,255,255,.2)}
 body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
-@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+/* 12-24：Notion 入口（光暈與膠囊比照咖啡聚落：#c8a06a、1.6 秒） */
+#pill{position:fixed;left:-999px;top:-999px;z-index:9;transform:translate(-50%,-100%);padding:5px 14px;border-radius:100px;background:#f6ead8;border:1.5px solid #c8a06a;color:#5a4a36;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s;animation:pillGlow 1.6s ease-in-out infinite}
+#pill.on{opacity:1;visibility:visible}
+#pill.tap{pointer-events:auto;cursor:pointer}
+@keyframes pillGlow{0%{box-shadow:0 0 0 0 rgba(200,160,106,.8)}50%{box-shadow:0 0 0 7px rgba(200,160,106,.25)}100%{box-shadow:0 0 0 14px rgba(200,160,106,0)}}
+.tb{height:32px;padding:0 12px;border-radius:100px;background:var(--panel);border:1px solid var(--bstr);color:var(--sub);font:inherit;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:.02em}
+.tb:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+#np{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);background:var(--card);border:1px solid var(--bstr);border-radius:14px;padding:14px 16px;z-index:40;display:none;box-shadow:0 8px 28px rgba(40,38,32,.2);color:var(--ink)}
+#np.show{display:block}
+#np h3{font-size:13px;font-weight:600;letter-spacing:.04em;margin:0 0 8px}
+#np .cur{font-size:12px;color:var(--sub);line-height:1.6;word-break:break-all;margin-bottom:8px}
+#np label{display:block;font-size:12px;color:var(--sub);margin:6px 0 4px}
+#np input{width:100%;height:34px;border-radius:8px;border:1px solid var(--bstr);background:#fbf9f5;color:var(--ink);font:inherit;font-size:12.5px;padding:0 10px}
+#np .msg{min-height:18px;font-size:11.5px;color:#9a5a3a;margin:6px 0 2px;line-height:1.5}
+#np .msg.ok{color:#4f6e4a}
+#np .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#np .row button{height:32px;padding:0 12px;border-radius:100px;border:1px solid var(--bstr);background:var(--panel);color:var(--sub);font:inherit;font-size:12px;cursor:pointer}
+#np .row button.pri{background:#f6ead8;border-color:#c8a06a;color:#5a4a36;font-weight:700}
+#np .row button:disabled{opacity:.45;cursor:default}
+#np ul{list-style:none;margin-top:10px}
+#np li{font-size:11.5px;line-height:1.6;color:var(--faint);padding:1px 0 1px 12px;position:relative}
+#np li::before{content:'・';position:absolute;left:0}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}#pill{animation:none}}
 @media (max-width:600px){
   h1 small{display:block;margin:2px 0 0}
   .top{gap:6px;padding:10px}
@@ -51,12 +73,15 @@ body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
   <div class="ttl"><h1>命理學習教室<small id="sub"></small></h1></div>
 </div>
 <div class="corner">
+  <button class="tb" id="bNotion" type="button" aria-label="Notion 學習頁面" title="Notion 學習頁面" aria-haspopup="dialog">Notion</button>
   <button class="ib" id="bReset" type="button" aria-label="回正（回到預設視角）" title="回正">&#8635;</button>
   <button class="ib" id="bInfo" type="button" aria-label="這裡的說明" title="說明" aria-expanded="false" aria-controls="info">&#9432;</button>
 </div>
 <section id="info" class="panel" aria-label="命理學習教室說明">
   <h3>命理學習教室</h3>
-  <ul><li>一間挑高的大講堂：左右對稱的柱列、方格天花、成排的長桌與座位，兩側是書架與一整排高窗，後方地板嵌著黃金比例的分割線。來這裡安靜地坐一下就好。</li><li>這頁只讀房間的設定：色調與寵物跟房間一樣，在房間裡改；這頁不存任何資料。</li></ul>
+  <ul><li>一間挑高的大講堂：左右對稱的柱列、方格天花、成排的長桌與座位，兩側是書架與一整排高窗，後方地板嵌著黃金比例的分割線。來這裡安靜地坐一下就好。</li><li>這頁讀房間的設定：色調與寵物跟房間一樣，在房間裡改。這頁唯一會存的是你自己貼的 Notion 網址（存在房間設定裡，跟著 CC 同步）。</li></ul>
+  <h4>Notion 學習頁面</h4>
+  <ul><li>講台左前方有一塊小黑板，滑鼠移上去會亮起光暈；點它會開啟你設定的 Notion 頁面（另開分頁）。</li><li>還沒設定時，點小黑板或右下角「Notion」會跳出小面板，貼上 Notion 頁面網址後按儲存；之後也可以在面板裡修改或清除。</li><li>網址存在房間的設定裡，會跟著 CC 同步到其他裝置（例如在 Mac 設定、iPhone 也點得開）。</li></ul>
   <h4>黑板上的內容</h4>
   <ul><li>左：十天干（甲乙丙丁戊己庚辛壬癸）與各自的五行、陰陽；下方是十二地支環（子丑寅卯辰巳午未申酉戌亥）與地支五行。</li><li>中：五行相生（木生火、火生土、土生金、金生水、水生木）與相剋（木剋土、土剋水、水剋火、火剋金、金剋木）。</li><li>右：紫微斗數十二宮。地支位置固定，宮位從命宮起逆時針排列；板上以命宮在寅為例。</li><li>兩側牆上另有六十甲子表、十二時辰表、黃金比例與尺規作圖的掛圖。</li></ul>
   <h4>老師與學生</h4>
@@ -65,6 +90,17 @@ body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
   <ul><li>依這台裝置的時間分成日出、白天、黃昏、夜晚：白天高窗的光落在地上，黃昏光線拉長變暖，夜晚吊燈亮起、窗外暗藍。</li><li>天氣讀房間已存的天氣快取：下雨時窗上有雨絲、玻璃變暗，起霧時窗外一片霧白；這頁不連網抓天氣。</li></ul>
   <h4>寵物</h4>
   <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻），在走道與講台前的空地閒晃，偶爾趴在長桌邊或講台階梯旁。</li><li>點寵物選取，再點地面叫牠走過去；講台與座位區進不去。按住寵物可以抱起來移動。</li></ul>
+</section>
+<div id="pill" aria-hidden="true">Notion</div>
+<section id="np" role="dialog" aria-modal="false" aria-labelledby="npT">
+  <h3 id="npT">Notion 學習頁面</h3>
+  <div class="cur" id="npCur"></div>
+  <div class="row"><button type="button" class="pri" id="npOpen">開啟頁面</button></div>
+  <label for="npIn">貼上 Notion 頁面網址</label>
+  <input id="npIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000" placeholder="https://www.notion.so/…">
+  <div class="msg" id="npMsg" role="status" aria-live="polite"></div>
+  <div class="row"><button type="button" class="pri" id="npSave">儲存</button><button type="button" id="npClear">清除網址</button><button type="button" id="npClose">關閉</button></div>
+  <ul><li>只接受 https:// 開頭、網域是 notion.so、www.notion.so 或 ○○.notion.site 的網址。</li><li>網址存在房間的設定裡，會跟著 CC 同步到你的其他裝置（私人 Gist 備份）。</li></ul>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="hint">拖曳轉動・滾輪縮放・點寵物選取、點地面叫牠過去</div>
@@ -76,7 +112,7 @@ body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 <script>
 (function(){
 'use strict';
-// ════════ 命理學習教室（小島第五座，12-24）：只讀 localStorage，不新增、不寫入任何 key（cc_track.js 除外）；不連任何外部網址 ════════
+// ════════ 命理學習教室（小島第五座，12-24）：只讀 localStorage；唯一寫入是 cc_room_v1 的 notionStudyUrl 欄位（使用者自己貼的 Notion 網址，讀整個物件、合併、寫回，不動其他欄位；cc_track.js 除外）；不連任何外部網址 ════════
 var q=new URLSearchParams(location.search);
 var reduceMotion=!!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 var isTouch=!!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -122,17 +158,19 @@ renderer.setClearColor(gradeHex('#4a4038'));
 var scene=new T.Scene();
 var camera=new T.PerspectiveCamera(50,1,0.3,120);
 
-// ════════ 尺寸（理性比例：柱距 4、方格天花 5×4、長桌 7 排左右對稱、地板 2×2 方格） ════════
+// ════════ 尺寸（理性比例：柱距 4、方格天花 5×4、長桌 5 排左右對稱共 30 座、地板 2×2 方格） ════════
+// 12-24 第二版比例：1 單位＝1 公尺；人物站高約 1.67（老師約 1.74），桌面 0.75、椅面 0.47（寵物尺寸由 island_common.js 決定，各島一致）
 // 座標：x 向右、z 朝向後方（預設鏡頭在後方高處）、-z 是黑板；地面 y=0，講台高 STAGE.h
 var HALL={x0:-15, x1:15, z0:-17, z1:15, h:12};
 var STAGE={x0:-10.5, x1:10.5, z0:-17, z1:-13.4, h:0.42};
 var STEP={x0:-2.4, x1:2.4, z0:-13.4, z1:-12.95, h:0.21};
 var BOARD_Z=-16.9, PANELS=[{x:-7.4},{x:0},{x:7.4}], PANEL_W=7.0, PANEL_H=5.84, PANEL_Y=5.1;
-var ROWS=[-8.6,-6.4,-4.2,-2.0,0.2,2.4,4.6], TBL={x0:1.5, x1:10.3, d:0.3, h:0.66}, CHAIR_DZ=0.55, ROW_BACK=1.2;
-var SEAT_X=[2.05,3.15,4.25,5.35,6.45,7.55,8.65,9.75];
+var ROWS=[-7.2,-4.6,-2.0,0.6,3.2], TBL={x0:2.0, x1:6.8, d:0.32, h:0.75}, CHAIR_DZ=0.6, ROW_BACK=1.2; // 12-24：5 排 × 左右各 3 座＝30 座；中央走道 4 m、排距 2.6，講台前空地加大
+var SEAT_X=[2.8,4.4,6.0], TBL_LEGS=[2.12,3.6,5.2,6.68], SEAT_TOP=0.47; // 桌腳板放在座位之間（不擋坐著的腳）
 var PIL_Z=[-15,-11,-7,-3,1,5,9,13], BAYS=[-13,-9,-5,-1,3,7,11];
 var WIN={y0:6.2, y1:9.8, w:2.4}; // 高窗：矩形＋半圓拱（半徑 1.2）
-var LECTERN={x:7.8, z:-14.25, r:0.5};
+var LECTERN={x:7.8, z:-14.25, r:0.5, h:1.1};
+var EASEL={x:-5.8, z:-11.0, w:1.4, h:1.0, y:1.5, tilt:0.1}; // 12-24：講台左前方的小黑板（點它開 Notion 頁面）；框外 footprint 見障礙
 var WALK={x0:-14.15, x1:14.15, z0:-16.9, z1:14.55}; // 寵物與走動的學生可走範圍（側牆書架與壁柱外框以內）
 var EDGE_M=0.05, SLOPE_MAX=0.5;
 
@@ -140,7 +178,8 @@ var EDGE_M=0.05, SLOPE_MAX=0.5;
 var OBST=[];
 OBST.push({k:'b', name:'講台', x0:STAGE.x0, z0:STAGE.z0, x1:STAGE.x1, z1:STAGE.z1, h:STAGE.h});
 OBST.push({k:'b', name:'講台階梯', x0:STEP.x0, z0:STEP.z0, x1:STEP.x1, z1:STEP.z1, h:STEP.h});
-ROWS.forEach(function(z0,ri){ [-1,1].forEach(function(s){ var a=s*TBL.x0, b=s*TBL.x1; OBST.push({k:'b', name:'長桌與座位', row:ri, x0:Math.min(a,b), x1:Math.max(a,b), z0:z0-TBL.d-0.02, z1:z0+ROW_BACK, h:0.95}); }); });
+ROWS.forEach(function(z0,ri){ [-1,1].forEach(function(s){ var a=s*TBL.x0, b=s*TBL.x1; OBST.push({k:'b', name:'長桌與座位', row:ri, x0:Math.min(a,b), x1:Math.max(a,b), z0:z0-TBL.d-0.02, z1:z0+ROW_BACK, h:1.05}); }); });
+OBST.push({k:'b', name:'小黑板', x0:EASEL.x-EASEL.w/2-0.06, x1:EASEL.x+EASEL.w/2+0.06, z0:EASEL.z-0.78, z1:EASEL.z+0.16, h:2.1});
 var HF=ISL.heightField({x0:HALL.x0, x1:HALL.x1, z0:HALL.z0, z1:HALL.z1, hs:1, nx:30, nz:32, hf:function(){ return 0; }}), groundY=HF.groundY, slopeAt=HF.slopeAt;
 var STAND=ISL.makeStandable({x0:WALK.x0, x1:WALK.x1, z0:WALK.z0, z1:WALK.z1, edge:EDGE_M, slopeMax:SLOPE_MAX, obst:OBST, groundY:groundY, slopeAt:slopeAt});
 var standable=STAND.standable;
@@ -258,15 +297,22 @@ var FURN=GB(), furnMesh, SEATS=[];
   gB(b,STAGE.x0,STAGE.x1,0,STAGE.h,STAGE.z0,STAGE.z1,C.stage); gB(b,STAGE.x0,STAGE.x1,STAGE.h-0.04,STAGE.h+0.02,STAGE.z0,STAGE.z1+0.04,C.stageT);
   gB(b,STEP.x0,STEP.x1,0,STEP.h,STEP.z0,STEP.z1,C.stageT);
   // 講桌（老師旁，斜面桌頂）
-  gB(b,LECTERN.x-0.42,LECTERN.x+0.42,STAGE.h,STAGE.h+1.0,LECTERN.z-0.3,LECTERN.z+0.3,C.tableD); gbAt(LECTERN.x,STAGE.h+1.06,LECTERN.z,-0.25,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(0.96,0.06,0.72),C.table);
+  gB(b,LECTERN.x-0.42,LECTERN.x+0.42,STAGE.h,STAGE.h+LECTERN.h,LECTERN.z-0.3,LECTERN.z+0.3,C.tableD); gbAt(LECTERN.x,STAGE.h+LECTERN.h+0.06,LECTERN.z,-0.25,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(0.96,0.06,0.72),C.table);
   ROWS.forEach(function(z0,ri){ [-1,1].forEach(function(s){ var x0=s*TBL.x0, x1=s*TBL.x1, cx=(x0+x1)/2, L=TBL.x1-TBL.x0;
     gBox(b,L,0.05,TBL.d*2,cx,TBL.h-0.025,z0,C.table,0,0.04,'tt'+ri+s); // 桌面
     gBox(b,L-0.1,0.42,0.04,cx,TBL.h-0.26,z0-TBL.d+0.04,C.tableD); // 前擋板
-    [x0+s*0.12,x1-s*0.12,cx].forEach(function(x){ gBox(b,0.06,TBL.h-0.05,TBL.d*1.8,x,(TBL.h-0.05)/2,z0,C.tableD); }); // 桌腳板
+    TBL_LEGS.forEach(function(lx){ gBox(b,0.06,TBL.h-0.05,TBL.d*1.8,s*lx,(TBL.h-0.05)/2,z0,C.tableD); }); // 桌腳板（座位之間）
     SEAT_X.forEach(function(sx,k){ var x=s*sx, cz=z0+CHAIR_DZ;
-      gBox(b,0.46,0.05,0.42,x,0.415,cz,C.chairS); gBox(b,0.46,0.5,0.05,x,0.7,cz+0.22,C.chair); // 座面、椅背
-      gBox(b,0.05,0.4,0.42,x-0.19,0.2,cz,C.chair); gBox(b,0.05,0.4,0.42,x+0.19,0.2,cz,C.chair); // 側腳板
+      gBox(b,0.5,0.05,0.46,x,SEAT_TOP-0.025,cz,C.chairS); gBox(b,0.5,0.55,0.05,x,SEAT_TOP+0.275,cz+0.245,C.chair); // 座面、椅背
+      gBox(b,0.05,SEAT_TOP-0.05,0.46,x-0.21,(SEAT_TOP-0.05)/2,cz,C.chair); gBox(b,0.05,SEAT_TOP-0.05,0.46,x+0.21,(SEAT_TOP-0.05)/2,cz,C.chair); // 側腳板
       SEATS.push({row:ri, side:s, k:k, x:x, z:cz}); }); }); });
+  // 小黑板畫架（三腳：前兩腳＋後撐腳；木框與粉筆槽；板面另做貼圖網格）
+  var E=EASEL, ex0=E.x-E.w/2, ex1=E.x+E.w/2, ey0=E.y-E.h/2, ey1=E.y+E.h/2, tz=Math.tan(E.tilt);
+  [-1,1].forEach(function(e){ var lx=E.x+e*(E.w/2-0.08); gbAt(lx,1.05,E.z-0.05,-E.tilt,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(0.06,2.1,0.06),C.frame); });
+  gbAt(E.x,1.0,E.z-0.42,0.3,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(0.05,2.05,0.05),C.frame); // 後撐腳
+  [[ey1+0.04],[ey0-0.04]].forEach(function(r){ var y=r[0]; gbAt(E.x,y,E.z-(y-1.05)*tz,-E.tilt,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(E.w+0.16,0.08,0.06),C.frame); });
+  [-1,1].forEach(function(e){ gbAt(E.x+e*(E.w/2+0.04),E.y,E.z-(E.y-1.05)*tz,-E.tilt,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(0.08,E.h+0.16,0.06),C.frame); });
+  gbAt(E.x,ey0-0.1,E.z-(ey0-0.1-1.05)*tz-0.06,-E.tilt,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(E.w,0.04,0.14),C.frame); // 粉筆槽
   furnMesh=gbMesh(b,world,{});
 })();
 function seatAt(row,side,k){ return SEATS.filter(function(s){ return s.row===row && s.side===side && s.k===k; })[0]; }
@@ -431,7 +477,8 @@ function initPets(){
 
 // ════════ 老師與學生：頭身約 1:3 的原創小人（仿咖啡聚落路人），全部收進一個頂點色網格（1 個 draw call），每格在 CPU 依部位做剛體變換 ════════
 // 位置只經 walkerPlaceAt（初始化與放置）／walkerStep（每格移動）兩個入口改變；zone：stage＝老師（講台上）、floor＝走道上的學生、seat＝坐著的學生（只能放在座位上、不移動）
-var WALKER_R=0.3, WALKER_SPEED=0.5, WALKER_TURN=3;
+var WALKER_R=0.32, WALKER_SPEED=0.5, WALKER_TURN=3;
+var P_SC=1.32, T_SC=1.38; // 12-24：人物整體放大（站高 1.26→約 1.67，老師約 1.74），對齊 1 單位＝1 公尺的桌椅與門；人物半徑 0.3→0.32
 var W_HIP=0.46, W_LEG=0.42, W_NECK=0.88, W_SH=0.82, W_PARTS=7; // 部位：0 影子、1 身體、2 頭、3 左手、4 右手、5 左腳、6 右腳
 var W_PIV=[[0,0,0],[0,W_HIP,0],[0,W_NECK,0],[0,W_SH,-0.16],[0,W_SH,0.16],[0,W_HIP,-0.075],[0,W_HIP,0.075]];
 var LOOKS=[ // 上衣、褲裙、頭髮、髮型（0 短、1 長、2 綁髮）；暖米配色、無紫紅
@@ -497,7 +544,7 @@ function teacherPick(w){ var c=TEACH_X.filter(function(x){ return Math.abs(x-w.p
   if(!walkerGo(w,x,TEACH_Z+(Math.random()-0.5)*0.4,{kind:Math.random()<0.6?'point':'talk'})) w.restEnd=w.t+1; }
 function panelNear(x){ var b=0; PANELS.forEach(function(p,i){ if(Math.abs(p.x-x)<Math.abs(PANELS[b].x-x)) b=i; }); return b; }
 // 走道學生：在中央與兩側走道、講台前與後方空地走動；偶爾停在書架或掛圖前看看，或從後門出去一會兒再回來
-var AISLE_PTS=[[0,-11],[0,-6],[0,-1],[0,4],[-12.3,-10],[-12.3,-2],[-12.3,5],[12.3,-8],[12.3,0],[12.3,6],[-8,9],[-3,12.5],[3,10],[8,12.5],[-6,-11.3],[6,-11.3]];
+var AISLE_PTS=[[0,-11],[0,-6],[0,-1],[0,4],[-10.5,-9],[-10.5,-2],[-10.5,5],[10.5,-8],[10.5,0],[10.5,6],[-8,9],[-3,12.5],[3,10],[8,12.5],[-3.6,-9.4],[6,-11.3]]; // [-3.6,-9.4]：避開左前方小黑板
 var AISLE_STOPS=[
   {id:'jiazi', x:-13.0, z:-9, ry:Math.PI, hp:0.22, kind:'look'},{id:'shichen', x:-13.0, z:-5, ry:Math.PI, hp:0.22, kind:'look'},
   {id:'golden', x:13.0, z:-9, ry:0, hp:0.22, kind:'look'},{id:'penta', x:13.0, z:-5, ry:0, hp:0.22, kind:'look'},
@@ -512,7 +559,7 @@ function aislePick(w){
 function doorClear(w){ return !PS.pets.some(function(o){ return o!==w && o.w!==w && !(o.isWalker && !o.active) && Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z)<(o.isWalker?WALKER_R:o.R)+w.R+0.15; }); }
 function walkersSync(){ for(var k=PS.pets.length-1;k>=0;k--) if(PS.pets[k].isWalker) PS.pets.splice(k,1); WALKERS.forEach(function(w){ if(w.active) PS.pets.push(walkerProxy(w)); }); } // 走道上的學生放進讓路名單
 // 讓路代理：共用模組的寵物讓路容許兩者半徑和的 85%（寵物彼此可略貼），對人要完全不重疊，所以給寵物看的半徑放大到 WALKER_YIELD_R（≥ (0.3＋最大寵物半徑 0.532)／0.85－0.532＝0.447）；位置與狀態直接讀學生本人
-var WALKER_YIELD_R=0.46;
+var WALKER_YIELD_R=0.48; // (0.32＋0.532)／0.85－0.532≈0.47
 function walkerProxy(w){ if(!w.px) w.px={isWalker:true, w:w, pos:w.pos, R:WALKER_YIELD_R, get st(){ return w.st; }, get active(){ return w.active; }, get spot(){ return null; }}; return w.px; }
 
 function walkTick(w,dt){ // 走路一格；回傳轉角（給頭部先轉用）
@@ -586,19 +633,19 @@ function personPose(w){ // 部位剛體變換 → 再套人的位置與朝向（
   wPivot(_wT,3,-0.06,0,aL,0,0,0); m4mul(_wM[3],_wM[1],_wT);
   wPivot(_wT,4,0.06+w.aRx,0,aR,0,0,0); m4mul(_wM[4],_wM[1],_wT);
   var lg=1.4*sit; wPivot(_wM[5],5,0,0,th+lg,0,-drop,hz); wPivot(_wM[6],6,0,0,-th+lg,0,-drop,hz);
-  var c=Math.cos(w.ry), s=Math.sin(w.ry), sc=w.sc, px=w.pos.x, py=w.pos.y, pz=w.pos.z;
+  var c=Math.cos(w.ry), s=Math.sin(w.ry), sc=w.sc, px=w.pos.x, py=w.pos.y+(w.zone==='seat'?SEAT_TOP-0.44*sc:0), pz=w.pos.z; // 坐著：腰底（局部 0.44）貼在椅面
   for(var v2=w.v0;v2<w.v0+w.n;v2++){ var e=_wM[PT[v2]], j=v2*3, x=BP[j], y=BP[j+1], z=BP[j+2];
     var lx=(e[0]*x+e[4]*y+e[8]*z+e[12])*sc, ly=(e[1]*x+e[5]*y+e[9]*z+e[13])*sc, lz=(e[2]*x+e[6]*y+e[10]*z+e[14])*sc;
     P[j]=px+lx*c+lz*s; P[j+1]=py+ly; P[j+2]=pz-lx*s+lz*c;
     x=BN[j]; y=BN[j+1]; z=BN[j+2]; var nx=e[0]*x+e[4]*y+e[8]*z, ny=e[1]*x+e[5]*y+e[9]*z, nz=e[2]*x+e[6]*y+e[10]*z;
     N[j]=nx*c+nz*s; N[j+1]=ny; N[j+2]=-nx*s+nz*c; } }
 function peopleApply(){ PEOPLE.forEach(personPose); var A=pplMesh.geometry.attributes; A.position.needsUpdate=true; A.normal.needsUpdate=true; }
-// 坐著的學生（16 位，分散在七排）：[排, 左右, 第幾個座位]
-var SEATED=[[0,-1,1],[0,1,2],[0,1,6],[1,-1,4],[1,1,0],[2,-1,2],[2,1,3],[2,-1,6],[3,-1,0],[3,1,1],[3,1,5],[4,1,4],[4,-1,3],[5,-1,1],[5,1,6],[6,1,2]];
+// 坐著的學生（16 位，分散在五排；共 30 座）：[排, 左右, 第幾個座位]
+var SEATED=[[0,-1,0],[0,-1,2],[0,1,1],[0,1,2],[1,-1,1],[1,1,0],[1,1,2],[2,-1,0],[2,-1,2],[2,1,1],[3,-1,1],[3,1,0],[3,1,2],[4,-1,0],[4,1,1],[4,-1,2]]; // 16／30 座
 function initPeople(){
-  TEACHER=newPerson('teacher',TEACHER_LOOK,null,1.06);
-  SEATED.forEach(function(a,i){ var w=newPerson('student',LOOKS[(i*3+1)%LOOKS.length],null,1); STUDENTS.push(w); });
-  for(var i=0;i<3;i++){ var w=newPerson('walker',LOOKS[(i*4+2)%LOOKS.length],i===1?null:'book',1); WALKERS.push(w); }
+  TEACHER=newPerson('teacher',TEACHER_LOOK,null,T_SC);
+  SEATED.forEach(function(a,i){ var w=newPerson('student',LOOKS[(i*3+1)%LOOKS.length],null,P_SC); STUDENTS.push(w); });
+  for(var i=0;i<3;i++){ var w=newPerson('walker',LOOKS[(i*4+2)%LOOKS.length],i===1?null:'book',P_SC); WALKERS.push(w); }
   // 網格：區域座標的位置與法線先存一份（BP／BN），每格依姿勢寫回
   var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g.setAttribute('position',attr(new Float32Array(PPL.p),3)); g.setAttribute('color',attr(new Float32Array(PPL.c),3)); g.computeVertexNormals();
@@ -606,7 +653,7 @@ function initPeople(){
   var A=g.attributes; BP=new Float32Array(A.position.array); BN=new Float32Array(A.normal.array); A.position.setUsage(35048); A.normal.setUsage(35048);
   walkerPlaceAt(TEACHER,0,TEACH_Z); TEACHER.ry=-Math.PI/2; TEACHER.mode='talk'; TEACHER.restEnd=2+Math.random()*2;
   STUDENTS.forEach(function(w,i){ var a=SEATED[i], s=seatAt(a[0],a[1],a[2]); walkerPlaceAt(w,s.x,s.z); w.ry=Math.PI/2; w.mode=hash01('m'+i)<0.5?'write':'listen'; notebookAt(s); });
-  [[-6,-11.3],[-12.3,-2],[8,12.5]].forEach(function(p,i){ var w=WALKERS[i]; walkerPlaceAt(w,p[0],p[1]); w.ry=hash01('wr'+i)*6.28; });
+  [[-3.6,-9.4],[-10.5,-2],[8,12.5]].forEach(function(p,i){ var w=WALKERS[i]; walkerPlaceAt(w,p[0],p[1]); w.ry=hash01('wr'+i)*6.28; });
   walkersSync(); }
 var NOTE=GB();
 function notebookAt(s){ gBox(NOTE,0.34,0.014,0.25,s.x,TBL.h+0.007,s.z-CHAIR_DZ+0.13,C.paper,0.08*hash01('nb'+s.x)); gBox(NOTE,0.012,0.012,0.16,s.x+0.12,TBL.h+0.02,s.z-CHAIR_DZ+0.12,C.tableD,0,0,'pn'+s.x,0.3); }
@@ -619,8 +666,8 @@ function stepAll(dt,auto){ USER.forEach(function(p){ petUpdate(p,dt,auto); }); p
 // ════════ 相機與操作：OrbitControls，鏡頭與注視點都限制在室內 ════════
 var controls=new T.OrbitControls(camera,canvas);
 controls.enablePan=true; controls.screenSpacePanning=true; controls.panSpeed=0.9;
-controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minPolarAngle=0.5; controls.maxPolarAngle=1.62;
-controls.minAzimuthAngle=-1.05; controls.maxAzimuthAngle=1.05; controls.minDistance=4; controls.maxDistance=27; controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
+controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12; controls.minPolarAngle=0.5; controls.maxPolarAngle=1.75;
+controls.minAzimuthAngle=-1.05; controls.maxAzimuthAngle=1.05; controls.minDistance=3; controls.maxDistance=31; // 12-24：預設拉近講台；最遠仍可退到後牆看全場 controls.rotateSpeed=isTouch?0.7:0.6; controls.zoomSpeed=0.8;
 if(isTouch) document.getElementById('hint').textContent='拖曳轉動・雙指縮放與平移・點寵物選取、點地面叫牠過去';
 var CAM_BOX={x0:HALL.x0+0.6, x1:HALL.x1-0.6, y0:0.8, y1:HALL.h-0.7, z0:HALL.z0+2.2, z1:HALL.z1-0.4}, TGT_BOX={x0:-12, x1:12, y0:0.5, y1:9.5, z0:-16.5, z1:12};
 function clampView(){ var t=controls.target, p=camera.position, ch=false;
@@ -629,7 +676,7 @@ function clampView(){ var t=controls.target, p=camera.position, ch=false;
   return ch; }
 controls.addEventListener('change', clampView);
 function portrait(){ return innerWidth/innerHeight<0.8; }
-function defView(){ return portrait() ? {fov:80, p:[0,9.4,14.3], t:[0,4.4,-8.5]} : {fov:50, p:[0,10.4,14.4], t:[0,4.4,-9.5]}; } // 從講堂後方高處斜看向黑板：看得到整面黑板、方格天花與七排長桌
+function defView(){ return portrait() ? {fov:70, p:[0,5.2,-3.0], t:[0,4.6,-16]} : {fov:50, p:[0,6.2,3.2], t:[0,5.4,-16]}; } // 12-24：從中段座位上方看黑板與老師（老師清楚、板書可讀，仍看得到挑高的柱列與高窗）
 function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=defView().fov; camera.updateProjectionMatrix(); }
 function resetView(){ var dv=defView(); controls.target.set(dv.t[0],dv.t[1],dv.t[2]); camera.position.set(dv.p[0],dv.p[1],dv.p[2]); controls.update(); clampView(); }
 
@@ -644,7 +691,11 @@ function showToast(title,detail){ var el=document.getElementById('toast'); el.te
   if(detail){ var sm=document.createElement('small'); sm.textContent=detail; el.appendChild(sm); } el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('show'); },3600); }
 function noteInteract(){ lastInteract=performance.now(); kick(); }
 function onGroundTap(x,z){ var pet=selPet(); if(!pet) return false; noteInteract(); return petGoTo(pet,x,z); }
-function afterDrop(p){ walkersMakeRoom(p); }
+// 12-24：放下時壓到人就把寵物放到旁邊最近、不碰到人也可達的地方（位置仍只經 petPlaceAt），人再照舊讓開
+function dropClear(p){ function clear(x,z){ return WALKERS.every(function(w){ return !w.active || Math.hypot(x-w.pos.x,z-w.pos.z)>=p.R+WALKER_R+0.06; }); }
+  if(p.st==='drag' || clear(p.pos.x,p.pos.z)) return;
+  for(var r=0.3;r<=2.41;r+=0.15) for(var k=0;k<16;k++){ var a=k/16*Math.PI*2, x=p.pos.x+Math.cos(a)*r, z=p.pos.z+Math.sin(a)*r; if(standable(x,z,p.R) && reachable(x,z,p.R) && clear(x,z)){ petPlaceAt(p,x,z); petApply(p); return; } } }
+function afterDrop(p){ dropClear(p); walkersMakeRoom(p); }
 var down=null, drag=null;
 canvas.addEventListener('pointerdown', function(e){ noteInteract(); if(e.button!==0 || e.shiftKey || e.metaKey || e.ctrlKey) return;
   var pt=petHitAt(e.clientX,e.clientY); down={x:e.clientX,y:e.clientY,t:performance.now(),pet:pt,id:e.pointerId};
@@ -656,16 +707,77 @@ window.addEventListener('pointerup', function(e){ if(!down) return; var d0=down;
   if(drag){ dragDrop(drag); afterDrop(drag); drag=null; canvas.style.cursor='grab'; kick(); return; }
   if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6 || performance.now()-d0.t>700) return;
   if(d0.pet){ PET_SEL=d0.pet; d0.pet.fid={type:d0.pet.d.kind==='dog'?'wag':'look',t:0,dur:1.6}; showToast('選了'+breedName(d0.pet.breed),'點地面叫牠走過去'); kick(); return; }
+  if(easelHitAt(e.clientX,e.clientY)){ notionTap(); return; } // 點小黑板：開 Notion（未設定就跳面板）
   var g=floorAt(e.clientX,e.clientY); if(g) onGroundTap(g.x,g.z); });
 window.addEventListener('pointercancel', function(){ if(drag){ dragDrop(drag); afterDrop(drag); drag=null; } down=null; controls.enabled=true; });
 canvas.addEventListener('wheel', noteInteract, {passive:true});
-window.addEventListener('keydown', function(e){ noteInteract(); if(e.key==='Escape') togglePanel(false); });
+window.addEventListener('keydown', function(e){ noteInteract(); if(e.key==='Escape'){ togglePanel(false); if(typeof npShow==='function') npShow(false); } });
 controls.addEventListener('change', kick);
 document.getElementById('bReset').addEventListener('click', function(){ resetView(); kick(); });
 var bInfo=document.getElementById('bInfo');
 function togglePanel(on){ var p=document.getElementById('info'); on = on==null ? !p.classList.contains('show') : on; p.classList.toggle('show',on); bInfo.setAttribute('aria-expanded',on?'true':'false'); }
 bInfo.addEventListener('click', function(){ togglePanel(); });
 canvas.style.cursor='grab';
+
+// ════════ 12-24：Notion 學習頁面入口（講台左前方小黑板＋右下「Notion」按鈕） ════════
+// 網址存在跨裝置同步的既有 key cc_room_v1 的 notionStudyUrl 欄位（讀整個物件、合併、寫回，不動其他欄位；經 CC 同步進使用者的私人 Gist 備份）；
+// 寫入與讀取都驗證：字串、長度 ≤500、https://、主機 notion.so／www.notion.so／*.notion.site（room.html cleanRoom 用同一規則保留）
+var NKEY='cc_room_v1', NFIELD='notionStudyUrl';
+function notionOk(v){ if(typeof v!=='string') return null; v=v.trim(); if(!v || v.length>500 || !/^https:\/\//i.test(v)) return null;
+  try{ var u=new URL(v), hn=u.hostname.toLowerCase(); if(u.protocol!=='https:' || u.username || u.password) return null;
+    if(!(hn==='notion.so' || hn==='www.notion.so' || /^[a-z0-9-]+\.notion\.site$/.test(hn))) return null; return v; }catch(e){ return null; } }
+function roomRaw(){ var s; try{ s=localStorage.getItem(NKEY); }catch(e){ return null; } if(s==null) return {};
+  try{ var o=JSON.parse(s); return (o && typeof o==='object' && !Array.isArray(o)) ? o : null; }catch(e){ return null; } } // 讀不懂就回 null：不寫，避免蓋掉房間資料
+function notionUrl(){ var o=roomRaw(); return o ? notionOk(o[NFIELD]) : null; }
+function notionWrite(v){ var o=roomRaw(); if(!o) return false; if(v){ v=notionOk(v); if(!v) return false; o[NFIELD]=v; } else { if(!(NFIELD in o)) return true; delete o[NFIELD]; }
+  try{ localStorage.setItem(NKEY,JSON.stringify(o)); return true; }catch(e){ return false; } }
+function notionOpen(){ var u=notionUrl(); if(!u) return false; window.open(u,'_blank','noopener'); return true; }
+var npEl=document.getElementById('np'), npIn=document.getElementById('npIn'), npMsg=document.getElementById('npMsg'), npCur=document.getElementById('npCur');
+function npMsgSet(t,ok){ npMsg.textContent=t||''; npMsg.classList.toggle('ok',!!ok); }
+function npRender(){ var u=notionUrl(); npCur.textContent = u ? '目前的網址：'+u : '還沒有設定網址。'; // textContent：網址只當文字顯示
+  document.getElementById('npOpen').disabled=!u; document.getElementById('npClear').disabled=!u; }
+function npShow(on){ npEl.classList.toggle('show',on); if(on){ npRender(); npIn.value=notionUrl()||''; npMsgSet(''); togglePanel(false); setTimeout(function(){ try{ npIn.focus(); }catch(e){} },0); } }
+function npSave(){ var v=notionOk(npIn.value);
+  if(!v){ npMsgSet('網址不符合：需要 https:// 開頭，網域是 notion.so、www.notion.so 或 ○○.notion.site；沒有儲存。'); return false; }
+  if(!notionWrite(v)){ npMsgSet('沒有儲存：房間設定讀取失敗或空間不足。'); return false; }
+  npRender(); npMsgSet('已儲存。之後點小黑板就會開啟這個頁面。',true); return true; }
+function npClear(){ if(!notionWrite(null)){ npMsgSet('清除失敗：房間設定讀取失敗或空間不足。'); return false; } npIn.value=''; npRender(); npMsgSet('已清除網址。',true); return true; }
+function notionTap(){ noteInteract(); if(!notionOpen()) npShow(true); }
+document.getElementById('bNotion').addEventListener('click', function(){ npShow(!npEl.classList.contains('show')); });
+document.getElementById('npOpen').addEventListener('click', function(){ notionOpen(); });
+document.getElementById('npSave').addEventListener('click', npSave);
+document.getElementById('npClear').addEventListener('click', npClear);
+document.getElementById('npClose').addEventListener('click', function(){ npShow(false); });
+npIn.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); npSave(); } e.stopPropagation(); if(e.key==='Escape') npShow(false); });
+
+// 小黑板板面（canvas 貼圖）與 hover 光暈（暖色細框＋外圈，加法混合；節奏同咖啡聚落 1.6 秒）
+var easelFace, easelGlow, EG={a:0, hover:false, flash:-1, next:2.5, t:0}, pillEl=document.getElementById('pill');
+(function(){ var E=EASEL, tz=Math.tan(E.tilt), zc=E.z-(E.y-1.05)*tz+0.035;
+  var tex=canvasTex(512,366,function(g,w,h){ chalkBg(g,w,h); txt(g,'學習筆記',w/2,96,62,CHALKY); txt(g,'Notion',w/2,196,76,CHALK);
+    g.strokeStyle='rgba(239,235,226,.6)'; g.lineWidth=3; g.beginPath(); g.moveTo(120,254); g.lineTo(392,254); g.stroke(); txt(g,'點這裡打開',w/2,300,34,CHALKB); });
+  tex.anisotropy=4; var m=new T.MeshLambertMaterial({map:tex}); boardMats.push(m);
+  easelFace=mesh(new T.PlaneGeometry(E.w,E.h),m,E.x,E.y,zc,world,{cast:false,rx:-E.tilt});
+  var b=GB(), W=E.w, H=E.h;
+  function frame(t,off,hex){ var w2=W+off*2, h2=H+off*2; gBox(b,w2+t,t,0.02,0,h2/2,0,hex); gBox(b,w2+t,t,0.02,0,-h2/2,0,hex); gBox(b,t,h2,0.02,-w2/2,0,0,hex); gBox(b,t,h2,0.02,w2/2,0,0,hex); }
+  frame(0.05,0.12,'#f6d7a4'); frame(0.12,0.22,'#7a5a32'); frame(0.16,0.36,'#3a2b18');
+  easelGlow=gbMesh(b,world,{cast:false,recv:false}); easelGlow.material=new T.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0, depthWrite:false, blending:2});
+  easelGlow.position.set(E.x,E.y,zc+0.02); easelGlow.rotation.x=-E.tilt; easelGlow.visible=false; easelGlow.renderOrder=2; })();
+var EASEL_TOP=new T.Vector3(EASEL.x,EASEL.y+EASEL.h/2+0.28,EASEL.z-0.1);
+function easelHitAt(cx0,cy0){ rayAt(cx0,cy0); var h=ray.intersectObject(easelFace,false); if(!h.length) return false;
+  var f=ray.intersectObjects([furnMesh,hallMesh,pplMesh],false); return !(f.length && f[0].distance<h[0].distance-0.05); }
+function glowTick(dt){ var now=performance.now()/1000, br=reduceMotion?0.6:0.5-0.5*Math.cos(now/1.6*Math.PI*2);
+  EG.t+=dt; var fl=false; if(isTouch && !reduceMotion){ if(EG.flash<0 && EG.t>EG.next){ EG.flash=EG.t; EG.next=EG.t+20; } if(EG.flash>=0){ if(EG.t-EG.flash<3.2) fl=true; else EG.flash=-1; } }
+  var want=EG.hover?1:fl?0.75:0; EG.a+=(want-EG.a)*Math.min(1,dt*(want>EG.a?7:3)); if(EG.a<0.004) EG.a=0;
+  easelGlow.visible=EG.a>0; easelGlow.material.opacity=EG.a*(0.55+0.45*br);
+  var show=(EG.hover||fl) && !npEl.classList.contains('show');
+  if(show){ var v=EASEL_TOP.clone().project(camera), on=v.z<1 && Math.abs(v.x)<1.05 && Math.abs(v.y)<1.05;
+    if(on){ pillEl.style.left=((v.x+1)/2*innerWidth).toFixed(1)+'px'; pillEl.style.top=((1-v.y)/2*innerHeight).toFixed(1)+'px'; }
+    pillEl.classList.toggle('on',on); pillEl.classList.toggle('tap',on && !EG.hover); }
+  else pillEl.classList.remove('on','tap'); }
+function hoverAt(x,y){ var h=!down && easelHitAt(x,y); if(h!==EG.hover){ EG.hover=h; canvas.style.cursor=h?'pointer':'grab'; kick(); } return h; }
+var hovQ=null; canvas.addEventListener('pointermove', function(e){ if(e.pointerType!=='mouse' || down) return; if(!hovQ) requestAnimationFrame(function(){ var q0=hovQ; hovQ=null; if(q0) hoverAt(q0.x,q0.y); }); hovQ={x:e.clientX, y:e.clientY}; });
+canvas.addEventListener('pointerleave', function(){ if(EG.hover){ EG.hover=false; canvas.style.cursor='grab'; kick(); } });
+pillEl.addEventListener('click', function(e){ e.stopPropagation(); notionTap(); });
 
 // ════════ 迴圈：老師與學生一直在動，分頁可見時持續重繪；互動後 30 秒內全速，其餘約 30fps；分頁隱藏一律停 ════════
 var running=false, lastT=0, lastDraw=0, frames=0, ctxLost=false, disposed=false, idleFrames=0;
@@ -681,7 +793,7 @@ function tick(now){
   controls.update();
   stepAll(dt,auto);
   USER.forEach(petApply); peopleApply();
-  rainTick(dt);
+  rainTick(dt); glowTick(dt);
   renderer.render(scene,camera); frames++;
   if(reduceMotion){ var busy=drag || USER.some(function(p){ return p.st==='walk'; }); if(busy) idleFrames=0; else idleFrames++; if(idleFrames>=8){ running=false; return; } }
   requestAnimationFrame(tick);
@@ -734,6 +846,16 @@ window.__study={
   meshStats:function(){ var o={hall:0, furn:0, people:0, pets:0, other:0, n:0}; scene.traverse(function(m){ if(!m.isMesh || !m.visible) return; var g=m.geometry, t=(g.index?g.index.count:g.attributes.position.count)/3; o.n++;
     if(m===hallMesh) o.hall+=t; else if(m===furnMesh) o.furn+=t; else if(m===pplMesh) o.people+=t; else if(USER.some(function(p){ var f=false; p.root.traverse(function(n){ if(n===m) f=true; }); return f; })) o.pets+=t; else o.other+=t; }); for(var k in o) o[k]=Math.round(o[k]); return o; },
   toast:function(){ return document.getElementById('toast').textContent; },
+  // 12-24：Notion 入口與尺寸量測
+  notion:function(){ return {url:notionUrl(), panel:npEl.classList.contains('show'), msg:npMsg.textContent, cur:npCur.textContent}; },
+  notionOk:function(v){ return notionOk(v); }, notionTap:function(){ notionTap(); }, easelScreen:function(){ var E=EASEL; return scr(E.x,E.y,E.z-(E.y-1.05)*Math.tan(E.tilt)+0.04); },
+  hoverAt:function(x,y){ return hoverAt(x,y); }, glow:function(){ return {a:EG.a, hover:EG.hover, visible:easelGlow.visible, pill:pillEl.classList.contains('on')}; },
+  glowStep:function(sec){ for(var k=0;k<Math.round(sec*30);k++) glowTick(1/30); renderOnce(); return EG.a; },
+  sizes:function(){ var v=new T.Vector3(); function ext(o){ var lo=1e9, hi=-1e9; o.updateWorldMatrix(true,true); o.traverse(function(n){ if(!n.isMesh || !n.visible || n===o.__hit) return; var m=n.material; if(m && (m.colorWrite===false || (m.transparent && m.opacity<0.3))) return; var A=n.geometry.attributes.position; for(var i=0;i<A.count;i++){ v.fromBufferAttribute(A,i).applyMatrix4(n.matrixWorld); lo=Math.min(lo,v.y); hi=Math.max(hi,v.y); } }); return hi; }
+    var pets=USER.map(function(p){ var s0=[p.pose.lie,p.pose.sit]; p.pose.lie=0; p.pose.sit=0; petApply(p); var r={breed:p.breed, top:+(ext(p.root)-p.pos.y).toFixed(3), shoulder:+(ext(p.p.bodyMesh)-p.pos.y).toFixed(3)}; p.pose.lie=s0[0]; p.pose.sit=s0[1]; petApply(p); return r; });
+    peopleApply(); var P=pplMesh.geometry.attributes.position.array;
+    var ppl=PEOPLE.map(function(w){ var hi=-1e9; for(var k=w.v0;k<w.v0+w.n;k++) hi=Math.max(hi,P[k*3+1]); return {role:w.role, zone:w.zone, top:+hi.toFixed(3), base:+(w.zone==='stage'?STAGE.h:0).toFixed(2)}; });
+    return {pets:pets, people:ppl, table:TBL.h, seat:SEAT_TOP, lectern:STAGE.h+LECTERN.h, seats:SEATS.length, seated:STUDENTS.length, walkers:WALKERS.length}; },
   render:function(){ USER.forEach(petApply); peopleApply(); renderOnce(); }
 };
 

@@ -481,6 +481,8 @@ function cleanRoom(o){
   if(isObj(o.unlocked)) UNLOCK_IDS.forEach(function(id){ if(okDate(o.unlocked[id])) r.unlocked[id]=o.unlocked[id]; });
   if(isObj(o.max)) ['learned','oasis','sleepGood'].forEach(function(k){ var n=numIn(o.max[k],0,99999); if(n!==null) r.max[k]=Math.floor(n); });
   if(Array.isArray(o.toastSeen)) r.toastSeen=o.toastSeen.filter(function(id){ return UNLOCK_IDS.indexOf(id)>=0; }).filter(function(id,i,a){ return a.indexOf(id)===i; });
+  // 12-24 命理學習教室的 Notion 網址（island-study.html 寫入）：保留，但只收 https 且主機為 notion.so／www.notion.so／*.notion.site、長度 ≤500，不合格就丟棄
+  var nu=o.notionStudyUrl; if(typeof nu==='string' && nu.length<=500 && /^https:\/\//i.test(nu)){ try{ var U=new URL(nu), hn=U.hostname.toLowerCase(); if(U.protocol==='https:' && !U.username && !U.password && (hn==='notion.so'||hn==='www.notion.so'||/^[a-z0-9-]+\.notion\.site$/.test(hn))) r.notionStudyUrl=nu; }catch(e){} }
   return r;
 }
 function cleanDev(o){
