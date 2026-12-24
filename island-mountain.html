@@ -667,7 +667,7 @@ var ridgeMesh;
       top.push([SEYE.x+sx*d, ty, SEYE.z+sz*d]);
       var md=d*(1.05+hash01('rm'+i+'_'+kk)*0.05); mid.push([SEYE.x+sx*md, lerp(ty,Y_CLOUD,0.42+(hash01('rh'+i+'_'+kk)-0.5)*0.2), SEYE.z+sz*md]);
       bot.push([SEYE.x+sx*d*1.12, yb, SEYE.z+sz*d*1.12]); }
-    for(var k2=0;k2<N;k2++){ var c1='#'+base.clone().multiplyScalar(0.92+hash01('rc'+i+'_'+k2)*0.16).getHexString(), c2='#'+base.clone().lerp(mist,0.22).multiplyScalar(0.9+hash01('rd'+i+'_'+k2)*0.14).getHexString();
+    for(var k2=0;k2<N;k2++){ var c1='#'+base.clone().multiplyScalar(0.92+hash01('rc'+i+'_'+k2)*0.16).getHexString(), c2='#'+base.clone().lerp(mist,0.1).multiplyScalar(0.6+hash01('rd'+i+'_'+k2)*0.1).getHexString(); // 稜線下半（雲層以下）壓暗，雲縫裡看起來是深谷
       gbTri(b,top[k2],mid[k2],top[k2+1],c1); gbTri(b,top[k2+1],mid[k2],mid[k2+1],c1);
       gbTri(b,mid[k2],bot[k2],mid[k2+1],c2); gbTri(b,mid[k2+1],bot[k2],bot[k2+1],c2); } }
   ridgeMesh=gbMesh(b,panoG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); hzPrep(ridgeMesh,'ridge'); })();
@@ -682,29 +682,33 @@ function cloudFree(x,z){ var dx=x-SEYE.x, dz=z-SEYE.z, r=Math.hypot(dx,dz), th=M
   return !(x>BX0 && x<BX1 && z>BZ0 && z<BZ1 && groundYF(x,z)>Y_CLOUD-1); } // 地形高過雲的地方不放
 function cloudTopY(x,z){ var D=cloudN(x,z), y=Y_CLOUD+3.4*D+1.1*Math.sin(x*0.23+z*0.31)*Math.sin(x*0.17-z*0.27+1.1); if(D<-0.15) y-=(-0.15-D)*18; return y; } // 低處陷成深縫
 function cloudMesh(b,Q,parent){ var m=gbMesh(b,parent,{cast:false, recv:false, basic:true}); hzPrep(m,'cloud',Float32Array.from(Q)); CLOUD_M.push(m); return m; }
-// 雲團（12-24 第四版二修：積雲）：每團＝主雲塊＋頂上 1～2 個鼓起＋周圍 2～3 個較低的小雲塊；圓頂、底部壓平，每團高矮不同（高的像小積雲塔）
-// 100 公尺內用細一級的球（80 面），更遠用 42 面的低面數球；雲團之間留縫，看得到下面較暗的雲層與山谷
-function cloudPuffs(seed,n,r0,r1,det,minD,parent,flat){ var b=GB(), Q=[], made=0, G=[new T.SphereGeometry(1,7,4),new T.IcosahedronGeometry(1,1)]; // 遠處用低面數的球（有頂點、頂部是圓的，不會像二十面體拉高後變成平頂板塊）
-  function blob(cx,cy,cz,bs,hk,y0,top,d,dim){ dim=dim||1; var geo=G[d], P=geo.attributes.position.array, I=geo.index?geo.index.array:null, nv=I?I.length:P.length/3;
-    for(var t=0;t<nv;t++){ var vi=I?I[t]:t, vx=P[vi*3], vy=P[vi*3+1], vz=P[vi*3+2], wy=cy+(vy<0?vy*0.22:vy*hk)*bs; // 底部壓平、頂部依 hk 拉高成圓頂
-      b.p.push(cx+vx*bs*1.15, wy, cz+vz*bs*1.15); b.c.push(1,1,1); Q.push((vy<0?vy:Math.min(1,vy*1.1))*dim, clamp((wy-y0)/top,0,1)*dim, vx, vz); } }
-  for(var i=0;i<n*8 && made<n;i++){ var th=hash01(seed+'t'+i)*Math.PI*2, r=r0*Math.pow(r1/r0,hash01(seed+'r'+i)), x=SEYE.x-Math.sin(th)*r, z=SEYE.z-Math.cos(th)*r;
-    if(!cloudFree(x,z) || cloudN(x,z)<minD) continue; made++;
-    var d=(det && r<100)?1:0, s=(2.4+hash01(seed+'s'+i)*2.4)*(0.6+r/80), tall=hash01(seed+'h'+i), hk=flat?0.6+tall*0.35:0.85+tall*tall*1.1, y0=cloudTopY(x,z)-(flat?1.8:0.4), top=s*(0.9+hk), ry=hash01(seed+'y'+i)*6.28;
-    if(flat){ s*=1.3; blob(x,y0,z,s,hk,y0,top,d,0.55); blob(x+Math.cos(ry)*s*1.2,y0-0.3,z+Math.sin(ry)*s,s*0.75,hk*0.9,y0,top,d,0.5); continue; } // 底層：寬而扁、較暗（雲團之間的低雲）
-    blob(x,y0,z,s,hk,y0,top,d); // 主雲塊
-    var nt=(tall>0.45 && d)?2:1; for(var k=0;k<nt;k++){ var a=ry+k*2.6, o=s*0.35; blob(x+Math.cos(a)*o,y0+s*hk*(0.45+0.15*k),z+Math.sin(a)*o,s*(0.62-0.1*k),0.95,y0,top,d); } // 頂上鼓起
-    var ns=r<70?3:r<200?2:1; for(var k2=0;k2<ns;k2++){ var a2=ry+1.2+k2/ns*6.28+hash01(seed+'a'+i+'_'+k2)*0.9, o2=s*(0.95+0.3*hash01(seed+'o'+i+'_'+k2)), bs=s*(0.48+0.22*hash01(seed+'b'+i+'_'+k2));
-      blob(x+Math.cos(a2)*o2,y0-0.3,z+Math.sin(a2)*o2,bs,0.7+0.4*hash01(seed+'k'+i+'_'+k2),y0,top,d); } } // 周圍較低的小雲塊
+// 雲團（12-24 第五版：積雲團）：每團＝底部一圈雲塊＋中間主雲體＋頂上 1～2 個圓頂，像花椰菜一樣一層層鼓起；底部壓平、頂部圓
+// 用切掉下半部的半球（鏡頭在雲上方，看不到底），省下的面數拿來把球切細，輪廓才圓；近 99 面、中 63 面、遠 35 面
+// 團的高矮跟著雜訊走：雜訊高處長成高聳的雲塔，低處矮、更低處不放（留縫看得到下面的深谷）
+function cloudPuffs(seed,n,r0,r1,minD,parent,flat){ var b=GB(), Q=[], made=0, HP=Math.PI*0.62, G=[new T.SphereGeometry(1,11,5,0,Math.PI*2,0,HP),new T.SphereGeometry(1,9,4,0,Math.PI*2,0,HP),new T.SphereGeometry(1,7,3,0,Math.PI*2,0,HP)], _n=new T.Vector3();
+  function blob(cx,cy,cz,bs,hk,base,H,L,dim){ var geo=G[L], P=geo.attributes.position.array, I=geo.index.array;
+    for(var t=0;t<I.length;t++){ var vi=I[t], vx=P[vi*3], vy=P[vi*3+1], vz=P[vi*3+2], ky=vy<0?0.25:hk, wy=cy+vy*ky*bs;
+      _n.set(vx,vy/ky,vz).normalize(); // 拉高或壓扁後的真實朝向（高聳的雲塔側面朝外，不會整顆都算朝上）
+      b.p.push(cx+vx*bs, wy, cz+vz*bs); b.c.push(1,1,1); Q.push(_n.y*dim, clamp((wy-base)/H,0,1)*dim, _n.x, _n.z); } }
+  for(var i=0;i<n*10 && made<n;i++){ var th=hash01(seed+'t'+i)*Math.PI*2, r=r0*Math.pow(r1/r0,hash01(seed+'r'+i)), x=SEYE.x-Math.sin(th)*r, z=SEYE.z-Math.cos(th)*r, D=cloudN(x,z);
+    if(!cloudFree(x,z) || D<minD) continue; made++;
+    var L=r<110?0:r<230?1:2, h=function(k){ return hash01(seed+k+i); }, s=(4.6+h('s')*3.4)*(0.75+r/90), ry=h('y')*6.28, base=Y_CLOUD-0.8+1.6*D;
+    if(flat){ var fs=s*1.25; blob(x,base-1.6,z,fs,0.55,base-3,fs*0.9,L,0.62); blob(x+Math.cos(ry)*fs*1.15,base-1.9,z+Math.sin(ry)*fs*0.95,fs*0.8,0.5,base-3,fs*0.9,L,0.58); continue; } // 團與團之間較暗的低雲
+    var tall=clamp(0.3+(D+0.05)*1.1+(h('h')-0.5)*0.7,0.12,1.35), H=Math.min(s*(0.55+tall*1.05), 5+r*0.075); // 雲團總高（近處壓一點，不擋住平台前的視野）
+    var nb=L===2?2:L===1?3:4; for(var k=0;k<nb;k++){ var a=ry+k/nb*6.28+h('a'+k)*0.8, o=s*(0.6+0.3*h('o'+k)), bs=s*(0.42+0.2*h('b'+k)); // 底部一圈較矮的雲塊
+      blob(x+Math.cos(a)*o,base+bs*0.1,z+Math.sin(a)*o,bs,Math.min(1.1,H*0.42/bs+0.25),base,H,L,1); }
+    var mb=s*0.74; blob(x,base+H*0.12,z,mb,Math.max(0.7,H*0.66/mb),base,H,L,1); // 中間主雲體
+    var nt=tall>0.95?2:tall>0.4?1:0; if(L===2 && nt>1) nt=1; for(var k2=0;k2<nt;k2++){ var a2=ry+2.2+k2*2.5, o2=s*(0.22+0.12*k2), tb=s*(0.46-0.08*k2), ty=base+H*(0.58-0.1*k2); // 頂上的圓頂
+      blob(x+Math.cos(a2)*o2,ty,z+Math.sin(a2)*o2,tb,clamp((base+H*(1-0.12*k2)-ty)/tb,0.75,1.4),base,H,L,1); } }
   G.forEach(function(g){ g.dispose(); });
   return cloudMesh(b,Q,parent); }
-cloudPuffs('cn',18,20,70,1,-0.1,cloudG); cloudPuffs('cm',30,70,200,1,-0.05,cloudG); cloudPuffs('cf',40,200,380,0,-0.05,cloudG);
-cloudPuffs('cl',36,24,110,0,0.05,cloudG,true); cloudPuffs('cl2',50,110,330,0,0.05,cloudG,true);
-cloudThick=cloudPuffs('ck',22,20,160,0,-0.5,cloudG);
+cloudPuffs('cn',17,24,110,-0.2,cloudG); cloudPuffs('cm',27,110,230,-0.15,cloudG); cloudPuffs('cf',40,230,420,-0.15,cloudG);
+cloudPuffs('cl',28,30,330,-0.35,cloudG,true);
+cloudThick=cloudPuffs('ck',16,24,170,-0.6,cloudG,true);
 // 雲縫下的山谷：暗綠藍起伏面（比雲低 16 公尺）
 (function(){ var b=GB(), NS=48, RR=[10,22,38,60,90,130,180,240,310,380,440];
   function V(ri,si){ var r=RR[ri], a=(si+(ri%2)*0.5)/NS*Math.PI*2, x=SEYE.x+Math.cos(a)*r, z=SEYE.z+Math.sin(a)*r; return [x, Y_CLOUD-16+2.5*Math.sin(x*0.05+z*0.07)+1.5*Math.sin(x*0.13-z*0.09), z]; }
-  var cA=gradeHex('#24383a'), cB=gradeHex('#2c4244');
+  var cA=gradeHex('#1a2a31'), cB=gradeHex('#21343b'); // 深谷偏暗藍綠，縫隙才看得出深度
   for(var ri=0;ri<RR.length-1;ri++) for(var si=0;si<NS;si++){ var a=V(ri,si), c=V(ri,si+1), d=V(ri+1,si), e=V(ri+1,si+1), hx=hash01('vf'+ri+'_'+si)<0.5?cA:cB; gbTri(b,a,e,c,hx); gbTri(b,a,d,e,hx); }
   valleyMesh=gbMesh(b,cloudG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); hzPrep(valleyMesh,'valley'); })();
 function quadAt(b,p,dir,s,hex){ var up=Math.abs(dir.y)>0.95?new T.Vector3(1,0,0):new T.Vector3(0,1,0), t1=new T.Vector3().crossVectors(dir,up).normalize().multiplyScalar(s), t2=new T.Vector3().crossVectors(t1,dir).normalize().multiplyScalar(s);
@@ -777,7 +781,7 @@ function sumSkyApply(ph,gk,wet){ var S=SUMSKY[ph], night=ph==='night', clr=WX===
   HZ.forEach(function(m){ var H=m.userData.hz, B=H.base, D=H.d, Q=H.q, O=H.full, n=D.length;
     for(var v=0;v<n;v++){ var r, g, b, hz=sstep(f[0],far,D[v]), j=v*3;
       if(H.kind==='ridge'){ r=B[j]*rt.r; g=B[j+1]*rt.g; b=B[j+2]*rt.b; }
-      else if(H.kind==='valley'){ r=B[j]*vk; g=B[j+1]*vk; b=B[j+2]*vk; hz=Math.min(1,hz*1.15+0.12); }
+      else if(H.kind==='valley'){ r=B[j]*vk; g=B[j+1]*vk; b=B[j+2]*vk; hz=Math.min(1,hz*1.05+0.05); }
       else { var q=v*4, lit=Math.pow(clamp(0.5+0.5*Q[q],0,1),1.4)*0.6+Q[q+1]*0.4, e=sstep(0.12,0.95,lit); r=lerp(sh.r,top.r,e); g=lerp(sh.g,top.g,e); b=lerp(sh.b,top.b,e); // 朝上且在高處＝受光；側面、底部、低處＝灰藍陰影
         if(rim){ var sf=Math.max(0,Q[q+2]*sdx+Q[q+3]*sdz), rk=sf*sf*(0.2+0.55*Q[q+1])*gs; r=lerp(r,rim.r,rk); g=lerp(g,rim.g,rk); b=lerp(b,rim.b,rk); }
         hz*=0.8; }
