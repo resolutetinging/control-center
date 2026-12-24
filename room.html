@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head><meta charset="utf-8">
+<script src="cc_tour_clock.js"></script><!-- 只在 ?tour=1（2026 回顧導覽）啟動假時鐘；平常不做任何事 -->
 <link rel="icon" type="image/png" href="icons/room-512.png">
 <link rel="apple-touch-icon" href="icons/room-180.png">
 <meta name="apple-mobile-web-app-title" content="Room">
@@ -3782,6 +3783,67 @@ wxButtons(); wxApply(); wxEnsure();
 photoInit();
 announceUnlocks();
 if(!TEST_STATE) dataSig=dataSigOf(DATA); // v1.5 自動更新的比對基準
+// ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
+// 導覽頁（review2026.html）把本頁載進隱藏 iframe，逐格呼叫 __tour.frame(t)：推進假時鐘 → 照腳本放第一人稱鏡頭與寵物 → 畫一格回傳畫布
+// 只在導覽模式補：天花板、臥室走廊前緣的牆、落地窗上方的牆、戶外地面（剖面模型第一人稱會看穿的地方）；牆面不淡出；不寫任何 key（cc_tour_clock 已擋）
+if(q.get('tour')==='1' && window.__tourClock){ (function(){
+  var TC=window.__tourClock, TWd=1080, THd=1920, EYE=1.6;
+  reduceMotion=false;
+  var realRender=renderer.render.bind(renderer); renderer.render=function(){}; // 頁面自己的重繪全部略過，只畫導覽鏡頭
+  var tcam=new T.PerspectiveCamera(72, TWd/THd, 0.05, 160);
+  // 鏡頭腳本：[秒, x, z, 朝向（度；0＝面向後牆 -z、90＝面向大門 +x）, 俯仰（度，負＝往下看）, 眼高]
+  var K=[
+    [0.0, -4.7, 1.2,  -12, -9, EYE], [2.4, -4.7, 1.2,  -42, -6, EYE], [3.0, -4.7, 1.2, -42, -6, EYE],     // 臥室：看床與窗、轉頭看衣櫃
+    [4.7, -4.95, 2.8, -185, -7, EYE], [6.0, -4.95, 4.4, -268, -4, EYE],                                     // 轉身出臥室門口、轉進走廊
+    [9.6, 0.65, 4.5,  -270, -4, EYE], [11.0, 0.75, 2.9, -360, -6, EYE], [12.4, -0.8, 1.0, -378, -10, EYE], // 走廊往東、轉進書房
+    [13.8, -1.3, -0.9, -272, -24, 1.5], [16.8, -1.3, -0.9, -264, -18, 1.5],                                 // 書桌（全球段佔位，P1 換地球儀）
+    [18.6, -1.5, -0.9, -452, 3, EYE], [20.2, -1.7, -0.7, -472, 6, EYE], [21.6, -1.7, -0.7, -428, 4, EYE],  // 轉身看書架、左右看
+    [23.4, -0.7, 1.5, -573, -6, EYE], [24.8, 0.8, 3.4, -560, -6, EYE], [26.0, 1.8, 4.5, -630, -5, EYE],    // 出書房到走廊
+    [27.4, 3.4, 4.2, -625, -5, EYE], [28.8, 4.3, 2.1, -690, -5, EYE], [31.0, 7.2, 2.1, -632, -4, EYE],     // 客廳繞過機能核
+    [32.6, 7.5, 3.6, -605, -3, EYE], [34.0, 7.6, 4.1, -630, 0, EYE], [35.0, 7.65, 4.1, -630, 0, EYE]       // 玄關、面向大門
+  ];
+  var DUR=K[K.length-1][0];
+  function hermite(i,c,u){ // 第 i 段、欄位 c、段內比例 u：時間不等距的 Catmull-Rom（停留點切線為 0）
+    function tan(j){ var a=K[j-1], b=K[j+1], p=K[j]; if(!a||!b) return 0; if(c<3 && ((a[1]===p[1]&&a[2]===p[2])||(b[1]===p[1]&&b[2]===p[2]))) return 0; if(c>=3 && (a[c]===p[c]||b[c]===p[c])) return 0; return (b[c]-a[c])/(b[0]-a[0]); }
+    var p0=K[i][c], p1=K[i+1][c], h=K[i+1][0]-K[i][0], m0=tan(i)*h, m1=tan(i+1)*h, u2=u*u, u3=u2*u;
+    return (2*u3-3*u2+1)*p0+(u3-2*u2+u)*m0+(-2*u3+3*u2)*p1+(u3-u2)*m1;
+  }
+  function pose(t){ t=Math.max(0,Math.min(DUR,t)); var i=0; while(i<K.length-2 && K[i+1][0]<=t) i++; var u=(t-K[i][0])/(K[i+1][0]-K[i][0]);
+    return {x:hermite(i,1,u), z:hermite(i,2,u), yaw:hermite(i,3,u), pitch:hermite(i,4,u), eye:hermite(i,5,u)}; }
+  // 走路時輕微上下（依走過的距離，每步 0.7 m、幅度 1.2 cm）
+  var STEP=[], sAcc=0, pv=pose(0); for(var n=0;n<=DUR*60;n++){ var pp=pose(n/60); sAcc+=Math.hypot(pp.x-pv.x,pp.z-pv.z); STEP.push(sAcc); pv=pp; }
+  function walked(t){ var f=Math.max(0,Math.min(STEP.length-1,t*60)), a=Math.floor(f), b=Math.min(STEP.length-1,a+1); return STEP[a]+(STEP[b]-STEP[a])*(f-a); }
+  function place(t){ var p=pose(t), yw=p.yaw*Math.PI/180, pt=p.pitch*Math.PI/180, bob=0.012*Math.sin(walked(t)/0.7*Math.PI*2);
+    tcam.position.set(p.x, p.eye+bob, p.z);
+    tcam.lookAt(p.x+Math.sin(yw)*Math.cos(pt), p.eye+bob+Math.sin(pt), p.z-Math.cos(yw)*Math.cos(pt)); return p; }
+  // 第一人稱補面（只加在導覽模式；不投影、不擋太陽）
+  var tg=new T.Group(); scene.add(tg);
+  var cm=new T.MeshLambertMaterial({color:C.wall}), fm=new T.MeshLambertMaterial({color:C.wallB||C.wall});
+  box(W+0.6, 0.2, D+0.6, cm, 0, H+0.1, 0, tg, {cast:false});                                                   // 天花板
+  box(BAL.x0+W/2+0.2, H, 0.2, fm, (BAL.x0-W/2-0.2)/2, H/2, D/2+0.1, tg, {cast:false});                      // 臥室走廊前緣（剖面開口）
+  box(W/2-BAL.x0+0.2, H-BDOOR.h, 0.2, fm, (BAL.x0+W/2+0.2)/2, BDOOR.h+(H-BDOOR.h)/2, D/2, tg, {cast:false}); // 落地窗上方
+  var gnd=mesh(new T.PlaneGeometry(400,400), new T.MeshLambertMaterial({color:'#b7bf9c'}), 0, -0.74, 0, tg, {cast:false, rx:-Math.PI/2}); void gnd; // 戶外地面
+  renderer.setClearColor('#cfe2ee', 1);
+  var NOFADE=function(){ return false; };
+  // 寵物固定腳本：開場在臥室（床尾／沙發／坐墊），第一隻跟著走到書房書架前，再先走到玄關
+  var PEV=[{t:0.3, i:0, x:-2.2, z:0.3}, {t:19.0, i:0, x:7.4, z:3.3}], pe=0;
+  function petsInit(){ var S=[REST.bedfoot, REST.sofa, REST.cushion];
+    PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
+      rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
+  var started=false, lastT=0;
+  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[13.8,16.8], door:[34.0,35.0]},
+    start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
+    frame:function(t){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t;
+      while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
+      lastInteract=performance.now()-PET_AUTO_MS-500; // 寵物保持呼吸與照腳本走路，但不自己亂跑（不發起隨機走動／玩耍）
+      TC.advanceTo(t*1000);
+      lastInteract=performance.now()-PET_AUTO_MS-500;
+      place(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
+      realRender(scene,tcam); return canvas; },
+    cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
+    pets:function(){ return PETS.map(function(p){ return {x:p.pos.x, y:p.pos.y, z:p.pos.z, st:p.st}; }); },
+    blocked:function(x,z){ return blockedAt(x,z); } };
+})(); }
 })();
 </script>
 <script src="cc_track.js" data-cc-key="room" data-cc-label="Room"></script>
