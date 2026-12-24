@@ -55,7 +55,7 @@ h1 small{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;lette
 #imapMask.show{opacity:1}
 #imapMask.show.tap{pointer-events:auto}
 #imap h3{font-size:11px;color:var(--faint);font-weight:600;letter-spacing:.08em;margin:2px 4px 6px}
-#imap svg{display:block;width:100%;height:auto;aspect-ratio:260/150}
+#imap svg{display:block;width:100%;height:auto;aspect-ratio:260/170}
 #imapFt{font-size:11px;color:var(--faint);line-height:1.5;max-height:3em;overflow:hidden;margin:6px 4px 0} /* v1.14 高度貼合內容（最多兩行）；定位時仍預留兩行，文字變長也不會壓到別的東西 */
 #imapFt:empty{display:none}
 #imap.compact{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:8px;align-items:start} /* v1.14 精簡版：島圖在左、標題與提示在右（放不下一般版時用，文字仍 11px） */
@@ -205,7 +205,7 @@ body.dark #tip,body.dark #imap,body.dark .panel,body.dark #photoPanel,body.dark 
   <button class="ib" id="bList" type="button" aria-label="物品清單" title="清單" aria-expanded="false" aria-controls="list">&#9776;</button>
 </div>
 <div id="imapMask" aria-hidden="true"></div><svg id="imapLead" aria-hidden="true"><line id="imapLeadLn" x1="0" y1="0" x2="0" y2="0"/><circle id="imapLeadDot" r="2.5" cx="0" cy="0"/></svg>
-<div id="imap" role="group" aria-label="通往小島的小地圖" aria-hidden="true"><h3>通往小島</h3><svg id="imapSvg" viewBox="0 0 260 150" aria-hidden="false"></svg><p id="imapFt" aria-live="polite"></p></div>
+<div id="imap" role="group" aria-label="通往小島的小地圖" aria-hidden="true"><h3>通往小島</h3><svg id="imapSvg" viewBox="0 0 260 170" aria-hidden="false"></svg><p id="imapFt" aria-live="polite"></p></div>
 <div id="keyTip" role="region" aria-label="小島鑰匙"><h3>小島鑰匙</h3><ul id="keyBody"></ul></div>
 <div id="tip" role="status" aria-live="polite"><b id="tipN"></b><span class="ln" id="tipL"></span><div class="row"><button id="go" type="button">前往</button><small>或再點一次物品</small></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -516,14 +516,14 @@ var ISLAND_URL='island-camp.html';
 var BEACH_NEED=30, BEACH_URL='island-beach.html'; // v1.9 沙灘鑰匙：露營場累積停留 30 分鐘（讀 cc_track 的 cc_usage_stats['island-camp'].ms，只讀）
 var MTN_NEED=7, MTN_URL='island-mountain.html'; // v1.12 山徑鑰匙：房間造訪累積天數（v1.13 使用者要求 30→7 天，與小島鑰匙同時解鎖；解鎖 toast 會一起列出兩把）（同小島鑰匙的 visitDays 來源，不新增 key）
 // v1.10 小島清單（資料驅動）：大門選單、門的小地圖都讀這張表。新增一座島＝加一筆；key＝GROW 上的解鎖欄位（鑰匙本身仍要在 UNLOCK_IDS／computeGrowth 加）
-// mx／my＝小地圖上的位置（viewBox 260×150，v1.16 起房間在左側中段 36,72，六座島圍成扇形、連線互不穿過）；sz＝島塊縮放（v1.16 全部 0.8）；icon＝ISLE_ICON 的圖示名，沒有對應圖示時畫通用小島
+// mx／my＝小地圖上的位置（viewBox 260×170，v1.17 房間在左側中段 34,78，上排兩島、右中一島、下排三島、連線互不穿過）；short＝小地圖標籤用短名（沒有就用 name；解鎖通知與頁首仍用 name）；sz＝島塊縮放（v1.17 全部 0.75）；icon＝ISLE_ICON 的圖示名，沒有對應圖示時畫通用小島
 var ISLANDS=[
-  {id:'camp', name:'露營場', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:105, my:31, sz:0.8, cond:'房間造訪累積 '+KEY_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:KEY_NEED, unit:'天'}; }},
-  {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:230, my:111, sz:0.8, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
-  {id:'mountain', name:'山徑', url:MTN_URL, key:'mtnkey', icon:'mountain', mx:30, my:21, sz:0.8, cond:'房間造訪累積 '+MTN_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:MTN_NEED, unit:'天'}; }}, // v1.12 第四座島：爬山步道
-  {id:'coffee', name:'咖啡聚落', url:'island-coffee.html', key:'', icon:'coffee', mx:230, my:61, sz:0.8, cond:'不需鑰匙'}, // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
-  {id:'astrology', name:'命理學習教室', url:'island-astrology.html', key:'', icon:'astrology', mx:76, my:116, sz:0.8, cond:'不需鑰匙'}, // v1.15 第五座島：不需鑰匙（12-24 主對話定、使用者可改）
-  {id:'theatre', name:'音樂劇場', url:'island-theatre.html', key:'', icon:'theatre', mx:162, my:116, sz:0.8, cond:'不需鑰匙'} // v1.16 第六座島：音樂劇場，不需鑰匙
+  {id:'camp', name:'露營場', short:'露營', url:ISLAND_URL, key:'islandkey', icon:'camp', mx:172, my:26, sz:0.75, cond:'房間造訪累積 '+KEY_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:KEY_NEED, unit:'天'}; }},
+  {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:232, my:112, sz:0.75, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
+  {id:'mountain', name:'山徑', url:MTN_URL, key:'mtnkey', icon:'mountain', mx:92, my:19, sz:0.75, cond:'房間造訪累積 '+MTN_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:MTN_NEED, unit:'天'}; }}, // v1.12 第四座島：爬山步道
+  {id:'coffee', name:'咖啡聚落', short:'咖啡', url:'island-coffee.html', key:'', icon:'coffee', mx:232, my:56, sz:0.75, cond:'不需鑰匙'}, // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
+  {id:'astrology', name:'命理學習教室', short:'命理研究', url:'island-astrology.html', key:'', icon:'astrology', mx:80, my:132, sz:0.75, cond:'不需鑰匙'}, // v1.15 第五座島：不需鑰匙（12-24 主對話定、使用者可改）
+  {id:'theatre', name:'音樂劇場', short:'劇場', url:'island-theatre.html', key:'', icon:'theatre', mx:156, my:132, sz:0.75, cond:'不需鑰匙'} // v1.16 第六座島：音樂劇場，不需鑰匙
 ];
 function islandOpen(s){ return !s.key || !!(GROW && GROW[s.key]); } // v1.11 key 空＝永遠可去
 function doorOpts(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, url:s.url}; }); } // v1.9 大門可去的小島（只有小島鑰匙時＝只有露營場，行為同 v1.8）；v1.10 改讀 ISLANDS
@@ -2044,8 +2044,8 @@ function imapFt(txt){ IMAP.ft.textContent=txt||IMAP.hint; }
 function imapBuild(){ // 只在可去的島清單或色調改變時重畫（不是每格）
   var svg=IMAP.svg, opts=doorOpts(), ok={}; opts.forEach(function(o){ ok[o.id]=o; });
   while(svg.firstChild) svg.removeChild(svg.firstChild);
-  sv('rect',{x:0, y:0, width:260, height:150, rx:10, style:'fill:'+C.water+';fill-opacity:.16'},svg); // 海（平塗）
-  var HX=36, HY=72; // v1.16 房間移到左側中段（原左下 40,118），六座島才排得下
+  sv('rect',{x:0, y:0, width:260, height:170, rx:10, style:'fill:'+C.water+';fill-opacity:.16'},svg); // 海（平塗）
+  var HX=34, HY=78; // v1.17 房間在左側中段（viewBox 加高到 170）
   ISLANDS.forEach(function(s){ // 連線：已解鎖實線、未解鎖小點線；顏色同頁面按鈕描邊
     var x0=HX+10, y0=HY-4, dx=s.mx-x0, dy=s.my-y0, L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, t=(s.sz||1)/Math.sqrt((ux/31)*(ux/31)+(uy/16)*(uy/16));
     sv('line',{x1:x0, y1:y0, x2:(s.mx-ux*t).toFixed(1), y2:(s.my-uy*t).toFixed(1), 'class':'imap-path'+(ok[s.id]?'':' lk')},svg);
@@ -2060,8 +2060,8 @@ function imapBuild(){ // 只在可去的島清單或色調改變時重畫（不�
     imapBlock(g,s.mx,s.my,31*k,16*k,6*k,gc[0],gc[1],gr,idx+1);
     if(ig!==g) g.appendChild(ig);
     (ISLE_ICON[s.icon]||ISLE_ICON.isle)(ig,s.mx,s.my-3,gr);
-    var ty=s.my+33*k, t=sv('text',{x:s.mx, y:ty, 'text-anchor':'middle', 'class':'imap-name'},g); t.textContent=s.name;
-    if(gr){ var lx=s.mx+s.name.length*5.6+3, lg=sv('g',{'class':'imap-lock', style:'--dx:'+s.name.length},g); // 小鎖
+    var lb=s.short||s.name, ty=s.my+33*k, t=sv('text',{x:s.mx, y:ty, 'text-anchor':'middle', 'class':'imap-name'},g); t.textContent=lb;
+    if(gr){ var lx=s.mx+lb.length*5.6+3, lg=sv('g',{'class':'imap-lock', style:'--dx:'+lb.length},g); // 小鎖
       sv('path',{d:'M'+(lx+1.4)+' '+(ty-5.5)+' v-1.6 a2.6 2.6 0 0 1 5.2 0 v1.6', style:'fill:none;stroke-width:1.3'},lg);
       sv('rect',{x:lx, y:ty-5.5, width:8, height:6, rx:1.2},lg); }
     sv('ellipse',{cx:s.mx, cy:s.my+6*k, rx:40*k, ry:30*k, style:'fill:transparent', 'class':'hit'},g); // 加大點擊範圍（手機）
@@ -2150,11 +2150,11 @@ function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/m
   var dr=IMAP.dr, cx=dr&&dr.p?(dr.l+dr.r)/2:x, cy=dr&&dr.p?(dr.t+dr.b)/2:y; IMAP.ax=x; IMAP.ay=y; // 引導線指向門頂端中心；距離以門中心算
   var L=imapAvoid(), sig=W+','+H+'|'+Math.round(cx)+','+Math.round(cy)+'|'+L.map(function(o){ return Math.round(o.l)+','+Math.round(o.t)+','+Math.round(o.r)+','+Math.round(o.b); }).join('|');
   if(sig===IMAP.psig) return; IMAP.psig=sig;
-  if(!IMAP.hb){ el.classList.remove('drawer','compact'); IMAP.svg.style.width=''; el.style.width='276px'; // 面板高度＝固定部分＋地圖高（寬×150/260）＋底部提示預留兩行（實際顯示貼合內容）
+  if(!IMAP.hb){ el.classList.remove('drawer','compact'); IMAP.svg.style.width=''; el.style.width='276px'; // 面板高度＝固定部分＋地圖高（寬×170/260）＋底部提示預留兩行（實際顯示貼合內容）
     var fs=parseFloat(getComputedStyle(IMAP.ft).fontSize)||11; IMAP.hb=el.offsetHeight-IMAP.svg.getBoundingClientRect().height-IMAP.ft.offsetHeight+Math.ceil(fs*3); }
   var best=null, bs=1e9, oldOk=null, wide=!isTouch && W>=IMAP_WIDE, k;
   function dist(c){ return Math.hypot((c.l+c.r)/2-cx, (c.t+c.b)/2-cy); }
-  function ht(w){ return Math.ceil(IMAP.hb+(w-22)*150/260); }
+  function ht(w){ return Math.ceil(IMAP.hb+(w-22)*170/260); }
   function cands(w,h){ // 候選左上角：整個畫面每 IMAP_STEP 一格＋貼畫面邊緣＋以門為中心＋貼各障礙物四邊
     var xs=[], ys=[], v, i, j, out=[];
     for(v=G; v<W-w-G; v+=IMAP_STEP) xs.push(v); xs.push(W-w-G, cx-w/2);
@@ -2177,7 +2177,7 @@ function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/m
   }
   best=search(IMAP_WS.map(function(w){ return {w:w, h:ht(w), pen:(276-w)*IMAP_WPEN, cs:0}; }));
   if(wide && (!best || dist(best)>IMAP_SHRINK)){ // v1.14 縮小優先於遠放：一般版離門太遠（或放不下）時，改試精簡版（島圖與標題同列、島圖縮小）塞進離門更近的空白
-    var bc=search(IMAP_CS.map(function(S){ return {w:22+S+8+IMAP_CCOL, h:22+Math.max(Math.ceil(S*150/260),IMAP_CTXT), pen:(IMAP_CS[0]-S)*IMAP_WPEN, cs:S}; }));
+    var bc=search(IMAP_CS.map(function(S){ return {w:22+S+8+IMAP_CCOL, h:22+Math.max(Math.ceil(S*170/260),IMAP_CTXT), pen:(IMAP_CS[0]-S)*IMAP_WPEN, cs:S}; }));
     if(bc && (!best || dist(bc)<dist(best)-40)) best=bc; }
   if(best) bs=best.s;
   function oldFit(){ // v1.13 判法（房間用投影外框矩形、一般版面板）在任何寬度找得到位置嗎；只拿來決定要不要照舊用抽屜
@@ -2187,7 +2187,7 @@ function imapPlace(x,y,min,max){ // x,y＝門頂端中心的螢幕座標；min/m
   }
   if(best && !wide && !oldFit()) best=null; // 手機與窄視窗：v1.13 會用抽屜的情況照舊用抽屜
   if(best && wide && dist(best)>IMAP_LEAD && !oldFit()){ // 桌面寬視窗、v1.13 會用抽屜的情況（拉近時）：側邊位置比抽屜離門還遠就照舊用抽屜
-    var dw=Math.min(360,W-24), dh=IMAP.hb+(dw-22)*150/260; if(dist(best)>Math.hypot(W/2-cx,H-12-dh/2-cy)) best=null; }
+    var dw=Math.min(360,W-24), dh=IMAP.hb+(dw-22)*170/260; if(dist(best)>Math.hypot(W/2-cx,H-12-dh/2-cy)) best=null; }
   if(best && IMAP.mode==='side' && IMAP.w && IMAP.h && (IMAP.cs||0)===best.cs){ // 原位置還能用（同一種版面）、且沒比最佳位置遠超過 40px 就不動（鏡頭轉動時不跳）
     var cur={l:IMAP.l, t:IMAP.tp, r:IMAP.l+IMAP.w, b:IMAP.tp+IMAP.h, cs:best.cs};
     if(cur.l>=G && cur.r<=W-G && cur.t>=G && cur.b<=H-G && imapFree(cur,L) && dist(cur)+(IMAP.cs?(IMAP_CS[0]-IMAP.cs):(276-IMAP.w))*IMAP_WPEN<=bs+40) best=cur; }
