@@ -97,9 +97,9 @@ body.ssOn .corner,body.ssOn #hint,body.ssOn #toast{opacity:0;pointer-events:none
 </div>
 <section id="info" class="panel" aria-label="山徑說明">
   <h3>山徑</h3>
-  <ul><li>你站在一條林間步道上：四周是很高很高的大樹、竹林、蕨類和長了青苔的石頭，步道往森林深處延伸，消失在霧和光裡。山與步道都沒有名字，來這裡走走就好。</li><li>拖曳畫面可以原地轉頭四處看（往上看得到樹冠）；滾輪或手機雙指開合，可以沿著步道往前、往後走一小段。</li><li>這頁只讀房間的設定：色調與寵物跟房間一樣，在房間裡改；唯一會存的是你加的照片（只存這台裝置的瀏覽器）。</li></ul>
+  <ul><li>你站在一條林間步道上：四周是很高很高的大樹、竹林、蕨類和長了青苔的石頭，步道往森林深處延伸，消失在霧和光裡。山與步道都沒有名字，來這裡走走就好。</li><li>拖曳畫面可以原地轉頭四處看（往上看得到樹冠）；滾輪、方向鍵上下或手機雙指開合，可以沿著步道往前、往後走。</li><li>這頁只讀房間的設定：色調與寵物跟房間一樣，在房間裡改；唯一會存的是你加的照片（只存這台裝置的瀏覽器）。</li></ul>
   <h4>登高望遠</h4>
-  <ul><li>沿步道往前走到盡頭再往前（或按右下「登頂」），會穿過一段雲霧，爬上山頂的木平台。</li><li>平台前方與左右都很開闊：轉過去看層層遠山稜線和山谷裡的雲海，轉回身是岩頂的三角點石樁、小遮雨棚，和剛走上來的林子。</li><li>日出、黃昏時天邊是暖色、遠山變成剪影；晴朗的夜晚有星空和遠方城鎮的點點燈光；起霧時雲海變厚、遠山看不見，下雨時遠景一片灰。</li><li>按「回林間」，或滾輪往後、手機雙指往內捏，就會下山回到林間步道。寵物也會一起上來、一起下山。</li></ul>
+  <ul><li>步道一直往前走，會離開林子開始爬坡：樹越來越矮、越來越稀，中途穿過一段薄霧，最後走上山頂岩石上的木平台。</li><li>按右下「登頂」會自動沿步道一路走上去（約 40 秒）；途中拖曳、滾輪、按方向鍵或點畫面就會停在原地，再按一次「登頂」繼續。</li><li>平台前方與左右都很開闊：轉過去看層層遠山稜線和山谷裡的雲海，轉回身是岩頂的三角點石樁、小遮雨棚，和剛走上來的林子。</li><li>日出、黃昏時天邊是暖色、遠山變成剪影；晴朗的夜晚有星空和遠方城鎮的點點燈光；起霧時雲海變厚、遠山看不見，下雨時遠景一片灰。</li><li>按「回林間」會自動沿原路走下山；也可以滾輪往後、手機雙指往內捏自己慢慢走。寵物會跑在你前面一起上山、一起下山。</li></ul>
   <h4>照片</h4>
   <ul><li>點步道左邊的木製告示牌，或右下角「照片」，看你存的山路照片、也可以加照片；每次打開都隨機排序，自動輪播時全部放過一輪才會重複，也可以左右切換或在手機上左右滑。</li><li>滑鼠移到告示牌上會亮起暖色光暈。</li><li>照片只存在這台裝置的瀏覽器，不會上傳，也不會跟著同步到其他裝置。</li></ul>
   <h4>寵物</h4>
@@ -196,11 +196,13 @@ var scene=new T.Scene();
 var camera=new T.PerspectiveCamera(56,1,0.08,170);
 
 // ════════ 配置：一條主步道從背後延伸到森林深處，兩條分岔；鏡頭旁的林間空地有小涼亭，步道左邊一棵大樹與一塊木製告示牌 ════════
-var BX0=-40, BX1=40, BZ0=-62.4, BZ1=52.8, HS=1.6, HNX=50, HNZ=72;
-var NB={x0:-24, x1:20, z0:-58, z1:32}; // 寵物與尋路的範圍（步道走得到的地方都在裡面）
+// 12-24 第四版：至高點不再是另一區，主步道從林子深處開始上坡，一路爬到至高點岩頂（連續走上去，不換區、不瞬移）
+var SUM={x:0, z:-86, y:13}; // 至高點觀景平台（平台面高 SUM.y）；往 -z 是開闊面
+var BX0=-40, BX1=40, BZ1=52.8, HS=1.6, HNX=50, HNZ=112, BZ0=BZ1-HNZ*HS; // 地形一整片：林間到至高點前方的崖（BZ0＝-126.4）
+var NB={x0:-24, x1:20, z0:SUM.z-6, z1:32}; // 寵物與尋路的範圍（步道走得到的地方都在裡面，含上坡與至高點）
 var TW=0.9, RW=0.97, TW_FLAT=1.3, TW_FADE=3.0, EDGE_M=0.15, SLOPE_MAX=0.62;
-var PATHS=[ // 控制點（Catmull-Rom 後每 0.25 重新取樣）；0 是主步道（往 -z 走），1、2 是分岔（只增加深度，不命名）
-  {ctrl:[[0.4,34],[0,24],[0.3,15],[-0.4,9],[0.5,3],[2.1,-4],[1.3,-11],[-1.4,-18],[-0.7,-26],[1.7,-34],[0.5,-43],[-1.2,-56]]},
+var PATHS=[ // 控制點（Catmull-Rom 後每 0.25 重新取樣）；0 是主步道（往 -z 走；z -20 起上坡，左右小彎爬到至高點岩頂），1、2 是分岔（只增加深度，不命名）
+  {ctrl:[[0.4,34],[0,24],[0.3,15],[-0.4,9],[0.5,3],[2.1,-4],[1.3,-11],[-1.4,-18],[-0.7,-26],[1.5,-33],[-1.2,-40],[1.6,-47],[-1.3,-54],[1.3,-61],[-0.9,-68],[0.5,-73.5],[SUM.x,SUM.z+9.4],[SUM.x+0.2,SUM.z+5],[SUM.x+0.3,SUM.z+2.2]]},
   {ctrl:[[1.0,-0.8],[-1.8,-4.6],[-5.6,-7.6],[-9.8,-11.6],[-15,-14.6],[-21.5,-18.5]]},
   {ctrl:[[-0.3,-15.6],[3.6,-19],[8,-21.6],[12.6,-26.4],[18,-30.5]]}
 ];
@@ -210,8 +212,39 @@ var PAV={x0:3.4, x1:5.8, z0:1.4, z1:3.4, h:2.4}; // 小涼亭
 var NOOK={x:-1.5, z:3.0, r:1.25};          // 大樹下的小空地
 var GIANT={x:-3.35, z:3.2, r:1.1};         // 步道左邊的大樹（雨天躲雨）
 var BOARD={x:-1.95, z:8.4, ry:0.40, w:1.3, h:0.85, y:1.3}; // 木製告示牌（照片入口）
-var SUM={x:0, z:-190, y:26}; // 至高點觀景平台：離林間很遠的另一區（同一時間只顯示一區，經雲霧過渡切換）；往 -z 是開闊面
-function inSumZone(x,z){ return Math.abs(x-SUM.x)<70 && Math.abs(z-SUM.z)<70; }
+var ZS=SUM.z+4.8; // 這條線以前（z 較小）是至高點岩頂與平台：可站範圍改用 SWALK，其餘沿用林間規則
+function inSumZone(x,z){ return z<ZS; }
+// ── 至高點的配置（u＝x-SUM.x、v＝z-SUM.z；平台在 v -4.2～0.6，往 -v 是開闊面） ──
+var SDECK={x0:SUM.x-3.4, x1:SUM.x+3.4, z0:SUM.z-4.2, z1:SUM.z+0.6, top:SUM.y+0.03}; // 木平台
+var SSHEL={x0:SUM.x-3.9, x1:SUM.x-1.1, z0:SUM.z+0.9, z1:SUM.z+3.1, h:2.3};           // 岩頂上的小遮雨棚
+var STRIG={x:SUM.x+2.4, z:SUM.z+2.7};                                               // 三角點石樁（不寫任何地名）
+var SUMV={x:SUM.x+0.5, z:SUM.z-0.1};                                                // 平台上的鏡頭位置（步道走到底再往前一點）
+var SWALK=[ // 寵物可站範圍（身體整個在其中一塊裡）：平台（欄杆內留 0.1，往後延伸接岩頂，交界重疊 2 公尺）、岩頂、岩頂圓、接主步道的一小段
+  {k:'r', x0:SUM.x-3.3, x1:SUM.x+3.3, z0:SUM.z-4.1, z1:SUM.z+2.0},
+  {k:'r', x0:SUM.x-4.0, x1:SUM.x+3.3, z0:SUM.z, z1:SUM.z+3.4},
+  {k:'c', x:SUM.x+0.4, z:SUM.z+3.6, r:2.0},
+  {k:'s', ax:SUM.x+0.3, az:SUM.z+2.2, bx:SUM.x+0.1, bz:SUM.z+7.5, w:TW} ];
+function sumWalk(x,z,R){ for(var i=0;i<SWALK.length;i++){ var w=SWALK[i];
+    if(w.k==='r'){ if(x-R>=w.x0 && x+R<=w.x1 && z-R>=w.z0 && z+R<=w.z1) return true; }
+    else if(w.k==='c'){ if(Math.hypot(x-w.x,z-w.z)+R<=w.r) return true; }
+    else if(segProj(x,z,w.ax,w.az,w.bx,w.bz).d+R<=w.w) return true; }
+  return false; }
+function sumWalkD(x,z){ var d=99; SWALK.forEach(function(w){ var t=w.k==='r' ? rectDist(w,x,z) : w.k==='c' ? Math.hypot(x-w.x,z-w.z)-w.r : segProj(x,z,w.ax,w.az,w.bx,w.bz).d-w.w; if(t<d) d=t; }); return d; }
+function sumStand(x,z,R){ if(!sumWalk(x,z,R)) return false; for(var i=0;i<OBST.length;i++){ var o=OBST[i]; if(o.sum && obstDist(o,x,z)<R) return false; } return true; }
+var Y_CLOUD=SUM.y-15; // 雲海高度（平台下 15 公尺）
+var SFLAT={x0:SUM.x-4.1, x1:SUM.x+3.4, z0:SUM.z-0.4, z1:SUM.z+3.5};
+function sumFlatD(x,z){ return Math.min(rectDist(SFLAT,x,z), Math.max(0,Math.hypot(x-SUM.x-0.4,z-SUM.z-3.6)-2.1), Math.max(0,segProj(x,z,SUM.x+0.3,SUM.z+3.0,SUM.x,SUM.z+9.4).d-1.0)); }
+function sumBase(x,z){ var v=z-SUM.z; return SUM.y-(v>3.4?0.1*(v-3.4):0); }
+function sumShape(x,z){ var u=x-SUM.x, v=z-SUM.z, au=Math.abs(u), h=sumBase(x,z); // 岩頂：前方是崖、左右陡降；後方接上坡（由林間地形負責）
+  if(v<-0.4) h-=2.6*Math.pow(-0.4-v,1.22);
+  var sd=au-4.2-Math.max(0,v)*0.12; if(sd>0) h-=(v>3?lerp(0.85,0.3,sstep(3,10,v)):0.85)*Math.pow(sd,1.32);
+  h+=0.35*Math.sin(u*0.37+v*0.21)*Math.cos(v*0.29-u*0.13)+0.18*Math.sin(u*0.9-v*0.7);
+  return h; }
+function sumHF(x,z){ return lerp(sumBase(x,z), sumShape(x,z), sstep(2.2,4.5,sumFlatD(x,z))); }
+// 上坡：z -20 開始、到岩頂後方 8 公尺爬完（兩端緩、中間等坡，最陡約 24%）
+var RAMP0=-20, RAMP1=SUM.z+8, RAMP_A=0.18;
+function rampT(z){ var t=clamp((RAMP0-z)/(RAMP0-RAMP1),0,1), a=RAMP_A; return t<a ? t*t/(2*a*(1-a)) : t>1-a ? 1-(1-t)*(1-t)/(2*a*(1-a)) : (t-a/2)/(1-a); }
+var RAMP_H=SUM.y-(0.32+0.04*(-RAMP1));
 function segProj(px,pz,ax,az,bx,bz){ var dx=bx-ax, dz=bz-az, L2=dx*dx+dz*dz, t=L2?clamp(((px-ax)*dx+(pz-az)*dz)/L2,0,1):0, qx=ax+dx*t, qz=az+dz*t; return {d:Math.hypot(px-qx,pz-qz), t:t}; }
 function crPt(a,b,c,d,t){ var t2=t*t, t3=t2*t; return [0.5*((2*b[0])+(-a[0]+c[0])*t+(2*a[0]-5*b[0]+4*c[0]-d[0])*t2+(-a[0]+3*b[0]-3*c[0]+d[0])*t3), 0.5*((2*b[1])+(-a[1]+c[1])*t+(2*a[1]-5*b[1]+4*c[1]-d[1])*t2+(-a[1]+3*b[1]-3*c[1]+d[1])*t3)]; }
 function crSample(ctrl,step){ var P=[ctrl[0]].concat(ctrl,[ctrl[ctrl.length-1]]), dense=[];
@@ -238,6 +271,9 @@ function circD(c,x,z){ return Math.hypot(x-c.x,z-c.z)-c.r; }
 function natH(x,z){
   var h=0.32+0.2*Math.sin(x*0.19+z*0.11)*Math.cos(z*0.15-x*0.08)+0.1*Math.sin(x*0.47-z*0.39)+0.05*Math.sin(x*1.1+z*0.9);
   h+=1.8*sstep(7,26,x)*(0.7+0.3*Math.sin(z*0.09)); h+=0.9*sstep(-9,-28,x); h+=0.04*Math.max(0,-z);
+  h+=RAMP_H*rampT(z);                                            // 林子深處開始上坡
+  h=lerp(h, sumHF(x,z), sstep(SUM.z+18,SUM.z+7,z));              // 坡頂接至高點岩頂（前方崖、左右陡降）
+  var ed=Math.min(x-BX0, BX1-x)+99*(1-sstep(-12,-26,z)), ef=z-BZ0; ed=Math.min(ed,ef); if(ed<8) h-=30*Math.pow(1-ed/8,2); // 上坡兩側與崖前的邊緣沉下去（看不到地形邊）
   return h; }
 var CLR_H=natH(CLR.x,CLR.z), NOOK_H=natH(NOOK.x,NOOK.z);
 function flatH(x,z){ var h=natH(x,z); h=lerp(h,CLR_H,1-sstep(0,2.4,circD(CLR,x,z))); h=lerp(h,NOOK_H,1-sstep(0,1.6,circD(NOOK,x,z))); return h; }
@@ -250,7 +286,8 @@ function hf(x,z){ var h=flatH(x,z), ws=0, hs=0, wm=0;
   if(ws>0) h=lerp(h,hs/ws,wm);
   return h; }
 var HF=ISL.heightField({x0:BX0, x1:BX1, z0:BZ0, z1:BZ1, hs:HS, nx:HNX, nz:HNZ, hf:hf}), hAt=HF.hAt, groundYF=HF.groundY, slopeAt=HF.slopeAt;
-function groundY(x,z){ return inSumZone(x,z) ? sumGY(x,z) : groundYF(x,z); } // 至高點那一區用平台與岩頂的高度
+function groundY(x,z){ var g=groundYF(x,z); if(z>SDECK.z1+0.5) return g; var d=rectDist(SDECK,x,z); return d<0.4 ? Math.max(g, lerp(SDECK.top,g,d/0.4)) : g; } // 平台上＝平台面；平台後緣 0.4 內平順接回岩頂
+function sumGY(x,z){ return groundY(x,z); }
 
 // ── 步道距離場（0.1 格，雙線性取樣，只算寵物範圍 NB 內）：可站判斷與植被避開步道用 ──
 var FR=0.1, FNX=Math.round((NB.x1-NB.x0)/FR)+1, FNZ=Math.round((NB.z1-NB.z0)/FR)+1;
@@ -310,22 +347,42 @@ function gBox(b,w,h,d,x,y,z,hex,ry,jit,seed){ gbAt(x,y,z,0,ry||0,0,1,1,1); gbGeo
 function gCyl(b,rt,rb,h,seg,x,y,z,hex,rx,ry,rz,open){ gbAt(x,y,z,rx||0,ry||0,rz||0,1,1,1); gbGeo(b,new T.CylinderGeometry(rt,rb,h,seg,1,!!open),hex); }
 function gBlob(b,r,x,y,z,sx,sy,sz,hex,jit,seed){ gbAt(x,y,z,0,hash01(seed+'r')*3,0,sx,sy,sz); gbGeo(b,new T.IcosahedronGeometry(r,0),hex,jit,seed); }
 
-// ── 林床（頂點色：落葉土、苔蘚、空地草、山腰較亮） ──
-var terrain;
+// ── 分段顯示（12-24 第四版）：所有合併網格依 z 切成 19.2 公尺一段；離鏡頭超過霧的遠端距離的段整段不畫（霧以距離計算，超過遠端距離本來就完全看不到，不會突然出現或消失） ──
+var BAND_W=HS*12, BAND_N=Math.ceil(HNZ/12), BANDM=[];
+function bandOf(z){ return clamp(Math.floor((z-BZ0)/BAND_W),0,BAND_N-1); }
+function gbBand(b,parent,o){ var parts=[], out={list:[], material:null}; for(var k=0;k<BAND_N;k++) parts.push(GB());
+  for(var t=0;t<b.p.length;t+=9){ var P=parts[bandOf((b.p[t+2]+b.p[t+5]+b.p[t+8])/3)]; for(var j=0;j<9;j++){ P.p.push(b.p[t+j]); P.c.push(b.c[t+j]); } }
+  parts.forEach(function(P,k){ if(!P.p.length) return; var m=gbMesh(P,parent,o); if(out.material){ m.material.dispose(); m.material=out.material; } else out.material=m.material;
+    m.geometry.computeBoundingBox(); m.userData.box=m.geometry.boundingBox; m.userData.band=k; BANDM.push(m); out.list.push(m); });
+  return out; }
+function trisOf(L){ var t=0; L.list.forEach(function(m){ if(m.visible) t+=m.geometry.attributes.position.count/3; }); return t; }
+
+// ── 林床與上坡、至高點岩頂（同一片高度場，頂點色：落葉土、苔蘚、空地草、山腰較亮；坡頂漸變成草坡與岩石） ──
+var terrB={list:[], material:null}, terrain;
 (function(){
-  var geo=new T.PlaneGeometry(BX1-BX0,BZ1-BZ0,HNX,HNZ), pos=geo.attributes.position.array, col=new Float32Array(pos.length), c=new T.Color();
+  var c=new T.Color(), sc=new T.Color(), COL=new Float32Array((HNX+1)*(HNZ+1)*3), NRM=new Float32Array((HNX+1)*(HNZ+1)*3);
   var cs={}; ['floor','floorD','floorL','moss','mossD','mossL','clr','dirtD','edge'].forEach(function(k){ cs[k]=new T.Color(C[k]); });
+  var rk=new T.Color(gradeHex('#8b887f')), rkD=new T.Color(gradeHex('#75726a')), ms=new T.Color(C.mossRock), gr=new T.Color(gradeHex('#7b8350'));
+  function hA(ix,iz){ return hAt(clamp(ix,0,HNX),clamp(iz,0,HNZ)); }
   for(var iz=0;iz<=HNZ;iz++) for(var ix=0;ix<=HNX;ix++){ var i=ix+iz*(HNX+1), x=BX0+ix*HS, z=BZ0+iz*HS, h=hAt(ix,iz);
-    pos[i*3]=x; pos[i*3+1]=h; pos[i*3+2]=z;
+    var dx=(hA(ix+1,iz)-hA(ix-1,iz))/(2*HS), dz=(hA(ix,iz+1)-hA(ix,iz-1))/(2*HS), L=Math.hypot(dx,1,dz), sl=Math.max(Math.abs(dx),Math.abs(dz));
+    NRM[i*3]=-dx/L; NRM[i*3+1]=1/L; NRM[i*3+2]=-dz/L;
     var n=hash01(ix+','+iz), m=hash01('m'+ix+','+iz); c.copy(cs.floor).lerp(n<0.5?cs.floorD:cs.floorL,Math.abs(n-0.5)*0.9);
     c.lerp(m<0.5?cs.moss:cs.mossD, sstep(0.45,0.85,m)*0.7);
-    c.lerp(cs.mossL, sstep(1.0,2.4,h-0.04*Math.max(0,-z))*0.35);
+    c.lerp(cs.mossL, sstep(1.0,2.4,h-0.04*Math.max(0,-z)-RAMP_H*rampT(z))*0.35);
     c.lerp(cs.clr, (1-sstep(-0.5,1.2,circD(CLR,x,z)))*0.6);
     c.lerp(cs.edge, (1-sstep(RW,RW+1.6,polyNear(MAINP.pts,x,z).d))*0.5);
-    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
-  geo.setAttribute('color',attr(col,3)); geo.attributes.position.needsUpdate=true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
-  terrain=mesh(geo,mat('#ffffff',{vertexColors:true}),0,0,0,world,{cast:false});
-  terrain.userData.ground=true;
+    if(z<-20) c.lerp(n<0.4?rkD:rk, sstep(0.75,1.3,sl)*0.85);    // 上坡與崖邊：陡處露岩
+    var sw=sstep(SUM.z+16,SUM.z+7,z); if(sw>0){ var fd=sumFlatD(x,z); sc.copy(gr).lerp(cs.moss,n*0.6); // 坡頂：草坡、岩頂、陡崖露岩
+      sc.lerp(n<0.4?rkD:rk, Math.max(1-sstep(1.5,3.5,fd), sstep(0.7,1.3,sl))*0.9); if(fd<1.5 && hash01('sm'+ix+','+iz)<0.35) sc.lerp(ms,0.45); c.lerp(sc,sw); }
+    COL[i*3]=c.r; COL[i*3+1]=c.g; COL[i*3+2]=c.b; }
+  var tm=mat('#ffffff',{vertexColors:true}); terrB.material=tm;
+  for(var b0=0;b0<HNZ;b0+=12){ var b1=Math.min(HNZ,b0+12), geo=new T.PlaneGeometry(1,1,HNX,b1-b0), pos=geo.attributes.position.array, col=new Float32Array(pos.length), nrm=geo.attributes.normal.array;
+    for(var jz=b0;jz<=b1;jz++) for(var jx=0;jx<=HNX;jx++){ var li=jx+(jz-b0)*(HNX+1), gi=jx+jz*(HNX+1);
+      pos[li*3]=BX0+jx*HS; pos[li*3+1]=hAt(jx,jz); pos[li*3+2]=BZ0+jz*HS; for(var q=0;q<3;q++){ col[li*3+q]=COL[gi*3+q]; nrm[li*3+q]=NRM[gi*3+q]; } } // 法線用整片高度場算（分段交界不會有光影接縫）
+    geo.setAttribute('color',attr(col,3)); geo.attributes.position.needsUpdate=true; geo.attributes.normal.needsUpdate=true; geo.computeBoundingSphere(); geo.computeBoundingBox();
+    var tmsh=mesh(geo,tm,0,0,0,world,{cast:false}); tmsh.userData.ground=true; tmsh.userData.box=geo.boundingBox; tmsh.userData.band=b0/12; BANDM.push(tmsh); terrB.list.push(tmsh); }
+  terrain=terrB.list[bandOf(9)];
 })();
 
 // ── 步道路面（主步道＋兩條分岔＋空地，合成一個網格，貼地 0.025）：土徑中間、落葉邊 ──
@@ -345,21 +402,21 @@ var trailMesh;
       function pt(r,a){ var x=CLR.x+Math.cos(a)*r, z=CLR.z+Math.sin(a)*r; return [x,groundY(x,z)+0.02,z]; }
       var hx='#'+new T.Color(C.clr).lerp(new T.Color(C.moss),hash01('c'+ri+'_'+i)*0.5).getHexString();
       if(ri===0) gbTri(b,pt(0,0),pt(r1,a1),pt(r1,a0),hx); else { gbTri(b,pt(r0,a0),pt(r1,a1),pt(r1,a0),hx); gbTri(b,pt(r0,a0),pt(r0,a1),pt(r1,a1),hx); } }
-  trailMesh=gbMesh(b,world,{cast:false, m:{polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}});
+  trailMesh=gbBand(b,world,{cast:false, m:{polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}});
 })();
 
 // ── 樹：極高大的樹幹（20～34）加高處樹冠，近處密、遠處稀；樹幹、樹冠各合成一個網格 ──
-var TRUNK=GB(), CANOPY=GB(), TREES=[], VEG={tree:0, giant:0, sapling:0, bamboo:0, fern:0, rock:0, log:0, canopy:0};
+var TRUNK=GB(), CANOPY=GB(), TREES=[], VEG={tree:0, giant:0, sapling:0, bamboo:0, fern:0, rock:0, log:0, canopy:0, climb:0};
 var CAMC={x:0, z:9};
 function treeFree(x,z,r){ if(x<BX0+1||x>BX1-1||z<BZ0+1||z>BZ1-1) return false; if(pathDist(x,z)<RW+1.15+r) return false; if(circD(CLR,x,z)<0.9+r || circD(NOOK,x,z)<0.5+r) return false;
   if(Math.hypot(x-BOARD.x,z-BOARD.z)<1.5+r || Math.hypot(x-GIANT.x,z-GIANT.z)<GIANT.r+r+1.4) return false;
   for(var i=0;i<TREES.length;i++){ var t=TREES[i]; if(Math.hypot(t.x-x,t.z-z)<t.r+r+0.9) return false; } return true; }
-function addTree(x,z,r,H,nc,flare,seed,B){ B=B||{T:TRUNK, C:CANOPY, L:TREES};
+function addTree(x,z,r,H,nc,flare,seed,B,cs){ B=B||{T:TRUNK, C:CANOPY, L:TREES}; cs=cs||1; // cs＝樹冠大小倍率（上坡越往上樹越小）
   var y=groundY(x,z), lx=(hash01(seed+'lx')-0.5)*0.05, lz=(hash01(seed+'lz')-0.5)*0.05, barks=[C.bark,C.barkD,C.barkL], bk=barks[Math.floor(hash01(seed+'b')*3)];
   gbAt(x,y+H/2-0.3,z,lx,hash01(seed+'ry')*3,lz,1,1,1); gbGeo(B.T,new T.CylinderGeometry(r*0.5,r,H,7,1,true),bk,0.14,seed+'t');
   if(flare){ gbAt(x,y+0.5,z,0,hash01(seed+'fr')*3,0,1,1,1); gbGeo(B.T,new T.CylinderGeometry(r*1.0,r*1.75,1.3,7,1,true),'#'+new T.Color(bk).lerp(new T.Color(C.barkG),0.35).getHexString(),0.14,seed+'f'); } // 樹根外張，顏色接近樹幹、帶一點青苔
   var cols=[C.leafA,C.leafB,C.leafC,C.leafD,C.leafE], tx=x+lx*H*0.5, tz=z-lz*H*0.5;
-  for(var i=0;i<nc;i++){ var a=hash01(seed+'a'+i)*6.28, rr=(i?1.2+hash01(seed+'rr'+i)*1.6:0), R=3.2+hash01(seed+'R'+i)*2.2, cy=y+H*(i?0.72+0.2*hash01(seed+'cy'+i):0.97); // 第一團蓋住樹幹頂
+  for(var i=0;i<nc;i++){ var a=hash01(seed+'a'+i)*6.28, rr=(i?1.2+hash01(seed+'rr'+i)*1.6:0), R=(3.2+hash01(seed+'R'+i)*2.2)*cs, cy=y+H*(i?0.72+0.2*hash01(seed+'cy'+i):0.97); // 第一團蓋住樹幹頂
     gbAt(tx+Math.cos(a)*rr,cy,tz+Math.sin(a)*rr,0,hash01(seed+'cr'+i)*3,0,R,R*0.5,R); gbGeo(B.C,new T.IcosahedronGeometry(1,0),cols[Math.floor(hash01(seed+'k'+i)*5)],0.22,seed+'c'+i); if(B.C===CANOPY) VEG.canopy++; }
   B.L.push({x:x, z:z, r:flare?r*1.75:r, H:H}); if(B.L===TREES) VEG.tree++; }
 // 鏡頭旁幾棵特別粗的大樹（抬頭看得到它們直上樹冠）
@@ -374,7 +431,14 @@ function addTree(x,z,r,H,nc,flare,seed,B){ B=B||{T:TRUNK, C:CANOPY, L:TREES};
 [[3.3,0,22,3],[4.4,22,34,2],[6.0,34,52,0]].forEach(function(ring,ri){ var S=ring[0];
   for(var gz=BZ0+S/2;gz<BZ1;gz+=S) for(var gx=BX0+S/2;gx<BX1;gx+=S){ var key=ri+':'+gx.toFixed(1)+','+gz.toFixed(1), x=gx+(hash01('tx'+key)-0.5)*S*0.85, z=gz+(hash01('tz'+key)-0.5)*S*0.85, d=Math.hypot(x-CAMC.x,z-CAMC.z);
     if(d<ring[1] || d>=ring[2]) continue; var r=0.3+hash01('tr'+key)*0.42; if(!treeFree(x,z,ri?r:r*1.75)) continue;
-    addTree(x,z,r,20+hash01('tH'+key)*13,ring[3],ri===0,'t'+key); } });
+    addTree(x,z,r,20+hash01('tH'+key)*13,ring[3]||(pathDist(x,z)<12?2:0),ri===0,'t'+key); } }); // 最外圈原本只有樹幹（霧裡的樹影）；主步道往上坡會走過，靠步道的補上樹冠
+// 上坡的樹（12-24 第四版）：沿主步道兩側，越往上越矮、樹冠越小；坡頂後段也有（從平台轉身看是剛走上來的林子）
+(function(){ var S=3.8; for(var gz=-21;gz>SUM.z+2;gz-=S) for(var gx=-24;gx<=24;gx+=S){ var key='c'+gx.toFixed(1)+','+gz.toFixed(1), x=gx+(hash01('cx'+key)-0.5)*S*0.85, z=gz+(hash01('cz'+key)-0.5)*S*0.85, u=x-SUM.x, v=z-SUM.z;
+    if(Math.hypot(x-CAMC.x,z-CAMC.z)<34) continue; var pd=pathDist(x,z); if(pd>20) continue;
+    if((v<4.4 && Math.abs(u)<8) || sumWalkD(x,z)<2.2) continue; if(v<16 && groundY(x,z)<SUM.y-8) continue; // 岩頂與兩側陡坡不放
+    var r=0.24+hash01('cr'+key)*0.34; if(!treeFree(x,z,r*1.4)) continue;
+    var t=clamp((-20-z)/(-20-(SUM.z+4)),0,1), H=lerp(22,11,t)+hash01('cH'+key)*lerp(10,6,t);
+    addTree(x,z,r,H,2+(pd<9?1:0),pd<6,'c'+key,null,lerp(1,0.62,t)); VEG.climb++; } })();
 // 樹苗（中景的小樹，林下層次）
 (function(){ for(var i=0;i<70;i++){ var a=hash01('sa'+i)*6.28, d=3+hash01('sd'+i)*24, x=CAMC.x+Math.cos(a)*d, z=CAMC.z-6+Math.sin(a)*d*1.2; if(pathDist(x,z)<RW+0.9 || circD(CLR,x,z)<0.6 || circD(NOOK,x,z)<0.3 || Math.hypot(x,z-clamp(z,5,15))<8) continue; // 鏡頭附近不放（眼睛高度的小樹冠會擋視線）
     if(TREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+0.6; })) continue;
@@ -399,7 +463,8 @@ function bambooClump(x,z,seed){ var n=4+Math.floor(hash01(seed+'n')*3);
 // ── 苔石、路邊石、倒木 ──
 function mossRock(x,z,s,seed,detail,B){ B=B||PROPS; var y=groundY(x,z); gbAt(x,y+0.12*s,z,0,hash01(seed+'r')*3,0,s*1.2,s*0.7,s); gbGeo(B,new T.IcosahedronGeometry(0.5,detail||0),hash01(seed)<0.5?C.rock:C.rockD,0.16,seed);
   gbAt(x,y+0.36*s,z,0,hash01(seed+'q')*3,0,s*1.05,s*0.28,s*0.85); gbGeo(B,new T.IcosahedronGeometry(0.5,0),C.mossRock,0.2,seed+'m'); if(B===PROPS) VEG.rock++; }
-(function(){ for(var i=0;i<46;i++){ var P=PATHS[i%5===4?1:0].pts, k=Math.floor(hash01('rk'+i)*(P.length-1)), p=P[k]; if(p.z>30 || p.z<-36) continue; var tg=tangentAt(P,k), sd=hash01('rs'+i)<0.5?1:-1, off=RW+0.55+hash01('ro'+i)*2.2, x=p.x-sd*tg[1]*off, z=p.z+sd*tg[0]*off;
+(function(){ for(var i=0;i<76;i++){ var P=PATHS[i%5===4?1:0].pts, cl=i>=46 && i%5!==4, n0=i%5===4?P.length:368, k=cl ? 360+Math.floor(hash01('rk'+i)*(P.length-370)) : Math.floor(hash01('rk'+i)*(n0-1)), p=P[k]; if(p.z>30 || p.z<(cl?SUM.z+8:-36)) continue; // 前 46 顆同第二版（林間）；之後的放在上坡步道旁
+    var tg=tangentAt(P,k), sd=hash01('rs'+i)<0.5?1:-1, off=RW+0.55+hash01('ro'+i)*2.2, x=p.x-sd*tg[1]*off, z=p.z+sd*tg[0]*off;
     var rs=0.5+hash01('rz'+i)*0.9, rr=0.62*rs+0.08; if(pathDist(x,z)<TW+rr || circD(CLR,x,z)<rr || circD(NOOK,x,z)<rr || SPURS.some(function(sp){ return segProj(x,z,sp.ax,sp.az,sp.bx,sp.bz).d<TW+rr; })) continue; if(TREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+0.5; })) continue; // 石頭不伸進寵物可走範圍
     mossRock(x,z,rs,'mr'+i,Math.hypot(x-CAMC.x,z-CAMC.z)<12?1:0); }
   // 路邊小石（主步道近段）
@@ -418,13 +483,13 @@ function fern(x,z,s,seed){ var y=groundY(x,z), n=6+Math.floor(hash01(seed+'n')*3
     gbTri(FERN,b0,m1,tp,hx); gbTri(FERN,b0,tp,m2,hx); }
   VEG.fern++; }
 (function(){ var made=0;
-  for(var pi=0;pi<PATHS.length;pi++){ var P=PATHS[pi].pts; for(var k=0;k<P.length;k+=pi?8:4){ var p=P[k]; if(p.z>30 || p.z<-30) continue; var tg=tangentAt(P,k);
+  for(var pi=0;pi<PATHS.length;pi++){ var P=PATHS[pi].pts; for(var k=0;k<P.length;k+=pi?8:4){ var p=P[k]; if(p.z>30 || p.z<(pi?-30:SUM.z+7)) continue; var tg=tangentAt(P,k);
       [1,-1].forEach(function(sd){ if(hash01('fs'+pi+k+sd)<0.25) return; var off=RW+0.35+hash01('fo'+pi+k+sd)*1.6, x=p.x-sd*tg[1]*off, z=p.z+sd*tg[0]*off;
         if(pathDist(x,z)<RW+0.3 || circD(CLR,x,z)<0.2 || circD(NOOK,x,z)<0.15) return; if(TREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+0.2; })) return;
         if(Math.hypot(x-BOARD.x,z-BOARD.z)<0.8) return; fern(x,z,0.9+hash01('fz'+pi+k+sd)*0.6,'f'+pi+'_'+k+sd); made++; }); } }
   for(var i=0;i<70;i++){ var a=hash01('fa'+i)*6.28, d=2+hash01('fd'+i)*16, x=CAMC.x+Math.cos(a)*d, z=CAMC.z-4+Math.sin(a)*d; if(pathDist(x,z)<RW+0.4 || circD(CLR,x,z)<0.2 || circD(NOOK,x,z)<0.2) continue;
     if(TREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+0.15; })) continue; fern(x,z,1+hash01('fz'+i)*0.7,'fx'+i); } })();
-var fernMesh=gbMesh(FERN,world,{cast:false, m:{side:T.DoubleSide}});
+var fernMesh=gbBand(FERN,world,{cast:false, m:{side:T.DoubleSide}});
 
 // ── 林間空地的小涼亭、反光導引樁、告示牌 ──
 (function(){ var b=PROPS, gy=CLR_H;
@@ -438,7 +503,7 @@ var fernMesh=gbMesh(FERN,world,{cast:false, m:{side:T.DoubleSide}});
   [PBENCH.z0+0.12,PBENCH.z1-0.12].forEach(function(zz){ gBox(b,0.25,0.4,0.08,(PBENCH.x0+PBENCH.x1)/2,gy+0.2,zz,C.woodD); });
   gCyl(LIT,0.11,0.11,0.22,6,pcx,gy+PAV.h-0.4,pcz,'#ffffff'); gCyl(b,0.01,0.01,0.25,3,pcx,gy+PAV.h-0.16,pcz,C.metal);
   // 反光導引樁：主步道每約 5 交錯放在路邊（路基外），分岔近段也有；樁身入 PROPS、反光頭入 LIT
-  PATHS.forEach(function(p,pi){ var P=p.pts, side=1; for(var k=pi?6:10;k<P.length-2;k+=pi?28:20){ var a=P[k]; if(a.z>30 || a.z<-40 || (pi && k>140)) continue; var t4=tangentAt(P,k), off=RW+0.2, px=a.x-side*t4[1]*off, pz=a.z+side*t4[0]*off;
+  PATHS.forEach(function(p,pi){ var P=p.pts, side=1; for(var k=pi?6:10;k<P.length-2;k+=pi?28:20){ var a=P[k]; if(a.z>30 || a.z<(pi?-40:SUM.z+8) || (pi && k>140)) continue; var t4=tangentAt(P,k), off=RW+0.2, px=a.x-side*t4[1]*off, pz=a.z+side*t4[0]*off;
       side=-side; if(circD(CLR,px,pz)<0.2 || circD(NOOK,px,pz)<0.2 || Math.hypot(px-BOARD.x,pz-BOARD.z)<0.9 || pathDist(px,pz)<RW+0.12) continue; var py=groundY(px,pz);
       gBox(b,0.08,0.4,0.08,px,py+0.2,pz,C.post,0,0); gBox(LIT,0.09,0.06,0.09,px,py+0.35,pz,'#ffffff',0,0); } });
 })();
@@ -463,10 +528,10 @@ var boardMesh, boardGlow;
   boardGlow.visible=false; boardGlow.renderOrder=2;
   BOARD.top=new T.Vector3(BOARD.x,cy+Hh/2+0.55,BOARD.z); BOARD.mid=new T.Vector3(BOARD.x,cy,BOARD.z);
 })();
-var trunkMesh=gbMesh(TRUNK,world,{});
-var canopyMesh=gbMesh(CANOPY,world,{recv:false});
-var propsMesh=gbMesh(PROPS,world,{});
-var litMesh=gbMesh(LIT,world,{cast:false, recv:false, basic:true}); litMesh.material.vertexColors=false;
+var trunkMesh=gbBand(TRUNK,world,{});      // 以下四個都是分段網格 {list, material}
+var canopyMesh=gbBand(CANOPY,world,{recv:false});
+var propsMesh=gbBand(PROPS,world,{});
+var litMesh=gbBand(LIT,world,{cast:false, recv:false, basic:true}); litMesh.material.vertexColors=false;
 
 // ── 從樹冠縫隙灑下的光束：細長的十字面片（頂點色由上往下變淡，加法混合，不用貼圖）＋地面光斑（柔邊圓盤） ──
 var beamMesh, PATCHES=[], patchMats=[];
@@ -512,80 +577,25 @@ function rainTick(dt){ if(!rain.visible) return; var p=rain.geometry.attributes.
     p[a*3]=d.x-w+sx; p[a*3+1]=yy+L; p[a*3+2]=d.z; p[(a+1)*3]=d.x+w+sx; p[(a+1)*3+1]=yy+L; p[(a+1)*3+2]=d.z;
     p[b*3]=d.x-w; p[b*3+1]=yy; p[b*3+2]=d.z; p[(b+1)*3]=d.x+w; p[(b+1)*3+1]=yy; p[(b+1)*3+2]=d.z; }
   rain.geometry.attributes.position.needsUpdate=true; }
+var RAIN_O=null; function rainFollow(p){ var gy=groundY(p.x,p.z); if(!RAIN_O) RAIN_O={x:p.x, z:p.z, y:gy}; rain.position.set(p.x-RAIN_O.x, gy-RAIN_O.y, p.z-RAIN_O.z); } // 雨跟著鏡頭走（雨滴範圍以預設站位為準平移）
 
-// ════════ 至高點觀景平台（12-22 第三版「登高望遠」）：步道盡頭再往上爬到的山頂 ════════
+// ════════ 至高點觀景平台（12-22 第三版「登高望遠」；12-24 第四版改成主步道一路走上來）：上坡盡頭的岩頂 ════════
 // 木平台前、左、右有欄杆，望出去是層層遠山稜線與山谷雲海；身後是岩頂（三角點石樁、小遮雨棚）與剛走上來的林子。
-// 與林間是兩個分開的區域：同一時間只顯示一區（另一區整組隱藏、不畫），在雲霧最濃時切換；寵物在那一刻用 petPlaceAt 放到新區。
-// 座標：u＝x-SUM.x、v＝z-SUM.z；平台在 v -4.2～0.6，往 -v 是開闊面。遠景（稜線、雲海、星空、城鎮燈）都不用貼圖：頂點色加霧混色。
-var sumG=new T.Group(); sumG.visible=false; scene.add(sumG);
-var SDECK={x0:SUM.x-3.4, x1:SUM.x+3.4, z0:SUM.z-4.2, z1:SUM.z+0.6, top:SUM.y+0.03}; // 木平台
-var SSHEL={x0:SUM.x-3.9, x1:SUM.x-1.1, z0:SUM.z+0.9, z1:SUM.z+3.1, h:2.3};           // 岩頂上的小遮雨棚
-var STRIG={x:SUM.x+2.4, z:SUM.z+2.7};                                               // 三角點石樁（不寫任何地名）
-var SUMV={x:SUM.x+0.5, z:SUM.z-0.1}, SUM_IN={x:SUM.x+0.05, z:SUM.z+9.2};             // 平台上的鏡頭位置／從林子走上來的起點
-var SWALK=[ // 寵物可站範圍（身體整個在其中一塊裡）：平台（欄杆內留 0.1，往後延伸接岩頂，交界重疊 2 公尺）、岩頂、岩頂圓、下山步道一小段
-  {k:'r', x0:SUM.x-3.3, x1:SUM.x+3.3, z0:SUM.z-4.1, z1:SUM.z+2.0},
-  {k:'r', x0:SUM.x-4.0, x1:SUM.x+3.3, z0:SUM.z, z1:SUM.z+3.4},
-  {k:'c', x:SUM.x+0.4, z:SUM.z+3.6, r:2.0},
-  {k:'s', ax:SUM.x+0.3, az:SUM.z+3.0, bx:SUM.x, bz:SUM.z+9.4, w:TW} ];
-function sumWalk(x,z,R){ for(var i=0;i<SWALK.length;i++){ var w=SWALK[i];
-    if(w.k==='r'){ if(x-R>=w.x0 && x+R<=w.x1 && z-R>=w.z0 && z+R<=w.z1) return true; }
-    else if(w.k==='c'){ if(Math.hypot(x-w.x,z-w.z)+R<=w.r) return true; }
-    else if(segProj(x,z,w.ax,w.az,w.bx,w.bz).d+R<=w.w) return true; }
-  return false; }
-function sumWalkD(x,z){ var d=99; SWALK.forEach(function(w){ var t=w.k==='r' ? rectDist(w,x,z) : w.k==='c' ? Math.hypot(x-w.x,z-w.z)-w.r : segProj(x,z,w.ax,w.az,w.bx,w.bz).d-w.w; if(t<d) d=t; }); return d; }
-function sumStand(x,z,R){ if(!sumWalk(x,z,R)) return false; for(var i=0;i<OBST.length;i++){ var o=OBST[i]; if(o.sum && obstDist(o,x,z)<R) return false; } return true; }
-
-// ── 地形：岩頂與平台後段整平；前方是崖、左右陡降、後方是長滿樹的緩下坡；網格四周沉到雲海下面（看不到邊） ──
-var SHX0=SUM.x-46, SHX1=SUM.x+46, SHZ0=SUM.z-40, SHZ1=SUM.z+48, SHS=2, SNX=46, SNZ=44, Y_CLOUD=SUM.y-15;
-var SFLAT={x0:SUM.x-4.1, x1:SUM.x+3.4, z0:SUM.z-0.4, z1:SUM.z+3.5};
-function sumFlatD(x,z){ return Math.min(rectDist(SFLAT,x,z), Math.max(0,Math.hypot(x-SUM.x-0.4,z-SUM.z-3.6)-2.1), Math.max(0,segProj(x,z,SUM.x+0.3,SUM.z+3.0,SUM.x,SUM.z+9.4).d-1.0)); }
-function sumBase(x,z){ var v=z-SUM.z; return SUM.y-(v>3.4?0.1*(v-3.4):0); }
-function sumNat(x,z){ var u=x-SUM.x, v=z-SUM.z, au=Math.abs(u), h=sumBase(x,z);
-  if(v<-0.4) h-=2.6*Math.pow(-0.4-v,1.22); // 前方：崖
-  var sd=au-4.2-Math.max(0,v)*0.12; if(sd>0) h-=(v>3?lerp(0.85,0.3,sstep(3,10,v)):0.85)*Math.pow(sd,1.32); // 左右陡降（後段較緩，長林子）
-  if(v>12) h-=0.013*(v-12)*(v-12); // 後方越遠越陡
-  h+=0.35*Math.sin(u*0.37+v*0.21)*Math.cos(v*0.29-u*0.13)+0.18*Math.sin(u*0.9-v*0.7);
-  var ed=Math.min(x-SHX0, SHX1-x, z-SHZ0, SHZ1-z); if(ed<8) h-=30*Math.pow(1-ed/8,2);
-  return h; }
-function sumHF(x,z){ return lerp(sumBase(x,z), sumNat(x,z), sstep(2.2,4.5,sumFlatD(x,z))); }
-var HFS=ISL.heightField({x0:SHX0, x1:SHX1, z0:SHZ0, z1:SHZ1, hs:SHS, nx:SNX, nz:SNZ, hf:sumHF});
-function sumGY(x,z){ var g=HFS.groundY(x,z), d=rectDist(SDECK,x,z); return d<0.4 ? Math.max(g, lerp(SDECK.top,g,d/0.4)) : g; } // 平台上＝平台面；平台後緣 0.4 內平順接回岩頂
+// 地形、步道、上坡的樹都在林間那一套裡（同一片高度場、同一條主步道）；這裡只放平台與岩頂上的東西（sumG），以及遠景（panoG 跟著鏡頭平移、cloudG 固定在山谷）。
+// 遠景（稜線、雲海、星空、城鎮燈）都不用貼圖、不吃場景霧：頂點色自己混遠方的霧色，平台以外的近景才用場景霧。
+var sumG=new T.Group(); scene.add(sumG);
 var SEYE=new T.Vector3(SUMV.x, SDECK.top+1.62, SUMV.z); // 平台上鏡頭的眼睛位置（遠景以此為中心排）
-var sumGround;
-(function(){
-  var geo=new T.PlaneGeometry(SHX1-SHX0,SHZ1-SHZ0,SNX,SNZ), pos=geo.attributes.position.array, col=new Float32Array(pos.length), c=new T.Color();
-  var rk=new T.Color(gradeHex('#8b887f')), rkD=new T.Color(gradeHex('#75726a')), ms=new T.Color(C.mossRock), gr=new T.Color(gradeHex('#7b8350')), fl=new T.Color(C.floor), flD=new T.Color(C.floorD), mo=new T.Color(C.moss);
-  for(var iz=0;iz<=SNZ;iz++) for(var ix=0;ix<=SNX;ix++){ var i=ix+iz*(SNX+1), x=SHX0+ix*SHS, z=SHZ0+iz*SHS, h=HFS.hAt(ix,iz), v=z-SUM.z, n=hash01('sg'+ix+','+iz), fd=sumFlatD(x,z);
-    pos[i*3]=x; pos[i*3+1]=h; pos[i*3+2]=z;
-    var sl=Math.max(Math.abs(HFS.hAt(Math.min(SNX,ix+1),iz)-HFS.hAt(Math.max(0,ix-1),iz)), Math.abs(HFS.hAt(ix,Math.min(SNZ,iz+1))-HFS.hAt(ix,Math.max(0,iz-1))))/(2*SHS);
-    c.copy(gr).lerp(mo,n*0.6);                                   // 草坡
-    c.lerp(n<0.5?fl:flD, sstep(4,9,v)*0.85);                     // 後方林床
-    c.lerp(n<0.4?rkD:rk, Math.max(1-sstep(1.5,3.5,fd), sstep(0.7,1.3,sl))*0.9); // 岩頂、陡崖露岩
-    if(fd<1.5 && hash01('sm'+ix+','+iz)<0.35) c.lerp(ms,0.45);   // 岩頂上幾塊青苔
-    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
-  geo.setAttribute('color',attr(col,3)); geo.attributes.position.needsUpdate=true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
-  sumGround=mesh(geo,mat('#ffffff',{vertexColors:true}),0,0,0,sumG,{cast:false});
-})();
-// 下山步道：從岩頂往後延伸進林子（土徑，貼地）
-var STRAIL_PTS=crSample([[SUM.x+0.3,SUM.z+1.2],[SUM.x+0.25,SUM.z+3.2],[SUM.x+0.1,SUM.z+6],[SUM.x,SUM.z+9.4],[SUM.x-0.4,SUM.z+14],[SUM.x-0.2,SUM.z+20],[SUM.x-0.9,SUM.z+27],[SUM.x-0.6,SUM.z+34]],0.5);
-var sumTrail;
-(function(){ var b=GB(), P=STRAIL_PTS, cD=new T.Color(C.dirt), cDD=new T.Color(C.dirtD), cDL=new T.Color(C.dirtL);
-  function ribbon(w,yo,colFn){ for(var k=0;k<P.length-1;k++){ var a=P[k], c=P[k+1], ta=tangentAt(P,k), tc=tangentAt(P,k+1);
-      var al=[a.x-ta[1]*w,0,a.z+ta[0]*w], ar=[a.x+ta[1]*w,0,a.z-ta[0]*w], cl=[c.x-tc[1]*w,0,c.z+tc[0]*w], cr=[c.x+tc[1]*w,0,c.z-tc[0]*w];
-      [al,ar,cl,cr].forEach(function(v){ v[1]=groundY(v[0],v[2])+yo; }); var hx=colFn(k); gbTri(b,al,cl,cr,hx); gbTri(b,al,cr,ar,hx); } }
-  ribbon(1.15,0.012,function(k){ return '#'+new T.Color(C.edge).lerp(new T.Color(C.floorD),hash01('se'+k)*0.5).getHexString(); });
-  ribbon(0.78,0.025,function(k){ var r=hash01('sd'+k); return '#'+cD.clone().lerp(r<0.5?cDD:cDL,Math.abs(r-0.5)*1.2).getHexString(); });
-  sumTrail=gbMesh(b,sumG,{cast:false, m:{polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}});
-})();
+var panoG=new T.Group(); panoG.visible=false; scene.add(panoG); // 穹頂、稜線、星空、城鎮燈、太陽：跟著鏡頭水平平移（永遠在遠方）
+var cloudG=new T.Group(); cloudG.visible=false; scene.add(cloudG); // 雲海與雲縫下的山谷：固定在世界裡（走近時有遠近感）
 
 // ── 平台、欄杆、遮雨棚、三角點石樁、岩石 ──
-var SPROPS=GB(), SLIT=GB(), STRUNK=GB(), SCANOPY=GB(), SGRASS=GB(), STREES=[], SVEG={tree:0, wind:0, grass:0, rock:0};
+var SPROPS=GB(), SLIT=GB(), STRUNK=GB(), SCANOPY=GB(), SGRASS=GB(), SVEG={wind:0, grass:0, rock:0};
 var deckMesh;
 (function(){ var b=SPROPS, D=SDECK, top=D.top, W=D.x1-D.x0, Dd=D.z1-D.z0, cx=(D.x0+D.x1)/2, cz=(D.z0+D.z1)/2, DK=GB();
   for(var k=0;k<14;k++){ var pz=D.z0+(k+0.5)*Dd/14; gBox(DK,W,0.07,Dd/14-0.025,cx,top-0.035,pz,k%2?C.woodL:C.wood,0,0.07,'sdk'+k); } // 木板
   deckMesh=gbMesh(DK,sumG,{});
   [D.x0+0.2, cx, D.x1-0.2].forEach(function(x,i){ gBox(b,0.16,0.22,Dd,x,top-0.18,cz,C.woodD,0,0.06,'sdb'+i); // 平台下的梁與支柱（支柱一直到地面）
-    [D.z0+0.2, D.z0+Dd*0.45].forEach(function(z,j){ var g=HFS.groundY(x,z), h=top-0.25-g+0.4; if(h>0.25) gBox(b,0.16,h,0.16,x,g-0.4+h/2,z,C.woodD,0,0.06,'sdp'+i+j); }); });
+    [D.z0+0.2, D.z0+Dd*0.45].forEach(function(z,j){ var g=groundYF(x,z), h=top-0.25-g+0.4; if(h>0.25) gBox(b,0.16,h,0.16,x,g-0.4+h/2,z,C.woodD,0,0.06,'sdp'+i+j); }); });
   var RH=1.02; function post(x,z,i){ gBox(b,0.09,RH,0.09,x,top+RH/2,z,C.woodD,0,0.06,'srp'+i); }
   for(var i=0;i<=6;i++) post(D.x0+0.05+(W-0.1)*i/6, D.z0+0.05, 'f'+i);
   for(var j=1;j<=4;j++){ var z=D.z0+0.05+(Dd-0.1)*j/4; post(D.x0+0.05,z,'l'+j); post(D.x1-0.05,z,'r'+j); }
@@ -605,7 +615,7 @@ var deckMesh;
   OBST.push({k:'c', x:tx, z:tz, r:0.16, h:0.58, name:'三角點石樁', sum:true});
   // 岩頂邊上的大石頭（不伸進可走範圍、不放在平台上）
   var rocks=[]; for(var r=0;r<90 && rocks.length<12;r++){ var x=SUM.x+(hash01('srx'+r)-0.5)*15, z=SUM.z-1+hash01('srz'+r)*10, s=0.5+hash01('srs'+r)*0.6, ext=0.62*s+0.1, wd=sumWalkD(x,z);
-    if(wd<ext+0.08 || wd>2.6 || rectDist(SDECK,x,z)<ext+0.2 || rectDist(SSHEL,x,z)<ext+0.3 || Math.hypot(x-STRIG.x,z-STRIG.z)<ext+0.5 || polyNear(STRAIL_PTS,x,z).d<ext+0.5) continue;
+    if(wd<ext+0.08 || wd>2.6 || rectDist(SDECK,x,z)<ext+0.2 || rectDist(SSHEL,x,z)<ext+0.3 || Math.hypot(x-STRIG.x,z-STRIG.z)<ext+0.5 || polyNear(MAINP.pts,x,z).d<ext+0.7) continue;
     if(rocks.some(function(o){ return Math.hypot(o[0]-x,o[1]-z)<o[2]+ext+0.3; })) continue; rocks.push([x,z,ext]); mossRock(x,z,s,'srk'+r,1,SPROPS); SVEG.rock++; }
 })();
 // 風剪矮樹：在崖邊，樹幹斜、樹冠被風壓扁並偏向同一側
@@ -616,14 +626,6 @@ function windTree(x,z,H,seed){ var y=groundY(x,z), lean=0.32, sl=Math.sin(lean),
   [[0,0.1,1.25],[0.95,-0.12,1.0],[1.75,-0.32,0.72],[0.45,0.32,0.8]].forEach(function(o,i){ gBlob(SCANOPY,1,tx+o[0],ty+o[1],z+(hash01(seed+'z'+i)-0.5)*0.5,o[2]*1.25,o[2]*0.42,o[2]*0.95,cols[i%3],0.2,seed+'c'+i); });
   SVEG.wind++; }
 windTree(SUM.x-6.2,SUM.z-1.0,3.4,'wt0'); windTree(SUM.x+5.0,SUM.z+1.6,2.9,'wt1');
-// 身後的林子：沿下山步道兩側往後，越近越高大（只在岩頂後面與兩側後段，三面開闊）
-(function(){ var B={T:STRUNK, C:SCANOPY, L:STREES};
-  for(var gz=SUM.z+0.5;gz<SUM.z+40;gz+=3.2) for(var gx=SUM.x-30;gx<SUM.x+30;gx+=3.2){ var key=gx.toFixed(1)+','+gz.toFixed(1), x=gx+(hash01('sx'+key)-0.5)*2.6, z=gz+(hash01('sz'+key)-0.5)*2.6, u=x-SUM.x, v=z-SUM.z, r=0.25+hash01('sr'+key)*0.35;
-    if(v<2.0 || (v<4.2 && Math.abs(u)<7.5)) continue;
-    if(sumWalkD(x,z)<1.6+r*1.75 || rectDist(SSHEL,x,z)<1.2+r || polyNear(STRAIL_PTS,x,z).d<1.3+r*1.75 || Math.hypot(x-STRIG.x,z-STRIG.z)<1.6) continue;
-    if(HFS.groundY(x,z)<Y_CLOUD+3.5) continue;
-    if(STREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+r+0.9; })) continue;
-    var near=v<14; addTree(x,z,r,(near?16:13)+hash01('sH'+key)*9,near?3:2,near,'s'+key,B); SVEG.tree++; } })();
 // 芒草：岩頂邊、平台兩側的崖邊、步道旁（細長葉加淺色花穗，雙面）
 function grassClump(x,z,s,seed){ var y=groundY(x,z), n=6+Math.floor(hash01(seed+'n')*4), cols=[gradeHex('#8a9358'),gradeHex('#9a9a62'),gradeHex('#a8a070')], pl=gradeHex('#ddd2bb');
   for(var i=0;i<n;i++){ var a=hash01(seed+'a'+i)*6.28, h=(0.7+hash01(seed+'h'+i)*0.55)*s, lean=0.15+hash01(seed+'l'+i)*0.3, ca=Math.cos(a), sa=Math.sin(a), w=0.035*s, bx=x+ca*0.06, bz=z+sa*0.06;
@@ -632,12 +634,13 @@ function grassClump(x,z,s,seed){ var y=groundY(x,z), n=6+Math.floor(hash01(seed+
     if(i%2===0){ var k=0.045*s, pm=[tip[0]+ca*0.12*s, tip[1]+0.05*s, tip[2]+sa*0.12*s]; gbTri(SGRASS,[tip[0]-sa*k,tip[1]-0.22*s,tip[2]+ca*k],[tip[0]+sa*k,tip[1]-0.22*s,tip[2]-ca*k],pm,pl); } } // 花穗
   SVEG.grass++; }
 (function(){ for(var i=0;i<260 && SVEG.grass<84;i++){ var x=SUM.x+(hash01('gx'+i)-0.5)*18, z=SUM.z-3+hash01('gz'+i)*15, wd=sumWalkD(x,z);
-    if(wd<0.22 || wd>3.4 || rectDist(SDECK,x,z)<0.25 || rectDist(SSHEL,x,z)<0.25 || Math.hypot(x-STRIG.x,z-STRIG.z)<0.45 || polyNear(STRAIL_PTS,x,z).d<0.95) continue;
-    if(HFS.groundY(x,z)<SUM.y-6 || STREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+0.3; })) continue;
+    if(wd<0.22 || wd>3.4 || rectDist(SDECK,x,z)<0.25 || rectDist(SSHEL,x,z)<0.25 || Math.hypot(x-STRIG.x,z-STRIG.z)<0.45 || polyNear(MAINP.pts,x,z).d<1.15) continue;
+    if(groundYF(x,z)<SUM.y-6 || TREES.some(function(t){ return Math.hypot(t.x-x,t.z-z)<t.r+0.3; })) continue;
     grassClump(x,z,0.8+hash01('gs'+i)*0.5,'gc'+i); } })();
 var sumTrunk=gbMesh(STRUNK,sumG,{}), sumCanopy=gbMesh(SCANOPY,sumG,{recv:false}), sumProps=gbMesh(SPROPS,sumG,{});
 var sumGrass=gbMesh(SGRASS,sumG,{cast:false, m:{side:T.DoubleSide}});
 var sumLit=gbMesh(SLIT,sumG,{cast:false, recv:false, basic:true}); sumLit.material.vertexColors=false;
+var SUMBOX=null; sumG.children.forEach(function(m){ if(!m.geometry) return; m.geometry.computeBoundingBox(); var bb=m.geometry.boundingBox.clone().translate(m.position); if(SUMBOX) SUMBOX.union(bb); else SUMBOX=bb; }); // 至高點這一組網格的外框（離鏡頭超過霧的遠端距離就不畫）
 
 // ── 遠景：天空穹頂（頂點色、不受霧）、五層遠山稜線、山谷雲海（不透明平面加扁雲團）、星星、遠方城鎮燈、日出與夕陽 ──
 function wrapA(a){ while(a>Math.PI) a-=Math.PI*2; while(a<-Math.PI) a+=Math.PI*2; return a; }
@@ -651,7 +654,11 @@ var dome, domeDir, domeBase;
 (function(){ var g=new T.SphereGeometry(440,32,16), P=g.attributes.position.array, n=P.length/3; domeDir=new Float32Array(n*3); domeBase=new Float32Array(n*3);
   for(var i=0;i<n;i++){ var L=Math.hypot(P[i*3],P[i*3+1],P[i*3+2])||1; domeDir[i*3]=P[i*3]/L; domeDir[i*3+1]=P[i*3+1]/L; domeDir[i*3+2]=P[i*3+2]/L; }
   g.setAttribute('color',attr(new Float32Array(n*3),3));
-  dome=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true, side:1, fog:false, depthWrite:false})); dome.position.copy(SEYE); dome.renderOrder=-5; dome.frustumCulled=false; sumG.add(dome); })();
+  dome=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true, side:1, fog:false, depthWrite:false})); dome.position.copy(SEYE); dome.renderOrder=-5; dome.frustumCulled=false; panoG.add(dome); })();
+// 遠景網格的頂點色自己混霧（不吃場景霧）：HZ 每個網格記原色 base、離平台的水平距離 d；full＝站在平台上看到的顏色（applySky 算），畫面上＝由目前霧色往 full 混（爬到坡頂才漸漸看得到）
+var HZ=[];
+function hzPrep(m,kind,q){ var P=m.geometry.attributes.position.array, n=P.length/3, d=new Float32Array(n); for(var i=0;i<n;i++) d[i]=Math.hypot(P[i*3]-SEYE.x,P[i*3+2]-SEYE.z);
+  m.userData.hz={kind:kind, base:Float32Array.from(m.geometry.attributes.color.array), d:d, q:q||null, full:new Float32Array(n*3), k:-1}; m.material.fog=false; HZ.push(m); }
 var ridgeMesh;
 (function(){ var b=GB(), N=96, yb=SUM.y-40, mist=new T.Color(gradeHex('#c3ccd0'));
   for(var i=0;i<RIDGE_D.length;i++){ var D=RIDGE_D[i], base=new T.Color(gradeHex(RIDGE_C[i])), top=[], mid=[], bot=[];
@@ -662,23 +669,45 @@ var ridgeMesh;
     for(var k2=0;k2<N;k2++){ var c1='#'+base.clone().multiplyScalar(0.92+hash01('rc'+i+'_'+k2)*0.16).getHexString(), c2='#'+base.clone().lerp(mist,0.22).multiplyScalar(0.9+hash01('rd'+i+'_'+k2)*0.14).getHexString();
       gbTri(b,top[k2],mid[k2],top[k2+1],c1); gbTri(b,top[k2+1],mid[k2],mid[k2+1],c1);
       gbTri(b,mid[k2],bot[k2],mid[k2+1],c2); gbTri(b,mid[k2+1],bot[k2],bot[k2+1],c2); } }
-  ridgeMesh=gbMesh(b,sumG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); })();
-// 雲團的頂點色依面朝上多少打一點明暗（不受光，顏色由時段決定）
-function gbShade(b,from){ for(var t=from;t<b.p.length;t+=9){ var ax=b.p[t+3]-b.p[t], ay=b.p[t+4]-b.p[t+1], az=b.p[t+5]-b.p[t+2], bx=b.p[t+6]-b.p[t], by=b.p[t+7]-b.p[t+1], bz=b.p[t+8]-b.p[t+2];
-    var nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx, L=Math.hypot(nx,ny,nz)||1, k=0.8+0.2*Math.abs(ny/L); for(var j=0;j<9;j++) b.c[t+j]*=k; } }
-var seaMesh, puffMesh, puffMesh2;
-(function(){ var b=GB(), RR=[0,18,36,60,90,130,180,240,310,380,430], NS=48;
-  function pt(ri,si){ var r=RR[ri], a=si/NS*Math.PI*2+(ri%2)*Math.PI/NS, y=Y_CLOUD+(ri?0.9*Math.sin(a*5+ri*1.3)+0.5*Math.sin(a*11-ri*0.7):0); return [SEYE.x+Math.cos(a)*r, y, SEYE.z+Math.sin(a)*r]; }
-  for(var ri=0;ri<RR.length-1;ri++) for(var si=0;si<NS;si++){ var a=pt(ri,si), c=pt(ri,si+1), d=pt(ri+1,si), e=pt(ri+1,si+1), hx='#'+new T.Color(1,1,1).multiplyScalar(0.9+hash01('cs'+ri+'_'+si)*0.1).getHexString();
-    if(ri===0) gbTri(b,a,e,d,hx); else { gbTri(b,a,c,e,hx); gbTri(b,a,e,d,hx); } }
-  seaMesh=gbMesh(b,sumG,{cast:false, recv:false, basic:true});
-  function puffs(n,r0,r1,y0,y1,seed){ var g=GB(); for(var i=0;i<n;i++){ var th=(hash01(seed+'t'+i)-0.5)*Math.PI*1.2, r=r0+hash01(seed+'r'+i)*(r1-r0), s=(5+hash01(seed+'s'+i)*9)*(0.6+r/r1*0.8), from=g.p.length;
-      gbAt(SEYE.x-Math.sin(th)*r, lerp(y0,y1,hash01(seed+'y'+i)), SEYE.z-Math.cos(th)*r, 0,hash01(seed+'a'+i)*3,0, s,s*(0.2+hash01(seed+'h'+i)*0.12),s*(0.7+hash01(seed+'d'+i)*0.4));
-      gbGeo(g,new T.IcosahedronGeometry(1,1),'#ffffff',0.06,seed+i); gbShade(g,from); }
-    return gbMesh(g,sumG,{cast:false, recv:false, basic:true}); }
-  puffMesh=puffs(22,28,220,Y_CLOUD+0.2,Y_CLOUD+1.6,'pf');
-  puffMesh2=puffs(20,18,140,Y_CLOUD+1.5,Y_CLOUD+5,'pg'); puffMesh2.visible=false; // 起霧、陰、雨：雲海更厚
-})();
+  ridgeMesh=gbMesh(b,panoG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); hzPrep(ridgeMesh,'ridge'); })();
+// ── 雲海（12-24 第四版，取代原本「一整片平面加扁雲團」看起來像雪原的做法） ──
+// ①雲頂面：極座標網格，依雜訊高低起伏，低處往下陷成深縫，最深的縫直接挖空（看得到下面暗色的山谷與稜線山腳）
+// ②雲團：雲頂面隆起處擠上一團團蓬鬆的雲（3～6 顆低多邊形球，頂鼓、底壓平），近處面數多、遠處少
+// ③雲縫下的山谷：暗綠藍的起伏面。全部頂點色、不透明、合併網格；頂部受光、底部與縫隙偏灰藍陰影、日出黃昏朝太陽那側有暖色邊，依距離混遠方霧色
+// 每個頂點記 q＝[朝上程度, 在雲裡的高低 0～1, 水平朝向 x, 水平朝向 z]（算顏色用）；雲層身後上坡那一片 95 公尺內不放（不擋步道）
+var CLOUD_M=[], valleyMesh, cloudThick;
+function cloudN(x,z){ return 0.5*Math.sin(x*0.043+z*0.029)+0.32*Math.sin(x*0.081-z*0.064+1.7)+0.22*Math.sin(x*0.16+z*0.13+0.4)+0.14*Math.sin(-x*0.29+z*0.23+2.1); }
+function cloudFree(x,z){ var dx=x-SEYE.x, dz=z-SEYE.z, r=Math.hypot(dx,dz), th=Math.atan2(-dx,-dz); if(Math.abs(wrapA(th-Math.PI))<1.05 && r<95) return false;
+  return !(x>BX0 && x<BX1 && z>BZ0 && z<BZ1 && groundYF(x,z)>Y_CLOUD-1); } // 地形高過雲的地方不放
+function cloudTopY(x,z){ var D=cloudN(x,z), y=Y_CLOUD+3.4*D+1.1*Math.sin(x*0.23+z*0.31)*Math.sin(x*0.17-z*0.27+1.1); if(D<-0.15) y-=(-0.15-D)*18; return y; } // 低處陷成深縫
+function cloudMesh(b,Q,parent){ var m=gbMesh(b,parent,{cast:false, recv:false, basic:true}); hzPrep(m,'cloud',Float32Array.from(Q)); CLOUD_M.push(m); return m; }
+(function(){ var b=GB(), Q=[], NS=84, RR=[]; for(var r=14;r<430;r*=1.12) RR.push(r); RR.push(440);
+  function V(ri,si){ var r=RR[ri], a=(si+(ri%2)*0.5)/NS*Math.PI*2, x=SEYE.x+Math.cos(a)*r, z=SEYE.z+Math.sin(a)*r, D=cloudN(x,z), y=cloudTopY(x,z), e=0.8, gx=cloudTopY(x+e,z)-cloudTopY(x-e,z), gz=cloudTopY(x,z+e)-cloudTopY(x,z-e), gl=Math.hypot(gx,gz)||1;
+    return {p:[x,y,z], D:D, q:[clamp(1-gl*0.6,-0.6,1)*0.55, clamp((y-(Y_CLOUD-10))/14,0,1)*(0.55+0.25*(0.5+0.5*Math.sin(x*0.31-z*0.19)*Math.sin(x*0.13+z*0.37))), -gx/gl, -gz/gl]}; } // 雲頂面本身比雲團暗一點（雲團之間的底層）
+  function push(v){ b.p.push(v.p[0],v.p[1],v.p[2]); b.c.push(1,1,1); Q.push(v.q[0],v.q[1],v.q[2],v.q[3]); }
+  for(var ri=0;ri<RR.length-1;ri++) for(var si=0;si<NS;si++){ var a=V(ri,si), c=V(ri,si+1), d=V(ri+1,si), e=V(ri+1,si+1), mx=(a.p[0]+e.p[0])/2, mz=(a.p[2]+e.p[2])/2;
+    if(!cloudFree(mx,mz)) continue; if(Math.max(a.D,c.D,d.D,e.D)<-0.5) continue; // 最深的縫挖空
+    push(a); push(c); push(e); push(a); push(e); push(d); }
+  cloudMesh(b,Q,cloudG); })();
+// 雲團：近（60 公尺內，面數多）、中遠各一個網格；厚雲（起霧、陰、雨）另一個網格
+function cloudPuffs(seed,n,r0,r1,det,minD,parent){ var b=GB(), Q=[], made=0;
+  for(var i=0;i<n*6 && made<n;i++){ var th=hash01(seed+'t'+i)*Math.PI*2, r=r0*Math.pow(r1/r0,hash01(seed+'r'+i)), x=SEYE.x-Math.sin(th)*r, z=SEYE.z-Math.cos(th)*r;
+    if(!cloudFree(x,z) || cloudN(x,z)<minD) continue; made++;
+    var s=(2.6+hash01(seed+'s'+i)*2.2)*(0.6+r/75), y0=cloudTopY(x,z)-0.6*s*0.3, nb=r<90?4+Math.floor(hash01(seed+'n'+i)*3):3, ry=hash01(seed+'y'+i)*6.28;
+    for(var k=0;k<nb;k++){ var a=ry+k/nb*6.28+hash01(seed+'a'+i+'_'+k)*0.8, rr=k?s*(0.55+0.35*hash01(seed+'d'+i+'_'+k)):0, bs=s*(k?0.5+0.3*hash01(seed+'b'+i+'_'+k):0.8), cx=x+Math.cos(a)*rr*1.25, cz=z+Math.sin(a)*rr, cy=y0+bs*(k?0.15:0.35);
+      var geo=new T.IcosahedronGeometry(1,det), P=geo.attributes.position.array, I=geo.index?geo.index.array:null, nv=I?I.length:P.length/3;
+      for(var t=0;t<nv;t++){ var vi=I?I[t]:t, vx=P[vi*3], vy=P[vi*3+1], vz=P[vi*3+2], fy=vy<0?vy*0.28:vy*0.78, wy=cy+fy*bs; // 底部壓平
+        b.p.push(cx+vx*bs*1.3, wy, cz+vz*bs); b.c.push(1,1,1); Q.push(vy, clamp((wy-y0+0.1*s)/(s*1.1),0,1), vx, vz); }
+      geo.dispose(); } }
+  return cloudMesh(b,Q,parent); }
+cloudPuffs('cn',30,20,70,1,-0.1,cloudG); cloudPuffs('cf',110,70,360,0,-0.05,cloudG);
+cloudThick=cloudPuffs('ck',22,20,160,0,-0.5,cloudG);
+// 雲縫下的山谷：暗綠藍起伏面（比雲低 16 公尺）
+(function(){ var b=GB(), NS=48, RR=[10,22,38,60,90,130,180,240,310,380,440];
+  function V(ri,si){ var r=RR[ri], a=(si+(ri%2)*0.5)/NS*Math.PI*2, x=SEYE.x+Math.cos(a)*r, z=SEYE.z+Math.sin(a)*r; return [x, Y_CLOUD-16+2.5*Math.sin(x*0.05+z*0.07)+1.5*Math.sin(x*0.13-z*0.09), z]; }
+  var cA=gradeHex('#2e4740'), cB=gradeHex('#3a5550');
+  for(var ri=0;ri<RR.length-1;ri++) for(var si=0;si<NS;si++){ var a=V(ri,si), c=V(ri,si+1), d=V(ri+1,si), e=V(ri+1,si+1), hx=hash01('vf'+ri+'_'+si)<0.5?cA:cB; gbTri(b,a,e,c,hx); gbTri(b,a,d,e,hx); }
+  valleyMesh=gbMesh(b,cloudG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); hzPrep(valleyMesh,'valley'); })();
 function quadAt(b,p,dir,s,hex){ var up=Math.abs(dir.y)>0.95?new T.Vector3(1,0,0):new T.Vector3(0,1,0), t1=new T.Vector3().crossVectors(dir,up).normalize().multiplyScalar(s), t2=new T.Vector3().crossVectors(t1,dir).normalize().multiplyScalar(s);
   var a=[p.x-t1.x-t2.x,p.y-t1.y-t2.y,p.z-t1.z-t2.z], c=[p.x+t1.x-t2.x,p.y+t1.y-t2.y,p.z+t1.z-t2.z], d=[p.x+t1.x+t2.x,p.y+t1.y+t2.y,p.z+t1.z+t2.z], e=[p.x-t1.x+t2.x,p.y-t1.y+t2.y,p.z-t1.z+t2.z];
   gbTri(b,a,c,d,hex); gbTri(b,a,d,e,hex); }
@@ -688,17 +717,17 @@ var starMesh, townMesh, sunDisc, sunHalo=[], STARK=0, TOWNK=0, SUNK=0;
   for(var i=0;i<800 && n<420;i++){ var az=hash01('sa'+i)*Math.PI*2, el=Math.asin(hash01('se'+i)); if(el<0.09) continue;
     var dir=new T.Vector3(Math.cos(el)*Math.sin(az), Math.sin(el), Math.cos(el)*Math.cos(az)), k=0.35+0.65*Math.pow(hash01('sk'+i),2);
     quadAt(b,dir.clone().multiplyScalar(420).add(SEYE),dir,0.6+1.2*Math.pow(hash01('ss'+i),3),'#'+new T.Color(1,1,0.96).multiplyScalar(Math.min(1,k*1.3)).getHexString()); n++; }
-  starMesh=gbMesh(b,sumG,{cast:false, recv:false, basic:true, m:ADD_M}); starMesh.frustumCulled=false;
+  starMesh=gbMesh(b,panoG,{cast:false, recv:false, basic:true, m:ADD_M}); starMesh.frustumCulled=false;
   var t=GB(), tc=['#ffd59a','#ffe6bd','#ffc477','#fff0d6'];
   for(var j=0;j<52;j++){ var th=TOWN_TH+(hash01('tt'+j)-0.5)*0.2, d=221+hash01('td'+j)*7, lo=Math.max(ridgeEl(0,th),ridgeEl(1,th),ridgeEl(2,th),Math.atan2(Y_CLOUD+2.6-SEYE.y,d))+0.006, hi=ridgeEl(3,th)-0.006;
     if(hi<=lo) continue; var el2=lerp(lo,hi,Math.pow(hash01('te'+j),1.6)*0.85), dir2=new T.Vector3(-Math.sin(th)*Math.cos(el2), Math.sin(el2), -Math.cos(th)*Math.cos(el2));
     quadAt(t,dir2.clone().multiplyScalar(d).add(SEYE),dir2,0.32+hash01('ts'+j)*0.4,tc[j%4]); }
-  townMesh=gbMesh(t,sumG,{cast:false, recv:false, basic:true, m:ADD_M});
-  sunDisc=new T.Mesh(new T.CircleGeometry(5.5,24),new T.MeshBasicMaterial(ADD_M)); sunDisc.frustumCulled=false; sunDisc.visible=false; sumG.add(sunDisc);
+  townMesh=gbMesh(t,panoG,{cast:false, recv:false, basic:true, m:ADD_M});
+  sunDisc=new T.Mesh(new T.CircleGeometry(5.5,24),new T.MeshBasicMaterial(ADD_M)); sunDisc.frustumCulled=false; sunDisc.visible=false; panoG.add(sunDisc);
   var hg=new T.CircleGeometry(36,40), hp=hg.attributes.position.array, hc=new Float32Array(hp.length); // 光暈：一個圓盤，頂點色由中心往外漸暗（加法混合，平滑、不用貼圖）
   for(var h=0;h<hp.length;h+=3){ var rr=Math.hypot(hp[h],hp[h+1])/36, kk=rr<0.01?1:Math.pow(Math.max(0,1-rr),2.2)*0.75; hc[h]=hc[h+1]=hc[h+2]=kk; }
   hg.setAttribute('color',attr(hc,3)); var hm={vertexColors:true}; for(var kq in ADD_M) hm[kq]=ADD_M[kq];
-  var halo=new T.Mesh(hg,new T.MeshBasicMaterial(hm)); halo.frustumCulled=false; halo.visible=false; sumG.add(halo); sunHalo.push(halo);
+  var halo=new T.Mesh(hg,new T.MeshBasicMaterial(hm)); halo.frustumCulled=false; halo.visible=false; panoG.add(halo); sunHalo.push(halo);
 })();
 function sunPlace(th,el){ var cx=Math.cos(el); [sunDisc].concat(sunHalo).forEach(function(m,i){ var d=410+i*0.5; m.position.set(SEYE.x-Math.sin(th)*cx*d, SEYE.y+Math.sin(el)*d, SEYE.z-Math.cos(th)*cx*d); m.lookAt(SEYE); }); }
 // 寵物在至高點的休息點：平台邊緣（坐著看遠方）、平台上、岩頂、步道口；雨天躲遮雨棚
@@ -723,172 +752,200 @@ var SUMSKY={
   night:{zen:'#040912', hor:'#172439', glow:null, below:'#0d1522', cloud:'#2b374d', ridge:'#2c384f'}
 };
 function skyCol(hex,k){ var c=new T.Color(hex).lerp(new T.Color(gradeHex(hex)),0.3); if(k>0) c.lerp(new T.Color(gradeHex(GREY[PH])),k); return c; } // 天色只套三成色調（全套會把夜空洗成灰色）
-var FOG_SUM={clear:[30,560], none:[30,560], cloudy:[22,400], rain:[4,130], fog:[1,48]}; // 至高點的霧（看得很遠；起霧時遠山隱沒）
-var MIST={dawn:'#ece4da', day:'#eef0ec', dusk:'#eadccd', night:'#2b3340'}; // 登頂／下山過渡時的雲霧色（兩區相同，切換那一刻不會跳色）
-var FOGB={c:new T.Color(), n:4, f:54}, MISTC=new T.Color(), _fogC=new T.Color(), BEAM_OP=0, SUMT=new T.Vector3(SUM.x,SUM.y,SUM.z+3);
+var FOG_SUM={clear:[30,560], none:[30,560], cloudy:[22,400], rain:[4,130], fog:[1,48]}; // 至高點遠景（穹頂以外：稜線、雲海、山谷）的霧化距離，由遠景頂點色自己混
+var SUM_NEAR_F=52; // 至高點近景（場景霧）最遠 52 公尺：林子深處離平台都超過這個距離，在平台上永遠在霧裡、不畫（第四版定）
+var MIST={dawn:'#ece4da', day:'#eef0ec', dusk:'#eadccd', night:'#2b3340'}; // 上坡中段穿過的薄霧顏色
+var FOGB={c:new T.Color(), n:4, f:54}, FOGS={c:new T.Color(), n:24, f:52}, MISTC=new T.Color(), _fogC=new T.Color(), BEAM_OP=0, SKYK=0, HZ_STAMP=0;
+// 雲的顏色（頂點色）：top＝頂部受光、sh＝底部與縫隙的灰藍陰影、rim＝日出黃昏朝太陽那側的暖色邊；valley＝雲縫下山谷的亮度
+var CLOUD_COL={
+  dawn:{top:'#fbe5d2', sh:'#8c93ab', rim:'#ffbf88', valley:0.75},
+  day:{top:'#ffffff', sh:'#8f9db2', rim:null, valley:1},
+  dusk:{top:'#f3cdaa', sh:'#7d8399', rim:'#ff9b5a', valley:0.68},
+  night:{top:'#3a465c', sh:'#141b28', rim:null, valley:0.2}
+};
 function sumSunDir(ph){ var th=SUN_TH[ph]; if(th==null) return SUN_DIR; return new T.Vector3(-Math.sin(th)*Math.cos(0.3), Math.sin(0.3), -Math.cos(th)*Math.cos(0.3)).normalize(); } // 至高點日出、黃昏時光從太陽那一側來（遠山成剪影）
+// 至高點的天色、遠景顏色（不論鏡頭在哪都先算好；畫面上依爬坡進度由霧色混過去）
 function sumSkyApply(ph,gk,wet){ var S=SUMSKY[ph], night=ph==='night', clr=WX==='clear'||WX==='none';
   var hor=skyCol(S.hor,gk), zen=skyCol(S.zen,gk), mid=S.mid?skyCol(S.mid,gk):null, below=skyCol(S.below,gk), glow=S.glow?skyCol(S.glow,gk):null, th=SUN_TH[ph], gs=clr?1:WX==='cloudy'?0.4:0.12, c=new T.Color();
   for(var i=0;i<domeBase.length;i+=3){ var dx=domeDir[i], dy=domeDir[i+1], dz=domeDir[i+2];
     if(dy>=0){ var tq=Math.pow(dy,0.42); if(mid) c.copy(tq<0.4?hor:mid).lerp(tq<0.4?mid:zen,tq<0.4?tq/0.4:Math.pow((tq-0.4)/0.6,0.6)); else c.copy(hor).lerp(zen,tq); } else c.copy(hor).lerp(below,sstep(0,0.12,-dy)); // 日出黃昏多一段淡金色，避免橘與藍直接混成灰紫
     if(glow){ var L=Math.hypot(dx,dz)||1, a=Math.max(0,(-dx*Math.sin(th)-dz*Math.cos(th))/L); c.lerp(glow,Math.pow(a,4)*(1-sstep(0,0.45,Math.abs(dy)))*0.75*gs); }
     domeBase[i]=c.r; domeBase[i+1]=c.g; domeBase[i+2]=c.b; }
-  FOGB.c.copy(hor); var f=FOG_SUM[WX]||FOG_SUM.none; FOGB.n=f[0]; FOGB.f=night?f[1]*0.85:f[1];
-  var cc=skyCol(S.cloud,gk*0.7); seaMesh.material.color.copy(cc); puffMesh.material.color.copy(cc); puffMesh2.material.color.copy(cc);
-  var thick=WX==='fog'||WX==='cloudy'||WX==='rain', cy=WX==='fog'?4:WX==='rain'?2:WX==='cloudy'?1.2:0; puffMesh2.visible=thick; [seaMesh,puffMesh,puffMesh2].forEach(function(m){ m.position.y=cy; }); // 起霧時雲海變厚、變高
-  ridgeMesh.material.color.copy(skyCol(S.ridge,gk*0.5));
+  var f=FOG_SUM[WX]||FOG_SUM.none, far=night?f[1]*0.85:f[1];
+  FOGS.c.copy(hor); FOGS.n=Math.min(f[0],24); FOGS.f=Math.min(far,SUM_NEAR_F);
+  // 遠景頂點色：稜線＝原色×時段色；雲＝受光、陰影、暖色邊；山谷＝暗綠藍×亮度；最後依距離往地平線色混（同原本的場景霧：smoothstep(近,遠,距離)）
+  var CC=CLOUD_COL[ph], top=skyCol(CC.top,gk*0.7), sh=skyCol(CC.sh,gk*0.5), rim=CC.rim?skyCol(CC.rim,gk):null, rt=skyCol(S.ridge,gk*0.5), sdx=th!=null?-Math.sin(th):0, sdz=th!=null?-Math.cos(th):0, vk=CC.valley*(1-gk*0.3);
+  HZ.forEach(function(m){ var H=m.userData.hz, B=H.base, D=H.d, Q=H.q, O=H.full, n=D.length;
+    for(var v=0;v<n;v++){ var r, g, b, hz=sstep(f[0],far,D[v]), j=v*3;
+      if(H.kind==='ridge'){ r=B[j]*rt.r; g=B[j+1]*rt.g; b=B[j+2]*rt.b; }
+      else if(H.kind==='valley'){ r=B[j]*vk; g=B[j+1]*vk; b=B[j+2]*vk; hz=Math.min(1,hz*1.15+0.12); }
+      else { var q=v*4, lit=Math.pow(clamp(0.5+0.5*Q[q],0,1),1.4)*0.6+Q[q+1]*0.4, e=sstep(0.12,0.95,lit); r=lerp(sh.r,top.r,e); g=lerp(sh.g,top.g,e); b=lerp(sh.b,top.b,e); // 朝上且在高處＝受光；側面、底部、低處＝灰藍陰影
+        if(rim){ var sf=Math.max(0,Q[q+2]*sdx+Q[q+3]*sdz), rk=sf*sf*(0.2+0.55*Q[q+1])*gs; r=lerp(r,rim.r,rk); g=lerp(g,rim.g,rk); b=lerp(b,rim.b,rk); }
+        hz*=0.8; }
+      O[j]=lerp(r,hor.r,hz); O[j+1]=lerp(g,hor.g,hz); O[j+2]=lerp(b,hor.b,hz); } });
+  HZ_STAMP++;
+  var thick=WX==='fog'||WX==='cloudy'||WX==='rain'; cloudThick.visible=thick; CLOUD_Y=WX==='fog'?4:WX==='rain'?2:WX==='cloudy'?1.2:0; // 起霧時雲海變厚、變高
   STARK=night?(clr?1:WX==='cloudy'?0.3:0):0; TOWNK=night?(clr?1:WX==='cloudy'?0.6:0):0; SUNK=(th!=null)?(clr?1:WX==='cloudy'?0.3:0):0;
   if(th!=null){ sunPlace(th,ph==='dawn'?0.07:0.065); sunDisc.userData.c=new T.Color(ph==='dawn'?'#ffe0b0':'#ffc78e'); sunHalo.forEach(function(m){ m.userData.c=new T.Color(S.glow).multiplyScalar(0.55); }); }
   sumLit.material.color.set(night?'#ffe2a0':ph==='dusk'?'#f0d39c':gradeHex('#c9a46a'));
-  sumGround.material.color.set(wet?'#b4b0a8':'#ffffff'); sumTrail.material.color.set(wet?'#a29d94':'#ffffff'); deckMesh.material.color.set(wet?'#aaa49b':'#ffffff'); }
-// 霧與過渡雲霧：WH＝0 正常、1＝全白（登頂／下山切換的那一刻）；遠端距離用等比內插，雲霧最後才真正散開
-function fogApply(){ var w=WH, F=scene.fog; F.near=FOGB.n*(1-w)*(1-w); F.far=Math.max(F.near+0.05, Math.exp(lerp(Math.log(FOGB.f),Math.log(0.25),w*w)));
-  _fogC.copy(FOGB.c).lerp(MISTC,clamp(w*w*1.6,0,1)); F.color.copy(_fogC); scene.background.copy(_fogC);
-  beamMesh.material.opacity=BEAM_OP*Math.pow(1-w,3);
-  if(MODE==='summit') sumFade(w); }
-function sumFade(w){ var k=clamp(w*w*1.6,0,1), A=dome.geometry.attributes.color, a=A.array, m=[MISTC.r,MISTC.g,MISTC.b], f=(1-w)*(1-w);
-  for(var i=0;i<a.length;i++) a[i]=lerp(domeBase[i],m[i%3],k); A.needsUpdate=true;
-  starMesh.visible=STARK*f>0.01; starMesh.material.color.setScalar(STARK*f); townMesh.visible=TOWNK*f>0.01; townMesh.material.color.setScalar(TOWNK*f);
+  deckMesh.material.color.set(wet?'#aaa49b':'#ffffff'); }
+// 遠景由目前的霧色混到平台上看到的顏色（k＝0 全是霧色、1＝平台上）；顏色或 k 沒變就不重算
+function skyBlend(k){ var fc=_fogC, a=dome.geometry.attributes.color, A=a.array;
+  if(dome.userData.k!==k || dome.userData.st!==HZ_STAMP || dome.userData.fc!==fc.getHex()){ for(var i=0;i<A.length;i+=3){ A[i]=lerp(fc.r,domeBase[i],k); A[i+1]=lerp(fc.g,domeBase[i+1],k); A[i+2]=lerp(fc.b,domeBase[i+2],k); } a.needsUpdate=true; dome.userData.k=k; dome.userData.st=HZ_STAMP; dome.userData.fc=fc.getHex(); }
+  HZ.forEach(function(m){ var H=m.userData.hz; if(H.k===k && H.st===HZ_STAMP && H.fc===fc.getHex()) return; var C=m.geometry.attributes.color, O=C.array, F=H.full;
+    for(var i=0;i<O.length;i+=3){ O[i]=lerp(fc.r,F[i],k); O[i+1]=lerp(fc.g,F[i+1],k); O[i+2]=lerp(fc.b,F[i+2],k); } C.needsUpdate=true; H.k=k; H.st=HZ_STAMP; H.fc=fc.getHex(); });
+  var f=k*k; starMesh.visible=STARK*f>0.01; starMesh.material.color.setScalar(STARK*f); townMesh.visible=TOWNK*f>0.01; townMesh.material.color.setScalar(TOWNK*f);
   var sv=SUNK*f>0.01; sunDisc.visible=sv; if(sv) sunDisc.material.color.copy(sunDisc.userData.c).multiplyScalar(SUNK*f); sunHalo.forEach(function(m){ m.visible=sv; if(sv) m.material.color.copy(m.userData.c).multiplyScalar(SUNK*f); }); }
+// 霧隨爬坡進度變化（12-24 第四版，取代全白換區）：林間的霧 → 上坡中段變成薄霧（遠端距離約林間的 0.55 倍）→ 接近坡頂散開成至高點的天色
+// 遠端距離用等比內插；顏色林間霧色 → 薄霧色 → 至高點地平線色；遠景（穹頂、稜線、雲海、星空）在進度 0.8 之後才由霧色漸漸顯出
+var CLIMB={p:0, pf:0, ps:0}, CLOUD_Y=0;
+function climbP(){ return clamp((CAM.s-S_C0)/(S_END-S_C0),0,1); }
+function fogApply(){ var P=climbP(), pf=sstep(0.02,0.42,P), ps=sstep(0.8,1,P), F=scene.fog; CLIMB.p=P; CLIMB.pf=pf; CLIMB.ps=ps;
+  var far=Math.exp(lerp(Math.log(FOGB.f),Math.log(FOGB.f*0.55),pf)); far=Math.exp(lerp(Math.log(far),Math.log(FOGS.f),ps));
+  var near=lerp(lerp(FOGB.n,Math.min(FOGB.n,1),pf),FOGS.n,ps);
+  F.near=near; F.far=Math.max(near+0.5,far);
+  _fogC.copy(FOGB.c).lerp(MISTC,pf*0.8).lerp(FOGS.c,ps); F.color.copy(_fogC); scene.background.copy(_fogC);
+  beamMesh.material.opacity=BEAM_OP*(1-pf); beamMesh.visible=BEAM_OP>0 && pf<0.98;
+  SKYK=ps; var pv=ps>0.002; panoG.visible=cloudG.visible=pv; if(pv) skyBlend(ps);
+  var cf=pv?470:170; if(camera.far!==cf){ camera.far=cf; camera.updateProjectionMatrix(); }
+  sunFollow(ps); bandsUpdate();
+  var st=document.documentElement.style, hx='#'+_fogC.getHexString(); if(st.getPropertyValue('--skyT')!==hx){ st.setProperty('--skyT',hx); st.setProperty('--skyH',hx); } }
+// 分段顯示：每段網格離鏡頭（到外框的最近距離）超過霧的遠端距離就不畫；至高點平台那一組同樣規則
+var _bp=new T.Vector3();
+function bandsUpdate(){ var far=scene.fog.far+0.5, cp=camera.position, ch=false;
+  for(var i=0;i<BANDM.length;i++){ var m=BANDM[i], v=m.userData.box.distanceToPoint(cp)<=far; if(m.visible!==v){ m.visible=v; ch=true; } }
+  var sv=SUMBOX.distanceToPoint(cp)<=far; if(sumG.visible!==sv){ sumG.visible=sv; ch=true; }
+  if(ch) renderer.shadowMap.needsUpdate=true; }
+// 太陽與投影範圍跟著鏡頭走（每移動 6 公尺或轉向重畫一次投影）：中心放在鏡頭沿步道往前 16 公尺（第二版林間的投影中心也在鏡頭前方約 19 公尺），至高點放平台；坡頂附近光的方向漸漸轉成至高點那一套（日出黃昏從太陽那側來）
+var SUN_AT={x:1e9, z:1e9, k:-1, d:0}, _sd=new T.Vector3();
+function sunFollow(ps){ var cp=camera.position, kq=Math.round(ps*20)/20;
+  if(Math.hypot(cp.x-SUN_AT.x,cp.z-SUN_AT.z)<6 && kq===SUN_AT.k && FDIR===SUN_AT.d && MODE===SUN_AT.m) return;
+  SUN_AT.x=cp.x; SUN_AT.z=cp.z; SUN_AT.k=kq; SUN_AT.d=FDIR; SUN_AT.m=MODE; _sd.copy(SUN_DIR).lerp(sumSunDir(PH),kq).normalize();
+  var c=MODE==='summit' ? {x:SUM.x, z:SUM.z+3} : routePos(clamp(CAM.s+FDIR*16,CAM_S0,S_END));
+  sun.target.position.set(c.x,groundY(c.x,c.z),c.z); sun.position.copy(sun.target.position).addScaledVector(_sd,85); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate=true; }
+function subUI(){ document.getElementById('sub').textContent=PHASE_NAME[PH]+(WX_NAME[WX]?'・'+WX_NAME[WX]:'')+(MODE==='summit'?'・至高點':CLIMB.p>0.02?'・上山步道':''); }
 function applySky(){
   var h=hourNow(), ph=phaseOf(h), s=SKY[ph]; PH=ph; WX=wxNow();
-  var gk=WX==='rain'?0.6:WX==='cloudy'?0.45:WX==='fog'?0.55:0, night=ph==='night', eve=night||ph==='dusk', sm=MODE==='summit';
-  var fc=mixGrey(s.fog,gk), st=document.documentElement.style, f=FOG_CFG[WX]||FOG_CFG.none;
+  var gk=WX==='rain'?0.6:WX==='cloudy'?0.45:WX==='fog'?0.55:0, night=ph==='night', eve=night||ph==='dusk';
+  var fc=mixGrey(s.fog,gk), f=FOG_CFG[WX]||FOG_CFG.none;
   FOGB.c.copy(fc); FOGB.n=f[0]; FOGB.f=night ? f[1]*0.8 : f[1]; MISTC.copy(mixGrey(MIST[ph],gk*0.5));
   if(!scene.fog){ scene.fog=new T.Fog(fc,FOGB.n,FOGB.f); scene.background=fc.clone(); }
   hemi.color.set(s.hs); hemi.groundColor.set(s.hg); hemi.intensity=s.hi*(gk?0.95:1); amb.intensity=s.amb+(gk?0.08:0);
-  sun.color.set(s.sun); sun.intensity=s.sunI*(1-gk*0.8);
-  var sd=sm?sumSunDir(ph):SUN_DIR, tg=sm?SUMT:SUN_T; sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sd,85); sun.target.updateMatrixWorld(); // 太陽與投影範圍跟著所在的區
+  sun.color.set(s.sun); sun.intensity=s.sunI*(1-gk*0.8); SUN_AT.k=-1; // 太陽方向與投影範圍在 fogApply→sunFollow 依鏡頭位置設定
   litMesh.material.color.set(night?'#ffe2a0':ph==='dusk'?'#f0d39c':gradeHex('#c9a46a')); // 反光導引樁頭、燈籠、告示牌小燈：入夜亮起
   GLOWS.forEach(function(g){ g.visible=eve; }); glowMats.forEach(function(m){ m.color.set(night?'#ffcf8a':'#f6c98e'); m.opacity=night?0.15:0.07; });
-  var bk=s.beam*(WX==='rain'?0:WX==='cloudy'?0.4:WX==='fog'?0.45:1); beamMesh.visible=bk>0; BEAM_OP=0.036*bk; // 白天的光束；霧天光束反而明顯一點但較淡（實際透明度在 fogApply 乘上過渡雲霧）
+  var bk=s.beam*(WX==='rain'?0:WX==='cloudy'?0.4:WX==='fog'?0.45:1); BEAM_OP=0.036*bk; // 白天的光束；霧天光束反而明顯一點但較淡（實際透明度在 fogApply 依爬坡進度淡出）
   PATCHES.forEach(function(p){ p.visible=bk>0 && WX!=='fog'; }); patchMats.forEach(function(m){ m.color.set(ph==='day'?'#fff4d0':'#ffd9a8'); m.opacity=0.09*bk; });
   mist.visible=WX==='fog'; mist.material.color.copy(fc).lerp(new T.Color('#ffffff'),night?0.08:0.35); mist.material.opacity=night?0.12:0.16;
   ffMesh.visible=night && WX!=='rain' && !reduceMotion;
   var wet=WX==='rain'; rain.visible=wet && !reduceMotion; setRain(wet);
-  terrain.material.color.set(wet?'#b4b0a8':'#ffffff'); trailMesh.material.color.set(wet?'#a29d94':'#ffffff'); // 雨天地面變暗（濕）
-  if(sm) sumSkyApply(ph,gk,wet);
-  st.setProperty('--skyT','#'+FOGB.c.getHexString()); st.setProperty('--skyH','#'+FOGB.c.getHexString());
-  document.getElementById('sub').textContent=PHASE_NAME[ph]+(WX_NAME[WX]?'・'+WX_NAME[WX]:'')+(sm?'・至高點':'');
-  fogApply();
+  terrB.material.color.set(wet?'#b4b0a8':'#ffffff'); trailMesh.material.color.set(wet?'#a29d94':'#ffffff'); // 雨天地面變暗（濕）
+  sumSkyApply(ph,gk,wet);
+  fogApply(); subUI();
   if(AUD.ctx) audLevels();
   renderer.shadowMap.needsUpdate=true;
 }
 
-// ════════ 鏡頭：站在步道上原地環顧（水平 360°、俯仰有限），滾輪或雙指沿步道前後走一小段 ════════
+// ════════ 鏡頭：站在步道上環顧（水平 360°、俯仰有限）；滾輪、方向鍵、雙指沿主步道前後走，一路可走上至高點平台（12-24 第四版：連續路程，不換區） ════════
 var EYE=1.62, PITCH_MIN=-0.45, PITCH_MAX=0.9;
-var CAM_S0=sOfZ(MAINP,15.2), CAM_S1=sOfZ(MAINP,5.4), CAM_DEF=sOfZ(MAINP,13.4);
+var CAM_S0=sOfZ(MAINP,15.2), CAM_S1=sOfZ(MAINP,5.4), CAM_DEF=sOfZ(MAINP,13.4); // CAM_S1＝第二版林間可走的終點（回正只在這段內才會拉回預設位置）
+var MEND=MAINP.pts[MAINP.pts.length-1], S_MAIN=MAINP.len, S_END=S_MAIN+Math.hypot(SUMV.x-MEND.x,SUMV.z-MEND.z); // 主步道在岩頂結束，再往前一小段走上平台＝終點
+var S_C0=sOfZ(MAINP,RAMP0), S_SUMMODE=S_MAIN-0.4; // 上坡起點；走到岩頂（主步道盡頭前 0.4）就算到至高點
 var CAM={s:CAM_DEF, yaw:0, pitch:0, sT:CAM_DEF, yawT:0, pitchT:0};
 var _fwd=new T.Vector3(), _look=new T.Vector3();
 function portrait(){ return innerWidth/innerHeight<0.8; }
-function trailYaw(s){ var t=pathTan(MAINP,s); return Math.atan2(-t.x,-t.z); }
+function routePos(s){ if(s<=S_MAIN) return pathPos(MAINP,s); var k=clamp((s-S_MAIN)/(S_END-S_MAIN),0,1); return {x:lerp(MEND.x,SUMV.x,k), z:lerp(MEND.z,SUMV.z,k)}; }
+function trailYaw(s){ var a=routePos(s-0.6), b=routePos(s+0.6), dx=b.x-a.x, dz=b.z-a.z; return Math.atan2(-dx,-dz); }
 function defView(){ var base=trailYaw(CAM_DEF); return portrait() ? {s:CAM_DEF, yaw:base+0.02, pitch:0.16} : {s:CAM_DEF, yaw:base-0.16, pitch:0.07}; } // 直式抬頭多一點：更看得出樹有多高
-function camPos(s){ var p=pathPos(MAINP,s); return {x:p.x, y:groundY(p.x,p.z)+EYE, z:p.z}; }
-// 至高點：鏡頭固定站在平台上（只原地環顧）；登頂／下山過渡時鏡頭位置由 TRP 決定
-var MODE='forest', TR=null, TRP=null, WH=0, TELE=[], PUSH={v:0, t:0, told:false}, PUSH_GO=1.2, S_RET=Math.max(CAM_S0,CAM_S1-1.0);
+function camPos(s){ var p=routePos(s); return {x:p.x, y:groundY(p.x,p.z)+EYE, z:p.z}; }
+var MODE='forest', AUTO=null, TELE=[], FDIR=1; // MODE：forest（林間與上坡）／summit（岩頂與平台）；AUTO：「登頂」「回林間」自動沿步道走；FDIR：鏡頭面向步道深處（1）或回頭（-1）
 function sumView(){ return portrait() ? {yaw:0, pitch:-0.13} : {yaw:0, pitch:-0.1}; }
-function sumCamPos(x,z){ return {x:x, y:sumGY(x,z)+EYE, z:z}; }
-function camApply(){ var p=TRP || (MODE==='summit' ? sumCamPos(SUMV.x,SUMV.z) : camPos(CAM.s)), cp=Math.cos(CAM.pitch); camera.position.set(p.x,p.y,p.z);
-  _fwd.set(-Math.sin(CAM.yaw)*cp, Math.sin(CAM.pitch), -Math.cos(CAM.yaw)*cp); _look.copy(camera.position).add(_fwd); camera.lookAt(_look); camera.updateMatrixWorld(); }
-function camMoveTo(s){ if(MODE!=='forest' || TR) return; CAM.sT=clamp(s,CAM_S0,CAM_S1); kick(); }
-function camTick(dt){ if(TR) return trTick(dt);
+function sumCamPos(x,z){ return {x:x, y:groundY(x,z)+EYE, z:z}; }
+function camApply(){ var p=camPos(CAM.s), cp=Math.cos(CAM.pitch); camera.position.set(p.x,p.y,p.z);
+  _fwd.set(-Math.sin(CAM.yaw)*cp, Math.sin(CAM.pitch), -Math.cos(CAM.yaw)*cp); _look.copy(camera.position).add(_fwd); camera.lookAt(_look); camera.updateMatrixWorld();
+  var t=pathTan(MAINP,Math.min(CAM.s,S_MAIN-0.7)); FDIR=(-Math.sin(CAM.yaw)*t.x-Math.cos(CAM.yaw)*t.z)>=-0.2 ? 1 : -1;
+  panoG.position.set(p.x-SEYE.x,0,p.z-SEYE.z); rainFollow(p); modeCheck(); if(scene.fog) fogApply(); }
+function camMoveTo(s){ CAM.sT=clamp(s,CAM_S0,S_END); kick(); }
+function camTick(dt){ if(AUTO) autoTick(dt);
   var k=reduceMotion?1:1-Math.exp(-dt*10), ch=Math.abs(CAM.sT-CAM.s)+Math.abs(CAM.yawT-CAM.yaw)+Math.abs(CAM.pitchT-CAM.pitch);
-  if(ch<1e-5) return false; CAM.s+=(CAM.sT-CAM.s)*k; CAM.yaw+=(CAM.yawT-CAM.yaw)*k; CAM.pitch+=(CAM.pitchT-CAM.pitch)*k;
-  if(MODE==='forest' && Math.abs(CAM.s-SPOT_S)>0.3) updateSpots(); camApply(); return true; }
-function camSet(yaw,pitch,s){ if(yaw!=null) CAM.yaw=CAM.yawT=yaw; if(pitch!=null) CAM.pitch=CAM.pitchT=clamp(pitch,PITCH_MIN,PITCH_MAX); if(s!=null && MODE==='forest') CAM.s=CAM.sT=clamp(s,CAM_S0,CAM_S1); if(MODE==='forest') updateSpots(); camApply(); }
+  if(ch<1e-5) return !!AUTO; CAM.s+=(CAM.sT-CAM.s)*k; CAM.yaw+=(CAM.yawT-CAM.yaw)*k; CAM.pitch+=(CAM.pitchT-CAM.pitch)*k;
+  if(Math.abs(CAM.s-SPOT_S)>0.3) updateSpots(); camApply(); return true; }
+function camSet(yaw,pitch,s){ if(yaw!=null) CAM.yaw=CAM.yawT=yaw; if(pitch!=null) CAM.pitch=CAM.pitchT=clamp(pitch,PITCH_MIN,PITCH_MAX); if(s!=null) CAM.s=CAM.sT=clamp(s,CAM_S0,S_END); updateSpots(); camApply(); }
 function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=portrait()?72:56; camera.updateProjectionMatrix(); }
-function resetView(){ if(TR) return; if(MODE==='summit'){ var sv=sumView(); camSet(sv.yaw,sv.pitch,null); return; } var dv=defView(); camSet(dv.yaw,dv.pitch,dv.s); }
-// 前後走：林間沿步道；走到盡頭再往前＝登頂。至高點往後走＝下山（短時間內累積超過 PUSH_GO 才觸發，避免誤觸）
-function camWalk(ds){ if(TR) return; var now=performance.now(); if(now-PUSH.t>1600) PUSH.v=0; PUSH.t=now;
-  if(MODE==='summit'){ if(ds>=0) return; PUSH.v-=ds; if(PUSH.v>=PUSH_GO){ goForest(); return; } if(!PUSH.told){ PUSH.told=true; showToast('往回走','再往後走就會下山，回到林間'); } return; }
-  if(ds>0 && CAM.sT>=CAM_S1-0.02){ PUSH.v+=ds; if(PUSH.v>=PUSH_GO){ goSummit(); return; } if(!PUSH.told){ PUSH.told=true; showToast('步道盡頭','再往前走就會爬上至高點，也可以按右下「登頂」'); } return; }
-  camMoveTo(CAM.sT+ds); }
-function pinchWalk(pc,dist){ var ds=(dist-pc.d)*0.03; if(MODE==='summit'){ if(ds<-PUSH_GO) goForest(); return; }
-  if(pc.s+ds>CAM_S1+PUSH_GO && CAM.s>=CAM_S1-0.4){ goSummit(); return; } camMoveTo(pc.s+ds); }
-// ── 登頂／下山：先往前（或往後）走一段、雲霧變濃到全白，在最白的那一刻換到另一區，再走最後一段、雲霧散開 ──
+// 回正：至高點面向開闊面；林間（第二版那一段）回到預設位置與視角；上坡途中只把視角轉回沿步道往上看
+function resetView(){ stopAuto(); if(MODE==='summit'){ var sv=sumView(); camSet(sv.yaw,sv.pitch,null); return; }
+  if(CAM.s<=CAM_S1+0.5){ var dv=defView(); camSet(dv.yaw,dv.pitch,dv.s); return; } camSet(trailYaw(CAM.s),0.06,null); }
+// 前後走：一路沿主步道，走到底就是至高點平台；往回走就下山
+function camWalk(ds){ stopAuto(); camMoveTo(CAM.sT+ds); }
+function pinchWalk(pc,dist){ camMoveTo(pc.s+(dist-pc.d)*0.03); }
 function wrapTo(a,b){ return a+wrapA(b-a); } // 從角度 a 轉到 b，走最近的方向
-function easeIO(t){ return t*t*(3-2*t); }
-function goSummit(){ if(TR || MODE!=='forest') return false; startTr('up'); return true; }
-function goForest(){ if(TR || MODE!=='summit') return false; startTr('down'); return true; }
-function startTr(dir){ var rm=reduceMotion, dist=dir==='up' ? Math.max(0,CAM_S1+5.2-CAM.s) : 0;
-  TR={dir:dir, t:0, A:rm?0.3:clamp(1.5+dist*0.05,1.5,2.4), B:rm?0.3:2.6, swapped:false, s0:CAM.s, y0:CAM.yaw, p0:CAM.pitch, y1:0, p1:0};
-  PUSH.v=0; if(drag){ dragDrop(drag); drag=null; canvas.style.cursor='grab'; } down=null; look=null; pinch=null; setHover(false); togglePanel(false); noteInteract(); sumUI(); }
-function trTick(dt){ var R=TR, up=R.dir==='up'; R.t+=dt;
-  if(!R.swapped){ var a=clamp(R.t/R.A,0,1), e=easeIO(a);
-    if(up){ var s=lerp(R.s0,CAM_S1+5.2,e), q=pathPos(MAINP,s); TRP={x:q.x, y:groundYF(q.x,q.z)+EYE+0.9*e*e, z:q.z}; CAM.yaw=lerp(R.y0,wrapTo(R.y0,trailYaw(s)),Math.min(1,e*1.6)); CAM.pitch=lerp(R.p0,0.12,e); } // 林間：沿步道往前、往上爬
-    else { TRP=sumCamPos(lerp(SUMV.x,SUM_IN.x,e),lerp(SUMV.z,SUM_IN.z,e)); CAM.yaw=lerp(R.y0,wrapTo(R.y0,Math.PI),Math.min(1,e*1.6)); CAM.pitch=lerp(R.p0,0.04,e); } // 至高點：轉身走回林子
-    WH=e; if(a>=1){ doSwap(); R.swapped=true; R.t=0; } }
-  else { var b=clamp(R.t/R.B,0,1), eb=easeIO(b);
-    if(up){ TRP=sumCamPos(lerp(SUM_IN.x,SUMV.x,eb),lerp(SUM_IN.z,SUMV.z,eb)); var sv=sumView(); CAM.yaw=lerp(R.y1,wrapTo(R.y1,sv.yaw),eb); CAM.pitch=lerp(R.p1,sv.pitch,eb); } // 走上最後一段坡到平台
-    else { var s2=lerp(CAM_S1+3.5,S_RET,eb), q2=pathPos(MAINP,s2), dv=defView(); TRP={x:q2.x, y:groundYF(q2.x,q2.z)+EYE+0.5*(1-eb)*(1-eb), z:q2.z}; CAM.yaw=lerp(R.y1,wrapTo(R.y1,dv.yaw),eb); CAM.pitch=lerp(R.p1,dv.pitch,eb); } // 回到林間步道盡頭，轉回面向步道
-    WH=1-eb;
-    if(b>=1){ TR=null; TRP=null; WH=0; if(!up){ CAM.s=CAM.sT=S_RET; updateSpots(); } PUSH.told=false; PUSH.v=0; } }
-  CAM.yawT=CAM.yaw; CAM.pitchT=CAM.pitch; fogApply(); camApply(); if(!TR) sumUI(); return true; }
-// 換區（只在雲霧全白時發生）：隱藏一區、顯示另一區；寵物用 petPlaceAt 放到新區的休息點（雲霧裡看不到，等於淡出淡入）
-function doSwap(){ var toSum=TR.dir==='up';
-  MODE=toSum?'summit':'forest'; world.visible=!toSum; sumG.visible=toSum;
-  SPOTS.length=0; (toSum?SUM_SPOTS:SPOTS_F).forEach(function(sp){ SPOTS.push(sp); });
-  camera.far=toSum?470:170; camera.updateProjectionMatrix();
-  if(toSum){ rain.position.set(SUM.x,SUM.y-0.6,SUM.z+4); TR.y1=0; TR.p1=0.12; } else { rain.position.set(0,0,0); CAM.s=CAM.sT=S_RET; updateSpots(); TR.y1=trailYaw(CAM_S1+3.5)+Math.PI; TR.p1=0.04; }
-  applySky();
-  var L=toSum?SUM_ARRIVE:[SPOTS_F[0],SPOTS_F[3],SPOTS_F[1]];
-  USER.forEach(function(p,i){ if(p.st==='drag') dragDrop(p); p.stroll=null; p.path=null; p.fid=null; p.nextStroll=null; p.followAt=SIMT+3;
-    var sp=spotFor(p,L[i%L.length]); if(!sp || !petPlaceAt(p,sp.x,sp.z)) return; settle(p,sp); p.pose.lie=sp.kind==='lie'?1:0; p.pose.sit=sp.kind==='sit'?1:0; petApply(p);
-    TELE.push({t:+SIMT.toFixed(2), i:i, to:MODE, x:+p.pos.x.toFixed(2), z:+p.pos.z.toFixed(2), wh:WH}); });
-  if(RAINY) assignRain();
-  hintUI(); renderer.shadowMap.needsUpdate=true; }
+// ── 「登頂」／「回林間」：自動沿步道走（加速到每秒 V_AUTO 公尺、快到時減速），面向前進方向；快到終點時轉成終點的視角。途中任何操作就停下、交還控制 ──
+var V_AUTO=2.7, A_AUTO=1.1;
+function goSummit(){ if(CAM.s>=S_END-0.05 && !AUTO) return false; startAuto(S_END); return true; }
+function goForest(){ if(CAM.s<=CAM_DEF+0.05 && !AUTO) return false; startAuto(CAM_DEF); return true; }
+function startAuto(to){ AUTO={to:to, v:0, t0:SIMT}; CAM.sT=CAM.s; if(drag){ dragDrop(drag); drag=null; canvas.style.cursor='grab'; } down=null; look=null; pinch=null; setHover(false); togglePanel(false); noteInteract(); sumUI(); }
+function stopAuto(){ if(!AUTO) return false; AUTO=null; CAM.sT=CAM.s; CAM.yawT=CAM.yaw; CAM.pitchT=CAM.pitch; sumUI(); return true; }
+function autoTick(dt){ var A=AUTO, dir=A.to>=CAM.sT?1:-1, rem=Math.abs(A.to-CAM.sT);
+  var vmax=Math.min(V_AUTO,Math.sqrt(2*A_AUTO*rem)+0.08); A.v=Math.min(vmax,A.v+A_AUTO*dt); var ds=Math.min(rem,A.v*dt); CAM.sT+=dir*ds; rem-=ds;
+  var fy=trailYaw(clamp(CAM.sT+dir*2.5,CAM_S0,S_END))+(dir<0?Math.PI:0), fp=dir>0?0.07:-0.1, ev=dir>0?sumView():defView(), ek=sstep(7,0.5,rem); // 接近終點：轉向終點視角
+  var y=fy+wrapA(ev.yaw-fy)*ek; CAM.yawT=wrapTo(CAM.yaw,y); CAM.pitchT=lerp(fp,ev.pitch,ek);
+  if(rem<1e-4){ CAM.sT=A.to; AUTO=null; sumUI(); } }
+// 到了至高點（岩頂）／離開：換休息點清單、提示、按鈕、雨天躲雨點；寵物沿步道走到平台邊緣坐下
+function modeCheck(){ var m=CAM.s>=S_SUMMODE?'summit':'forest'; if(m===MODE) return; MODE=m;
+  SPOTS.length=0; (m==='summit'?SUM_SPOTS:SPOTS_F).forEach(function(sp){ SPOTS.push(sp); });
+  USER.forEach(function(p,i){ p.stroll=null; p.nextStroll=null; p.followAt=SIMT+0.3; if(m==='summit' && p.st!=='drag' && !shelterOn()){ p.run=true; goSpot(p,SUM_ARRIVE[i%SUM_ARRIVE.length]); } });
+  if(RAINY) assignRain(); hintUI(); sumUI(); subUI(); renderer.shadowMap.needsUpdate=true; }
 
-// ════════ 寵物：在鏡頭前方的步道上閒晃、偶爾停下聞東西、會自己沿步道往前走一段再回來；下雨躲到涼亭或大樹下 ════════
+// ════════ 寵物：在鏡頭前方的步道上閒晃、偶爾停下聞東西、會自己沿步道往前走一段再回來；鏡頭沿步道走（含走上至高點）時跑在前面跟著；下雨躲到涼亭、大樹下或至高點的遮雨棚 ════════
 var DOWN=-Math.PI/2; // 面向 +z（看鏡頭）
-var FRONT=[{id:'f0', ds:5.4, lat:0.25, kind:'sit'},{id:'f1', ds:6.8, lat:-0.3, kind:'lie'},{id:'f2', ds:8.6, lat:0.2, kind:'lie'},{id:'f3', ds:6.1, lat:-0.1, kind:'sit'}]; // 相對鏡頭沿步道往前的距離（隨鏡頭移動更新）
-var SPOTS_F=[], SPOT_S=-99; // 林間的休息點；SPOTS＝目前所在區的休息點（共用寵物程式讀這個陣列，換區時換內容）
+var FRONT=[{id:'f0', ds:5.4, lat:0.25, kind:'sit'},{id:'f1', ds:6.8, lat:-0.3, kind:'lie'},{id:'f2', ds:8.6, lat:0.2, kind:'lie'},{id:'f3', ds:6.1, lat:-0.1, kind:'sit'}]; // 相對鏡頭沿步道往前（鏡頭面向的那一側）的距離（隨鏡頭移動更新）
+var SPOTS_F=[], SPOT_S=-99, SPOT_FAR=null; // 林間的休息點；SPOTS＝目前用的休息點（共用寵物程式讀這個陣列）
 FRONT.forEach(function(f){ SPOTS_F.push({id:f.id, name:'步道前方', x:0, z:0, kind:f.kind, ry:DOWN}); });
 SPOTS_F.push({id:'clr', name:'林間空地', x:3.0, z:3.6, kind:'lie', ry:DOWN}); SPOTS_F.push({id:'nook', name:'大樹下', x:-1.2, z:2.6, kind:'sit', ry:DOWN});
 var SPOTS=SPOTS_F.slice();
+// 鏡頭走出第二版那一段林間（上坡途中）時，休息點只留鏡頭前方那幾個（不會跑回山下的空地）
 function updateSpots(){ SPOT_S=CAM.s; var cp=camPos(CAM.s);
-  FRONT.forEach(function(f,i){ var s=CAM.s+f.ds, p=pathPos(MAINP,s), t=pathTan(MAINP,s), sp=SPOTS_F[i]; sp.x=p.x-t.z*f.lat; sp.z=p.z+t.x*f.lat; sp.ry=Math.atan2(-(cp.z-sp.z),cp.x-sp.x); }); }
+  FRONT.forEach(function(f,i){ var s=clamp(CAM.s+FDIR*f.ds,0,S_MAIN-0.3), p=pathPos(MAINP,s), t=pathTan(MAINP,s), sp=SPOTS_F[i]; sp.x=p.x-t.z*f.lat; sp.z=p.z+t.x*f.lat; sp.ry=Math.atan2(-(cp.z-sp.z),cp.x-sp.x); });
+  var far=CAM.s>CAM_S1+4; if(MODE==='forest' && far!==SPOT_FAR){ SPOT_FAR=far; SPOTS.length=0; (far?SPOTS_F.slice(0,FRONT.length):SPOTS_F).forEach(function(sp){ SPOTS.push(sp); }); } }
 var RAIN_SPOTS=[
   {id:'pavA', name:'涼亭下', x:4.05, z:2.0, kind:'lie', ry:DOWN},{id:'pavB', name:'涼亭下', x:4.75, z:2.85, kind:'lie', ry:DOWN},{id:'pavC', name:'涼亭下', x:4.0, z:2.95, kind:'lie', ry:DOWN},
   {id:'treeA', name:'大樹下', x:-1.35, z:2.35, kind:'lie', ry:DOWN},{id:'treeB', name:'大樹下', x:-1.3, z:3.65, kind:'lie', ry:DOWN}
 ];
 var HOME=['f0','f3','f1'];
-var RAINY=false, PET_AUTO_MS=45000, FID_DUR=ISL.FID_DUR;
-updateSpots();
+var RAINY=false, SHELTER=false, PET_AUTO_MS=45000, FID_DUR=ISL.FID_DUR;
 var NAV_PAD=0.04; // 尋路時把寵物當成大 0.04：路線都離邊界留一點空間，逐格移動（用原本半徑檢查）不會卡在彎道內側的邊界上
-var NAVF=ISL.createNav({x0:NB.x0, x1:NB.x1, z0:NB.z0, z1:NB.z1, cell:0.2, anchor:{x:0.2,z:10.5}, standable:function(x,z,R){ return standF(x,z,R+NAV_PAD); }});
-var NAVS=ISL.createNav({x0:SUM.x-4.6, x1:SUM.x+4.6, z0:SUM.z-4.6, z1:SUM.z+9.8, cell:0.2, anchor:{x:SUMV.x,z:SUM.z-1.5}, standable:function(x,z,R){ return sumStand(x,z,R+NAV_PAD); }});
-// 林間與至高點各一張尋路格網；依座標分派，跨區一律找不到路（換區只在過渡雲霧裡用 petPlaceAt 放置）
-function navOf(x,z){ return inSumZone(x,z) ? NAVS : NAVF; }
-var NAV={reachable:function(x,z,R){ return navOf(x,z).reachable(x,z,R); }, nearestComp:function(x,z,R,nl){ return navOf(x,z).nearestComp(x,z,R,nl); },
-  findPath:function(a,b,R){ var na=navOf(a.x,a.z); return na===navOf(b.x,b.z) ? na.findPath(a,b,R) : null; }};
+// 尋路一張格網涵蓋林間、上坡與至高點（12-24 第四版：連通，寵物可以一路走上去）；可站判斷依位置分派（岩頂與平台用 SWALK，其餘用步道路基）
+var NAV=ISL.createNav({x0:NB.x0, x1:NB.x1, z0:NB.z0, z1:NB.z1, cell:0.2, anchor:{x:0.2,z:10.5}, standable:function(x,z,R){ return standable(x,z,R+NAV_PAD); }});
 var reachable=NAV.reachable;
-var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standable, nav:NAV, spots:SPOTS, bounds:{x0:NB.x0,x1:NB.x1,z0:SUM.z-6,z1:NB.z1}, edge:EDGE_M, obst:OBST, face:{}, curlFace:null});
+var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standable, nav:NAV, spots:SPOTS, bounds:{x0:NB.x0,x1:NB.x1,z0:NB.z0,z1:NB.z1}, edge:EDGE_M, obst:OBST, face:{}, curlFace:null});
 var USER=PS.pets, PET_SEL=null, lastInteract=performance.now();
 var petApply=PS.petApply, petUpdate=PS.petUpdate, petPlaceAt=PS.petPlaceAt, petStep=PS.petStep, settle=PS.settle, spotFor=PS.spotFor, petGoTo=PS.petGoTo;
 var dragStart=PS.dragStart, dragDrop=PS.dragDrop;
-function carryTo(p,x,z){ if(MODE==='summit' ? !sumWalk(x,z,0) : inSumZone(x,z)) return false; return PS.carryTo(p,x,z); } // 至高點抱著也不能越過欄杆或崖邊
+function carryTo(p,x,z){ if(inSumZone(x,z) && !sumWalk(x,z,0)) return false; return PS.carryTo(p,x,z); } // 至高點抱著也不能越過欄杆或崖邊
 function spotById(id){ return SPOTS_F.concat(SUM_SPOTS,RAIN_SPOTS,SUM_RAIN).filter(function(s){ return s.id===id; })[0]; }
 function initPets(){
-  PET_CFG.forEach(function(cfg,i){ var pet=PS.makePet(cfg); PS.buildPet(pet); USER.push(pet); pet.homeTries=0; pet.homeId=null; pet.stroll=null; pet.nextStroll=null; pet.followAt=0;
+  PET_CFG.forEach(function(cfg,i){ var pet=PS.makePet(cfg); PS.buildPet(pet); USER.push(pet); pet.homeTries=0; pet.homeId=null; pet.stroll=null; pet.nextStroll=null; pet.followAt=0; pet.run=false;
     var sp=spotFor(pet,spotById(HOME[i%HOME.length])); petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
 }
-// 雨天：每隻分到離自己最近的空位（涼亭三格、大樹下兩格）；放晴就回到平常的樣子
-function setRain(on){ on=!!on; if(on===RAINY) return; RAINY=on; assignRain(); }
-function assignRain(){ var on=RAINY, L=MODE==='summit'?SUM_RAIN:RAIN_SPOTS; // 至高點躲遮雨棚，林間躲涼亭或大樹
+// 雨天：鏡頭在山下林間（第二版那一段附近）或至高點時，每隻分到離自己最近的空位（涼亭、大樹下／遮雨棚）；上坡途中下雨照樣跟著走
+function shelterOn(){ return RAINY && (MODE==='summit' || CAM.s<=CAM_S1+4); }
+function setRain(on){ on=!!on; if(on===RAINY) return; RAINY=on; SHELTER=shelterOn(); assignRain(); }
+function assignRain(){ var on=shelterOn(), L=MODE==='summit'?SUM_RAIN:RAIN_SPOTS; SHELTER=on; // 至高點躲遮雨棚，林間躲涼亭或大樹
   var used={}; USER.slice().sort(function(a,b){ return a.pos.z-b.pos.z; }).forEach(function(p){ p.homeTries=0; p.restEnd=Math.min(p.restEnd,p.t); p.stroll=null;
     if(!on){ p.homeId=null; return; }
     var best=null, bd=1e9; L.forEach(function(s){ if(used[s.id]) return; var d=Math.hypot(s.x-p.pos.x,s.z-p.pos.z); if(d<bd){ bd=d; best=s; } }); if(best){ used[best.id]=1; p.homeId=best.id; } }); }
 function atHome(p){ var sp=p.homeId&&spotById(p.homeId); return !!sp && Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)<=0.3; }
 function goSpot(p,sp0){ var sp=spotFor(p,sp0); if(!sp || Math.hypot(sp.x-p.pos.x,sp.z-p.pos.z)<=0.15) return false; if(!petGoTo(p,sp.x,sp.z)) return false; p.spot={id:sp.id, name:sp.name, x:sp.x, z:sp.z, kind:sp.kind, ry:sp.ry}; return true; }
-function homeTick(p){ if(!RAINY || !p.homeId || p.st!=='rest' || p.t<p.restEnd) return;
+function homeTick(p){ if(!SHELTER || !p.homeId || p.st!=='rest' || p.t<p.restEnd) return;
   if(p.homeTries>=12){ if(!atHome(p) && p.t>p.restEnd+20) p.homeTries=0; else return; }
-  p.homeTries++; goSpot(p,spotById(p.homeId)); }
+  p.homeTries++; if(Math.hypot(spotById(p.homeId).x-p.pos.x,spotById(p.homeId).z-p.pos.z)>3) p.run=true; goSpot(p,spotById(p.homeId)); }
 // 雨天躲好了就待著，只做小動作（不換位置）
 function rainIdle(p,auto){ if(!auto || p.st!=='rest' || p.fid || p.t<p.restEnd || !atHome(p)) return; if(Math.random()<0.6){ var list=['yawn','look','sniff',p.d.kind==='dog'?'wag':'lick'].filter(function(x){ return x!==p.lastFid; }), ty=list[Math.floor(Math.random()*list.length)]; p.lastFid=ty; p.fid={type:ty, t:0, dur:FID_DUR[ty]}; } else p.restEnd=p.t+3+Math.random()*4; }
-// 沿主步道算「在鏡頭前方多遠」
-function aheadOf(p){ return polyNear(MAINP.pts,p.pos.x,p.pos.z).s*0.25-CAM.s; }
+// 沿主步道算「在鏡頭前方多遠」（前方＝鏡頭面向的那一側；往回走時是山下那一側）
+function sOnTrail(x,z){ return polyNear(MAINP.pts,x,z).s*0.25; }
+function aheadOf(p){ return (sOnTrail(p.pos.x,p.pos.z)-CAM.s)*FDIR; }
 function frontFree(p){ var c=SPOTS_F.slice(0,FRONT.length).filter(function(s){ return !USER.some(function(o){ return o!==p && Math.hypot(o.pos.x-s.x,o.pos.z-s.z)<o.R+p.R+0.25; }); }); return c.length ? c[Math.floor(Math.random()*c.length)] : null; }
-// 散步：每 25～60 秒，沿步道往前走 9～14 公尺，停下聞一聞，再走回鏡頭前方
+// 散步：鏡頭停著時，每 25～60 秒沿步道往前走 9～14 公尺，停下聞一聞，再走回鏡頭前方
 var STROLL_MIN=25, STROLL_MAX=60;
 function strollTick(p,auto){ var S=p.stroll;
   if(S){ if(p.st==='walk') return; if(p.st!=='rest'){ p.stroll=null; return; }
@@ -897,14 +954,36 @@ function strollTick(p,auto){ var S=p.stroll;
     p.stroll=null; p.nextStroll=SIMT+STROLL_MIN+Math.random()*(STROLL_MAX-STROLL_MIN); return; }
   if(!auto || p.st!=='rest' || p.fid) return;
   if(p.nextStroll==null) p.nextStroll=SIMT+10+Math.random()*20;
-  if(SIMT>=p.nextStroll){ p.nextStroll=SIMT+12; var s=CAM.s+9+Math.random()*5, q0=pathPos(MAINP,s), t=pathTan(MAINP,s), lat=(Math.random()-0.5)*0.6, x=q0.x-t.z*lat, z=q0.z+t.x*lat;
-    if(standable(x,z,p.R) && petGoTo(p,x,z)){ p.spot={id:'stroll', name:'步道前方', x:x, z:z, kind:'sit', ry:Math.atan2(-t.z,t.x)}; p.stroll={ph:'out'}; } return; }
-  if(SIMT>=p.followAt){ p.followAt=SIMT+1.5; var ds=aheadOf(p), side=circD(CLR,p.pos.x,p.pos.z)<0 || circD(NOOK,p.pos.x,p.pos.z)<0; // 跟在鏡頭前方：走到鏡頭後面或離太遠就回來
-    if(ds<2.0 || (ds>17 && !side)){ var f=frontFree(p); if(f) goSpot(p,f); } } }
-function stepPets(dt,auto){
+  if(SIMT>=p.nextStroll){ p.nextStroll=SIMT+12; var s=clamp(CAM.s+FDIR*(9+Math.random()*5),0,S_MAIN-0.3), q0=pathPos(MAINP,s), t=pathTan(MAINP,s), lat=(Math.random()-0.5)*0.6, x=q0.x-t.z*lat, z=q0.z+t.x*lat;
+    if(standable(x,z,p.R) && petGoTo(p,x,z)){ p.spot={id:'stroll', name:'步道前方', x:x, z:z, kind:'sit', ry:Math.atan2(-t.z,t.x)}; p.stroll={ph:'out'}; } } }
+// 跟隨（12-24 第四版）：鏡頭在走時每 0.5 秒檢查，前方不到 4.6 公尺（快被追上）或跑到後面、太遠，就跑到鏡頭前方的空位；落後 14 公尺以上先分段追（每段 12 公尺）
+// 鏡頭停著時同第二版：前方 <2 或 >17 公尺才回來。跑步＝同一格裡多推進幾步（4 倍，約 3.1 公尺／秒，比自動走的 2.7 快），位置仍只經 petStep
+var CAM_LAST={s:-99, t:-99}, RUN_N=4;
+function camMoving(){ return !!AUTO || SIMT-CAM_LAST.t<1.2; }
+function followTick(p){ if(p.st==='drag' || MODE!=='forest' || SIMT<p.followAt) return; var mv=camMoving(); p.followAt=SIMT+(mv?0.5:1.5);
+  var ds=aheadOf(p), side=circD(CLR,p.pos.x,p.pos.z)<0 || circD(NOOK,p.pos.x,p.pos.z)<0;
+  if(mv){ if(ds>=4.6 && ds<=12) return; if(p.st==='walk' && p.spot && p.spot.id.charAt(0)==='f'){ var a2=(sOnTrail(p.spot.x,p.spot.z)-CAM.s)*FDIR; if(a2>=4.6 && a2<=12) return; } } // 正在跑向的點還在前方，不必重找
+  else if(!(ds<2.0 || (ds>17 && !side))) return;
+  if(p.st==='rest' && !mv && p.stroll) return; p.stroll=null;
+  var sp=null;
+  if(ds<-14){ var q=pathPos(MAINP,clamp(sOnTrail(p.pos.x,p.pos.z)+FDIR*12,0,S_MAIN-0.3)); sp={id:'fchase', name:'步道', x:q.x, z:q.z, kind:'sit', ry:DOWN}; }
+  else sp=frontFree(p);
+  if(sp && goSpot(p,sp)) p.run=mv || ds<0 || ds>17; }
+// 補位（唯一的瞬間移動，且只在看不到時）：鏡頭在走、寵物離鏡頭超過 30 公尺、牠和補位點都在畫面外，才放到鏡頭身後 3 公尺的步道上，再跑到前面
+var CATCH_D=30;
+function inView(x,y,z){ var v=_bp.set(x,y,z).project(camera); return v.z<1 && Math.abs(v.x)<=1.1 && Math.abs(v.y)<=1.1; }
+function catchUp(p){ if(p.st==='drag' || !camMoving()) return; var cp=camera.position; if(Math.hypot(p.pos.x-cp.x,p.pos.z-cp.z)<CATCH_D || inView(p.pos.x,p.pos.y+0.3,p.pos.z)) return;
+  var s=MODE==='summit' ? S_MAIN-7 : clamp(CAM.s-FDIR*3,0,S_MAIN-0.3), q=pathPos(MAINP,s), y=groundY(q.x,q.z); if(inView(q.x,y+0.3,q.z) || !standable(q.x,q.z,p.R) || !reachable(q.x,q.z,p.R)) return;
+  if(USER.some(function(o){ return o!==p && Math.hypot(o.pos.x-q.x,o.pos.z-q.z)<o.R+p.R+0.2; })) return;
+  var fx=p.pos.x, fz=p.pos.z; if(!petPlaceAt(p,q.x,q.z)) return; settle(p,null); p.followAt=SIMT; p.run=true;
+  TELE.push({t:+SIMT.toFixed(2), i:USER.indexOf(p), from:[+fx.toFixed(2),+fz.toFixed(2)], x:+p.pos.x.toFixed(2), z:+p.pos.z.toFixed(2), s:+CAM.s.toFixed(1)}); }
+function stepPets(dt,auto){ if(Math.abs(CAM.s-CAM_LAST.s)>0.02){ CAM_LAST.s=CAM.s; CAM_LAST.t=SIMT; }
+  var sh=shelterOn(); if(sh!==SHELTER) assignRain();
   USER.forEach(function(p){
-    petUpdate(p,dt,auto && !RAINY && !p.stroll);
-    if(RAINY) rainIdle(p,auto); else if(p.st!=='drag' && MODE==='forest') strollTick(p,auto); // 至高點：只在平台、岩頂的休息點之間閒晃（共用程式），不散步、不跟隨
+    var n=(p.run && p.st==='walk') ? RUN_N : 1; if(p.st!=='walk') p.run=false;
+    for(var k=0;k<n;k++){ petUpdate(p,dt,auto && !sh && !p.stroll); if(p.st!=='walk') break; }
+    if(sh) rainIdle(p,auto); else if(p.st!=='drag' && MODE==='forest'){ followTick(p); if(!camMoving()) strollTick(p,auto); } // 至高點：只在平台、岩頂的休息點之間閒晃（共用程式），不散步、不跟隨
+    if(!sh) catchUp(p);
     homeTick(p); });
 }
 
@@ -951,16 +1030,17 @@ window.addEventListener('pointerdown', function(){ if(AUD.waitTap && AUD.ctx){ A
 
 // ════════ 操作：拖曳環顧、滾輪／雙指前後走、點告示牌看照片、點寵物選取、點地面叫寵物過去 ════════
 function hintUI(){ document.getElementById('hint').textContent = MODE==='summit'
-    ? (isTouch ? '拖曳環顧四周・雙指往內捏或按「回林間」下山・點寵物選取' : '拖曳環顧四周・滾輪往後或按「回林間」下山・點寵物選取、點平台叫牠過去')
-    : (isTouch ? '拖曳環顧・雙指開合沿步道前後走・點告示牌看照片・點寵物選取' : '拖曳環顧四周・滾輪沿步道前後走・點告示牌看照片・點寵物選取、點地面叫牠過去'); }
+    ? (isTouch ? '拖曳環顧四周・雙指往內捏或按「回林間」走下山・點寵物選取' : '拖曳環顧四周・滾輪往後或按「回林間」走下山・點寵物選取、點平台叫牠過去')
+    : (isTouch ? '拖曳環顧・雙指開合沿步道前後走・按「登頂」一路走上山・點寵物選取' : '拖曳環顧四周・滾輪沿步道前後走・按「登頂」一路走上山・點寵物選取、點地面叫牠過去'); }
 var ray=new T.Raycaster(), ndc=new T.Vector2();
 function rayAt(cx0,cy0){ ndc.set(cx0/innerWidth*2-1, -(cy0/innerHeight)*2+1); ray.setFromCamera(ndc,camera); }
-function walkMeshes(){ return MODE==='summit' ? [deckMesh,sumGround] : [terrain]; } // 點地面、抱著移動用的地面（射線不看 visible，要依所在區挑）
+function visL(){ var o=[]; for(var i=0;i<arguments.length;i++){ var a=arguments[i]; (a.list||[a]).forEach(function(m){ if(m.visible && (m.parent!==sumG || sumG.visible)) o.push(m); }); } return o; } // 射線不看 visible：只挑目前有畫的分段
+function walkMeshes(){ return visL(terrB,deckMesh); } // 點地面、抱著移動用的地面
 function petHitAt(cx0,cy0){ rayAt(cx0,cy0); var hs=ray.intersectObjects(USER.map(function(p){ return p.hit; }),false); if(!hs.length) return null;
-  var f=ray.intersectObjects(MODE==='summit'?[sumGround,sumTrunk,sumProps]:[terrain,trunkMesh,propsMesh,boardMesh],false); if(f.length && f[0].distance<hs[0].distance-0.05) return null; return hs[0].object.userData.pet; }
+  var f=ray.intersectObjects(visL(terrB,trunkMesh,propsMesh,boardMesh,sumTrunk,sumProps),false); if(f.length && f[0].distance<hs[0].distance-0.05) return null; return hs[0].object.userData.pet; }
 // 點到的東西：告示牌（開照片）／地面（叫寵物過去；點到樹或石頭就用後面的地面點）
-function tapTarget(cx0,cy0){ rayAt(cx0,cy0); var sm=MODE==='summit', hs=ray.intersectObjects(sm?[sumProps,sumTrunk,deckMesh,sumGround]:[boardMesh,trunkMesh,propsMesh,terrain],false); if(!hs.length) return null;
-  if(!sm && hs[0].object===boardMesh) return {board:true};
+function tapTarget(cx0,cy0){ rayAt(cx0,cy0); var hs=ray.intersectObjects(visL(boardMesh,trunkMesh,propsMesh,terrB,sumProps,sumTrunk,deckMesh),false); if(!hs.length) return null;
+  if(hs[0].object===boardMesh) return {board:true};
   var g=ray.intersectObjects(walkMeshes(),false); return g.length ? {ground:{x:g[0].point.x, z:g[0].point.z}} : null; }
 function selPet(){ return USER.indexOf(PET_SEL)>=0 ? PET_SEL : USER[0]; }
 var toastT=0;
@@ -970,7 +1050,7 @@ function noteInteract(){ lastInteract=performance.now(); USER.forEach(function(p
 function onGroundTap(x,z){ var pet=selPet(); if(!pet) return false; noteInteract(); pet.stroll=null; return petGoTo(pet,x,z); }
 function lookK(){ return camera.fov*Math.PI/180/Math.max(1,innerHeight); } // 拖過整個畫面高度＝轉一個視角
 var down=null, drag=null, look=null, pinch=null, PTRS={};
-canvas.addEventListener('pointerdown', function(e){ noteInteract(); if(TR) return; if(HOVER && e.pointerType!=='mouse') setHover(false); // 登頂／下山途中不接受操作
+canvas.addEventListener('pointerdown', function(e){ noteInteract(); stopAuto(); if(HOVER && e.pointerType!=='mouse') setHover(false); // 自動走的途中按下畫面就停下（交還控制）
   PTRS[e.pointerId]={x:e.clientX, y:e.clientY}; var ids=Object.keys(PTRS);
   if(ids.length>=2){ if(drag){ dragDrop(drag); drag=null; } down=null; look=null; var a=PTRS[ids[0]], b=PTRS[ids[1]]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y), s:CAM.sT}; return; } // 雙指：開合沿步道前後走
   if(e.button!==0 || e.metaKey || e.ctrlKey) return;
@@ -995,14 +1075,18 @@ window.addEventListener('pointerup', function(e){ if(ptrEnd(e)) return; if(!down
 window.addEventListener('pointercancel', function(e){ delete PTRS[e.pointerId]; if(drag){ dragDrop(drag); drag=null; } down=null; look=null; pinch=null; });
 canvas.addEventListener('wheel', function(e){ e.preventDefault(); noteInteract(); camWalk(-clamp(e.deltaY,-120,120)*0.01); }, {passive:false});
 window.addEventListener('keydown', function(e){ if(SS.open){ if(e.key==='Escape') ssClose(); else if(e.key==='ArrowLeft' && !SS.mng) ssShow(SS.k-1); else if(e.key==='ArrowRight' && !SS.mng) ssShow(SS.k+1); return; } noteInteract();
+  if(e.key==='Escape' || /^Arrow/.test(e.key)) stopAuto(); // 自動走的途中按方向鍵或 Esc 就停下（焦點在按鈕上也算）
   if(e.key==='Escape') togglePanel(false);
   if(e.target!==canvas && e.target!==document.body) return;
   if(e.key==='ArrowLeft') CAM.yawT+=0.12; else if(e.key==='ArrowRight') CAM.yawT-=0.12; else if(e.key==='ArrowUp') camWalk(0.6); else if(e.key==='ArrowDown') camWalk(-0.6); });
 document.getElementById('bReset').addEventListener('click', function(){ resetView(); noteInteract(); });
 document.getElementById('bPhoto').addEventListener('click', function(e){ e.stopPropagation(); ssOpen(); });
 var bSum=document.getElementById('bSum'); // 登頂／回林間
-function sumUI(){ var s=MODE==='summit'; bSum.textContent=s?'回林間':'登頂'; bSum.setAttribute('aria-label',s?'下山，回到林間步道':'登上至高點的觀景平台'); bSum.title=s?'回林間':'登頂'; bSum.disabled=!!TR; }
-bSum.addEventListener('click', function(e){ e.stopPropagation(); if(MODE==='summit') goForest(); else goSummit(); });
+// 按鈕：自動走的途中顯示「停下」；在至高點（或往下走時停在半路）顯示「回林間」，其餘「登頂」
+function sumWant(){ return MODE==='summit' || (CAM.s>=S_END-0.3) ? 'down' : 'up'; }
+function sumUI(){ var t, a; if(AUTO){ t='停下'; a='停在步道上'; } else if(sumWant()==='down'){ t='回林間'; a='沿步道走下山，回到林間'; } else { t='登頂'; a='沿步道一路走上至高點的觀景平台'; }
+  bSum.textContent=t; bSum.setAttribute('aria-label',a); bSum.title=t; bSum.disabled=false; }
+bSum.addEventListener('click', function(e){ e.stopPropagation(); if(AUTO){ stopAuto(); return; } if(sumWant()==='down') goForest(); else goSummit(); });
 var bInfo=document.getElementById('bInfo');
 function togglePanel(on){ var p=document.getElementById('info'); on = on==null ? !p.classList.contains('show') : on; p.classList.toggle('show',on); bInfo.setAttribute('aria-expanded',on?'true':'false'); }
 bInfo.addEventListener('click', function(){ togglePanel(); });
@@ -1018,7 +1102,7 @@ function glowTick(dt,now){ var tS=now/1000, br=reduceMotion?0.6:0.5-0.5*Math.cos
   if(HOVER && !SS.open){ var v=BOARD.top.clone().project(camera), on=v.z<1 && Math.abs(v.x)<0.95 && Math.abs(v.y)<0.95;
     if(on){ pillEl.style.left=((v.x+1)/2*innerWidth).toFixed(1)+'px'; pillEl.style.top=((1-v.y)/2*innerHeight).toFixed(1)+'px'; } pillEl.classList.toggle('on',on); }
   else pillEl.classList.remove('on'); }
-function hoverAt(x,y){ var h=false; if(!SS.open && !down && MODE==='forest' && !TR){ rayAt(x,y); var hb=ray.intersectObject(boardMesh,false); if(hb.length){ var hs=ray.intersectObjects([trunkMesh,propsMesh,terrain],false); h=!hs.length || hs[0].distance>hb[0].distance; } } // 先只測告示牌，打中才檢查前面有沒有東西擋住
+function hoverAt(x,y){ var h=false; if(!SS.open && !down && boardMesh.visible){ rayAt(x,y); var hb=ray.intersectObject(boardMesh,false); if(hb.length){ var hs=ray.intersectObjects(visL(trunkMesh,propsMesh,terrB),false); h=!hs.length || hs[0].distance>hb[0].distance; } } // 先只測告示牌，打中才檢查前面有沒有東西擋住
   setHover(h); return h; }
 var hovQ=null; canvas.addEventListener('pointermove', function(e){ if(e.pointerType!=='mouse' || down) return; if(!hovQ) requestAnimationFrame(function(){ var q0=hovQ; hovQ=null; if(q0) hoverAt(q0.x,q0.y); }); hovQ={x:e.clientX, y:e.clientY}; });
 canvas.addEventListener('pointerleave', function(){ setHover(false); });
@@ -1100,6 +1184,11 @@ document.getElementById('ssMng').addEventListener('click', function(){ SS.mng=!S
 
 // ════════ 迴圈：互動後 30 秒內全速，其餘約 30fps（雨、寵物仍在動）；分頁隱藏一律停 ════════
 var running=false, lastT=0, lastDraw=0, frames=0, ctxLost=false, disposed=false, idleFrames=0, SIMT=0;
+// 雲海慢慢飄、上下起伏（整個網格平移，每片相位不同）；減少動態時不動
+function cloudTick(){ if(!cloudG.visible) return; var t=reduceMotion?0:SIMT; CLOUD_M.forEach(function(m,i){ m.position.set(Math.sin(t*0.017+i*1.3)*3.2, CLOUD_Y+Math.sin(t*0.23+i*1.7)*0.35, Math.cos(t*0.013+i*0.7)*2.6); }); valleyMesh.position.y=CLOUD_Y*0.3; }
+// 霧依距離算（不是依深度）：轉頭時邊緣的東西不會忽隱忽現，分段隱藏剛好在霧的遠端之外（three 的 fog_vertex 換成到鏡頭的距離）
+function rangeFog(root){ root.traverse(function(o){ var ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; ms.forEach(function(m){ if(m.userData.rf) return; m.userData.rf=1;
+  m.onBeforeCompile=function(sh){ sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif'); }; m.customProgramCacheKey=function(){ return 'rf'; }; m.needsUpdate=true; }); }); }
 var FULL_MS=30000, SLOW_MS=1000/30;
 function renderOnce(){ if(document.hidden||ctxLost||disposed) return; renderer.render(scene,camera); frames++; }
 function kick(){ if(running||document.hidden||ctxLost||disposed) return; running=true; lastT=performance.now(); requestAnimationFrame(tick); }
@@ -1110,13 +1199,13 @@ function tick(now){
   var dt=Math.min(0.05,(now-lastT)/1000); lastT=now; lastDraw=now;
   SIMT+=dt; var auto=!reduceMotion && since<PET_AUTO_MS;
   PS.active=!reduceMotion;
-  var camMoving=camTick(dt);
+  var camMoving=camTick(dt); if(AUTO) lastInteract=now; // 自動走的途中維持全速
   stepPets(dt,auto);
   glowTick(dt,now);
   USER.forEach(petApply);
-  rainTick(dt); ffTick();
+  rainTick(dt); ffTick(); cloudTick();
   renderer.render(scene,camera); frames++;
-  if(reduceMotion){ var busy=drag || USER.some(function(p){ return p.st==='walk'; }) || camMoving || !!TR; if(busy) idleFrames=0; else idleFrames++; if(idleFrames>=8){ running=false; return; } }
+  if(reduceMotion){ var busy=drag || USER.some(function(p){ return p.st==='walk'; }) || camMoving || !!AUTO; if(busy) idleFrames=0; else idleFrames++; if(idleFrames>=8){ running=false; return; } }
   requestAnimationFrame(tick);
 }
 setInterval(function(){ if(document.hidden||disposed) return; var ph=PH, wx=WX; applySky(); if(ph!==PH||wx!==WX) kick(); }, 60e3); // 每分鐘檢查時段與天氣
@@ -1169,9 +1258,9 @@ window.__mountain={
   audio:function(){ var c=AUD.ctx; return {on:AUD.on, created:!!c, state:c?c.state:null, playing:!!c && c.state==='running', gain:AUD.master?AUD.master.gain.value:0, rain:AUD.rainG?AUD.rainG.gain.value:0, target:audVol(), made:AUD.made, closed:AUD.closed, birds:AUD.birds}; },
   sound:function(on){ toggleSound(on); return AUD.on; },
   frames:function(){ return frames; }, running:function(){ return running; },
-  cam:function(){ return {s:CAM.s, yaw:CAM.yaw, pitch:CAM.pitch, sT:CAM.sT, yawT:CAM.yawT, pitchT:CAM.pitchT, s0:CAM_S0, s1:CAM_S1, x:camera.position.x, y:camera.position.y, z:camera.position.z, fov:camera.fov, near:camera.near}; },
+  cam:function(){ return {p:+climbP().toFixed(3), k:+((CAM.s-CAM_DEF)/(S_END-CAM_DEF)).toFixed(3), s:CAM.s, yaw:CAM.yaw, pitch:CAM.pitch, sT:CAM.sT, yawT:CAM.yawT, pitchT:CAM.pitchT, s0:CAM_S0, s1:CAM_S1, x:camera.position.x, y:camera.position.y, z:camera.position.z, fov:camera.fov, near:camera.near}; },
   camSet:function(yawDeg,pitchDeg,s){ camSet(yawDeg!=null?yawDeg*Math.PI/180:null, pitchDeg!=null?pitchDeg*Math.PI/180:null, s); renderOnce(); return this.cam(); },
-  camStep:function(sec){ var n=Math.round(sec*30); for(var k=0;k<n;k++) camTick(1/30); renderOnce(); return this.cam(); },
+  camStep:function(sec){ var n=Math.round(sec*30); for(var k=0;k<n;k++){ SIMT+=1/30; camTick(1/30); } renderOnce(); return this.cam(); },
   resetView:function(){ resetView(); renderOnce(); },
   openPhotos:function(){ return ssOpen(); }, closeShow:function(){ return ssClose(); },
   show:function(){ return {open:SS.open, n:SS.list.length, k:SS.k, idb:SS.idb, mng:SS.mng, busy:SS.busy, confirm:SS.confirm, rounds:SS.rounds, ids:SS.list.map(function(r){ return r.id; }), shops:SS.list.map(function(r){ return r.shop; }), title:document.getElementById('ssTtl').textContent, empty:document.getElementById('ssEmptyTxt').textContent}; },
@@ -1180,15 +1269,22 @@ window.__mountain={
   hoverAt:function(x,y){ return hoverAt(x,y); }, hover:function(){ return HOVER; }, glow:function(){ return {a:+GLOW.a.toFixed(3), vis:boardGlow.visible, op:+boardGlow.material.opacity.toFixed(3)}; },
   glowStep:function(sec){ var n=Math.round(sec*30), t=performance.now(); for(var k=0;k<n;k++){ SIMT+=1/30; glowTick(1/30,t+k*33.3); } renderOnce(); },
   pill:function(){ return {on:pillEl.classList.contains('on'), text:pillEl.textContent, x:parseFloat(pillEl.style.left), y:parseFloat(pillEl.style.top)}; },
-  meshStats:function(){ var o={n:0, tris:0, trunk:0, canopy:0, props:0, fern:0, terrain:0, summit:0}; scene.traverseVisible(function(m){ if(!m.isMesh) return; var inS=false; m.traverseAncestors(function(a){ if(a===sumG) inS=true; }); var g=m.geometry, t=(g.index?g.index.count:g.attributes.position.count)/3; o.n++; o.tris+=t; if(m===trunkMesh) o.trunk+=t; if(m===canopyMesh) o.canopy+=t; if(m===propsMesh) o.props+=t; if(m===fernMesh) o.fern+=t; if(m===terrain) o.terrain+=t; if(inS) o.summit+=t; }); for(var k in o) o[k]=Math.round(o[k]); return o; },
+  meshStats:function(){ var o={n:0, tris:0, trunk:0, canopy:0, props:0, fern:0, terrain:0, summit:0, pano:0, cloud:0, bands:[]}; function inL(L,m){ return L.list.indexOf(m)>=0; } scene.traverseVisible(function(m){ if(!m.isMesh) return; var inS=false, inP=false, inC=false; m.traverseAncestors(function(a){ if(a===sumG) inS=true; if(a===panoG) inP=true; if(a===cloudG) inC=true; }); var g=m.geometry, t=(g.index?g.index.count:g.attributes.position.count)/3; o.n++; o.tris+=t; if(inL(trunkMesh,m)) o.trunk+=t; if(inL(canopyMesh,m)) o.canopy+=t; if(inL(propsMesh,m)) o.props+=t; if(inL(fernMesh,m)) o.fern+=t; if(inL(terrB,m)) o.terrain+=t; if(inS) o.summit+=t; if(inP) o.pano+=t; if(inC) o.cloud+=t; if(m.userData.band!=null && o.bands.indexOf(m.userData.band)<0) o.bands.push(m.userData.band); }); o.bands.sort(function(a,b){ return a-b; }); for(var k in o) if(k!=='bands') o[k]=Math.round(o[k]); return o; },
   render:function(){ USER.forEach(petApply); renderOnce(); },
-  // 至高點（12-22 第三版）：mode／過渡／換區放置紀錄；goSummit、goForest 開始過渡；trStep 同步推進過渡；walk 模擬滾輪前後走
-  summit:function(){ return {mode:MODE, tr:TR?{dir:TR.dir, ph:TR.swapped?'B':'A', t:+TR.t.toFixed(2)}:null, wh:+WH.toFixed(3), btn:bSum.textContent, disabled:bSum.disabled, tele:TELE.slice(), hint:document.getElementById('hint').textContent, far:camera.far, fog:[+scene.fog.near.toFixed(2),+scene.fog.far.toFixed(2)], sub:document.getElementById('sub').textContent}; },
+  // 至高點（12-24 第四版）：mode、自動走、補位紀錄（tele）；goSummit、goForest 開始自動走；autoStep（舊名 trStep）同步推進；walk 模擬滾輪前後走；walkTo(0～1) 直接站到上山進度的某一點
+  summit:function(){ return {mode:MODE, auto:AUTO?{to:+AUTO.to.toFixed(2), v:+AUTO.v.toFixed(2)}:null, p:+CLIMB.p.toFixed(3), sky:+SKYK.toFixed(3), btn:bSum.textContent, disabled:bSum.disabled, tele:TELE.slice(), hint:document.getElementById('hint').textContent, far:camera.far, fog:[+scene.fog.near.toFixed(2),+scene.fog.far.toFixed(2)], sub:document.getElementById('sub').textContent}; },
   goSummit:function(){ return goSummit(); }, goForest:function(){ return goForest(); },
-  trStep:function(sec,log){ var n=Math.round(sec*30), L=[]; for(var k=0;k<n && TR;k++){ SIMT+=1/30; camTick(1/30); stepPets(1/30,true); if(log) L.push({p:USER.map(function(p){ return [p.pos.x,p.pos.y,p.pos.z,p.st,p.R]; }), t:TELE.length, mode:MODE}); } USER.forEach(petApply); renderOnce(); return log ? L : this.summit(); },
+  route:function(){ return {s0:CAM_S0, sDef:CAM_DEF, s1:CAM_S1, sClimb:S_C0, sMain:S_MAIN, sEnd:S_END, sSummit:S_SUMMODE, len:+(S_END-CAM_DEF).toFixed(2), autoV:V_AUTO}; },
+  path:function(n){ n=n||40; var o=[]; for(var k=0;k<=n;k++){ var s=lerp(CAM_DEF,S_END,k/n), c=camPos(s); o.push({k:k/n, s:+s.toFixed(2), x:+c.x.toFixed(2), y:+c.y.toFixed(2), z:+c.z.toFixed(2)}); } return o; },
+  sOf:function(p){ return lerp(CAM_DEF,S_END,clamp(p,0,1)); },
+  walkTo:function(p,yawDeg,pitchDeg){ stopAuto(); var s=lerp(CAM_DEF,S_END,clamp(p,0,1)); camSet(yawDeg!=null?yawDeg*Math.PI/180:trailYaw(s), pitchDeg!=null?pitchDeg*Math.PI/180:0.05, s); renderOnce(); return this.cam(); },
+  stopAuto:function(){ return stopAuto(); }, auto:function(){ return AUTO?{to:AUTO.to, v:AUTO.v}:null; },
+  autoStep:function(sec,log){ return this.trStep(sec,log); },
+  frame:function(n){ for(var k=0;k<(n||1);k++){ SIMT+=1/30; camTick(1/30); stepPets(1/30,true); } USER.forEach(petApply); }, // 照迴圈順序推進 n 格（不論是否自動走、不畫）
+  trStep:function(sec,log){ var n=Math.round(sec*30), L=[]; for(var k=0;k<n && AUTO;k++){ SIMT+=1/30; camTick(1/30); stepPets(1/30,true); if(log) L.push({p:USER.map(function(p){ return [p.pos.x,p.pos.y,p.pos.z,p.st,p.R]; }), t:TELE.length, mode:MODE}); } USER.forEach(petApply); renderOnce(); return log ? L : this.summit(); },
   teleN:function(){ return TELE.length; }, mode:function(){ return MODE; },
   walk:function(ds){ camWalk(ds); return this.summit(); },
-  sumInfo:function(){ return {sum:SUM, deck:SDECK, shelter:SSHEL, trig:STRIG, view:SUMV, eye:[SEYE.x,SEYE.y,SEYE.z], walk:SWALK, spots:SUM_SPOTS.map(function(s){ return {id:s.id,x:s.x,z:s.z,kind:s.kind}; }), rain:SUM_RAIN.map(function(s){ return {id:s.id,x:s.x,z:s.z}; }), veg:SVEG, trees:STREES.map(function(t){ return {x:t.x,z:t.z,r:t.r,H:t.H}; }), ridges:RIDGE_D, sky:{stars:starMesh.visible, town:townMesh.visible, sun:sunDisc.visible, halo:sunHalo.map(function(m){ return [m.visible,'#'+m.material.color.getHexString(),m.position.toArray().map(function(v){ return +v.toFixed(1); }),m.geometry.attributes.color.count]; }), disc:sunDisc.position.toArray().map(function(v){ return +v.toFixed(1); }), thick:puffMesh2.visible, seaY:seaMesh.position.y}}; },
+  sumInfo:function(){ return {sum:SUM, deck:SDECK, shelter:SSHEL, trig:STRIG, view:SUMV, eye:[SEYE.x,SEYE.y,SEYE.z], walk:SWALK, spots:SUM_SPOTS.map(function(s){ return {id:s.id,x:s.x,z:s.z,kind:s.kind}; }), rain:SUM_RAIN.map(function(s){ return {id:s.id,x:s.x,z:s.z}; }), veg:SVEG, clouds:CLOUD_M.map(function(m){ return Math.round(m.geometry.attributes.position.count/3); }), valley:Math.round(valleyMesh.geometry.attributes.position.count/3), thick:cloudThick.visible, ridges:RIDGE_D, sky:{stars:starMesh.visible, town:townMesh.visible, sun:sunDisc.visible, halo:sunHalo.map(function(m){ return [m.visible,'#'+m.material.color.getHexString(),m.position.toArray().map(function(v){ return +v.toFixed(1); }),m.geometry.attributes.color.count]; }), disc:sunDisc.position.toArray().map(function(v){ return +v.toFixed(1); }), cloudY:CLOUD_Y}}; },
   sumWalk:function(x,z,R){ return sumWalk(x,z,R||0); }, sumGY:function(x,z){ return sumGY(x,z); }
 };
 
@@ -1196,6 +1292,7 @@ window.__mountain={
 resize();
 resetView();
 initPets();
+rangeFog(scene);
 hintUI(); sumUI();
 applySky();
 renderer.shadowMap.needsUpdate=true;
