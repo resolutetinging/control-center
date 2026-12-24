@@ -481,8 +481,8 @@ function cleanRoom(o){
   if(isObj(o.unlocked)) UNLOCK_IDS.forEach(function(id){ if(okDate(o.unlocked[id])) r.unlocked[id]=o.unlocked[id]; });
   if(isObj(o.max)) ['learned','oasis','sleepGood'].forEach(function(k){ var n=numIn(o.max[k],0,99999); if(n!==null) r.max[k]=Math.floor(n); });
   if(Array.isArray(o.toastSeen)) r.toastSeen=o.toastSeen.filter(function(id){ return UNLOCK_IDS.indexOf(id)>=0; }).filter(function(id,i,a){ return a.indexOf(id)===i; });
-  // 12-24 命理學習教室的 Notion 網址（island-study.html 寫入）：保留，但只收 https 且主機為 notion.so／www.notion.so／*.notion.site、長度 ≤500，不合格就丟棄
-  var nu=o.notionStudyUrl; if(typeof nu==='string' && nu.length<=500 && /^https:\/\//i.test(nu)){ try{ var U=new URL(nu), hn=U.hostname.toLowerCase(); if(U.protocol==='https:' && !U.username && !U.password && (hn==='notion.so'||hn==='www.notion.so'||/^[a-z0-9-]+\.notion\.site$/.test(hn))) r.notionStudyUrl=nu; }catch(e){} }
+  // 12-24 命理學習教室的 Notion 網址（island-astrology.html 寫入）：保留，但只收 https 且主機為 notion.so／www.notion.so／*.notion.site、長度 ≤500，不合格就丟棄
+  var nu=o.notionAstrologyUrl; if(typeof nu==='string' && nu.length<=500 && /^https:\/\//i.test(nu)){ try{ var U=new URL(nu), hn=U.hostname.toLowerCase(); if(U.protocol==='https:' && !U.username && !U.password && (hn==='notion.so'||hn==='www.notion.so'||/^[a-z0-9-]+\.notion\.site$/.test(hn))) r.notionAstrologyUrl=nu; }catch(e){} }
   return r;
 }
 function cleanDev(o){
@@ -520,7 +520,7 @@ var ISLANDS=[
   {id:'beach', name:'沙灘', url:BEACH_URL, key:'beachkey', icon:'beach', mx:206, my:96, cond:'露營場累積 '+BEACH_NEED+' 分鐘', prog:function(m){ return {have:m.campMin||0, need:BEACH_NEED, unit:'分鐘'}; }},
   {id:'mountain', name:'山徑', url:MTN_URL, key:'mtnkey', icon:'mountain', mx:44, my:38, cond:'房間造訪累積 '+MTN_NEED+' 天', prog:function(m){ return {have:m.visits||0, need:MTN_NEED, unit:'天'}; }}, // v1.12 第四座島：爬山步道
   {id:'coffee', name:'咖啡聚落', url:'island-coffee.html', key:'', icon:'coffee', mx:212, my:34, cond:'不需鑰匙'}, // v1.11 key 為空字串＝不需鑰匙、永遠解鎖（不進 UNLOCK_IDS／GROW）
-  {id:'study', name:'命理學習教室', url:'island-study.html', key:'', icon:'study', mx:108, my:122, sz:0.78, cond:'不需鑰匙'} // v1.15 第五座島：不需鑰匙（12-24 主對話定、使用者可改）；sz＝小地圖島塊縮放（放在房間→沙灘連線下方，不擋連線）
+  {id:'astrology', name:'命理學習教室', url:'island-astrology.html', key:'', icon:'astrology', mx:108, my:122, sz:0.78, cond:'不需鑰匙'} // v1.15 第五座島：不需鑰匙（12-24 主對話定、使用者可改）；sz＝小地圖島塊縮放（放在房間→沙灘連線下方，不擋連線）
 ];
 function islandOpen(s){ return !s.key || !!(GROW && GROW[s.key]); } // v1.11 key 空＝永遠可去
 function doorOpts(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, url:s.url}; }); } // v1.9 大門可去的小島（只有小島鑰匙時＝只有露營場，行為同 v1.8）；v1.10 改讀 ISLANDS
@@ -2019,7 +2019,7 @@ var ISLE_ICON={ // 圖示：(父節點, 中心 x, 中心 y, 是否灰階)；一�
     imapPoly(g,[[x+5,y-18],[x+1.5,y-11],[x+6,y-12.5]], imapCol(C.paper,1,gr)); imapPoly(g,[[x+5,y-18],[x+6,y-12.5],[x+8.5,y-11.5]], imapCol(C.paper,0.86,gr));
     sv('polyline',{points:[[x-4,y+9],[x+2,y+5],[x-1,y+1],[x+4,y-4],[x+3,y-8]].map(function(p){ return p.join(','); }).join(' '), style:'fill:none;stroke:'+imapCol(C.paperW||C.paper,0.95,gr)+';stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round'},g);
   },
-  study:function(g,x,y,gr){ // v1.15 命理學習教室：台階＋寬而低的講堂（四根柱子、兩坡屋頂）
+  astrology:function(g,x,y,gr){ // v1.15 命理學習教室：台階＋寬而低的講堂（四根柱子、兩坡屋頂）
     imapBox(g,x,y+3,12,6,1.6,C.tan,C.paper,gr);
     imapBox(g,x,y+1.5,10,4.5,4.6,C.paper,C.tan,gr,2.2);
     [-7,-2.4,2.4,7].forEach(function(u){ var P=function(uu,z){ return imapIso(x,y+1.5,uu,4.6,z); }; imapPoly(g,[P(u-0.7,0),P(u+0.7,0),P(u+0.7,4.1),P(u-0.7,4.1)], imapCol(C.wood,0.95,gr)); });
@@ -2028,7 +2028,7 @@ var ISLE_ICON={ // 圖示：(父節點, 中心 x, 中心 y, 是否灰階)；一�
 };
 var ISLE_GROUND={ camp:function(){ return [C.leafL, C.wood]; }, beach:function(){ return [imapMix(C.cream,C.gold,0.28), C.tan]; },
   coffee:function(){ return [imapMix(C.cream,C.tan,0.35), C.woodD]; }, mountain:function(){ return [C.greenL, C.tan]; },
-  study:function(){ return [imapMix(C.paper,C.tan,0.3), C.woodD]; } }; // 島的頂面／側面色（取各島場景主色的色調版）
+  astrology:function(){ return [imapMix(C.paper,C.tan,0.3), C.woodD]; } }; // 島的頂面／側面色（取各島場景主色的色調版）
 function imapCond(s){ var pr=s.prog?s.prog(GROW.m||{}):null; return s.name+'（還沒解鎖）：'+s.cond+(pr?'・目前 '+Math.min(pr.have,pr.need)+'／'+pr.need+' '+pr.unit:''); }
 function imapFt(txt){ IMAP.ft.textContent=txt||IMAP.hint; }
 function imapBuild(){ // 只在可去的島清單或色調改變時重畫（不是每格）
