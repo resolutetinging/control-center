@@ -189,7 +189,7 @@ function createNav(o){
 
 
 // ════════ 寵物（造型與姿勢照抄 room.html buildPet／petApply；移動規則只走地面） ════════
-var PET_SCALE=1.75, PET_SPEED=0.92, PET_TURN=6;
+var PET_SCALE=1.225, PET_SPEED=0.77, PET_TURN=6; // 12-24 寵物縮成 0.7 倍（原 1.75／0.92）；速度取 √0.7 倍，縮小後不顯得太快
 var BREED_DEF={
   black: {kind:'cat', tl:0.42,ry:0.095,rz:0.09, leg:0.17,legR:0.024, neck:0.06, hr:0.092, mz:0.035, ear:'cat',  tail:'cat',    tailN:6, tailL:0.058,
           pal:{A:'#262321',B:'#1c1a19',C:'#2e2a28',eye:'#b8d23a',pupil:'#0e0d0c',nose:'#3a302d',inner:'#4c403b'}},
@@ -223,7 +223,7 @@ function createPets(E){
     var standLen=d.tl+d.hr*2+d.mz+0.06, standH=d.leg+d.ry*2+d.hr*1.6;
     P.shadow=mesh(new T.CircleGeometry(standLen*0.5,24), new T.MeshBasicMaterial({color:'#000000',transparent:true,opacity:0.16,depthWrite:false}),0,0.006,0,root,{cast:false,recv:false,rx:-Math.PI/2});
     P.shadow.scale.set(1,0.62,1);
-    var pad=isTouch?0.08:0.02;
+    var pad=isTouch?0.14/PET_SCALE:0.02; // 觸控熱區外擴量以世界尺寸固定 0.14（縮小寵物後手機仍好點）
     pet.hit=mesh(new T.BoxGeometry(standLen+pad,standH*0.85+pad,d.rz*2.6+pad), new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,opacity:0}),d.hr*0.6,standH*0.42,0,root,{cast:false,recv:false});
     pet.hit.userData.pet=pet;
     P.body=new T.Group(); root.add(P.body);
@@ -466,7 +466,7 @@ function createPets(E){
     pet.restEnd=pet.t+3+Math.random()*4;
   }
   // ── 抱起與放下：抱著時身體離地（經過矮物件抬到物件上方），不能進高物件、不能出平台；放下落在可站處，否則放回最近可站點 ──
-  var DRAG_LIFT=0.35;
+  var DRAG_LIFT=0.2*PET_SCALE; // 抱起離地高度隨寵物縮放（原 0.35＝0.2×1.75）
   function carryTo(pet,x,z){
     var m=EDGE_M+0.05; x=clamp(x,BX0+m,BX1-m); z=clamp(z,BZ0+m,BZ1-m);
     var top=0, tall=false; OBST.forEach(function(o){ if(obstDist(o,x,z)<0.15){ if(o.h>1.2) tall=true; else top=Math.max(top,o.h); } });

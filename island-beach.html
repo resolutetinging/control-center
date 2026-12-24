@@ -607,7 +607,7 @@ function rainAssign(){ var taken={}, rest=[];
 function setRain(on){ on=!!on; if(on===RAINY) return; RAINY=on; SPOTS.length=0; (on?HUT_SPOTS:SPOTS_DRY).forEach(function(s){ SPOTS.push(s); });
   var ord=PETS.slice().sort(function(a,b){ return a.pos.x-b.pos.x; }); // 由左到右分配，走進屋下時比較不會互相擋
   ord.forEach(function(p,k){ p.homeId = on ? HUT_SPOTS[k%HUT_SPOTS.length].id : HOME[PETS.indexOf(p)%HOME.length]; p.homeTries=0; }); }
-var PET_AUTO_MS=45000, FLEE_V=1.35;
+var PET_AUTO_MS=45000, FLEE_V=1.13; // 原 1.35，隨寵物縮小 ×√0.7
 var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standNow, nav:NAV, spots:SPOTS, bounds:{x0:WALK.x0,x1:WALK.x1,z0:WALK.z0,z1:WALK.z1}, edge:EDGE_M, obst:OBST, face:{sea:FACE_SEA}, curlFace:null});
 var PETS=PS.pets, PET_SEL=null, lastInteract=performance.now();
 var makePet=PS.makePet, buildPet=PS.buildPet, petApply=PS.petApply, petUpdate=PS.petUpdate, petPlaceAt=PS.petPlaceAt, petStep=PS.petStep, settle=PS.settle, spotFor=PS.spotFor, petGoTo=PS.petGoTo;
