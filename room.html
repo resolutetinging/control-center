@@ -3793,14 +3793,14 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var tcam=new T.PerspectiveCamera(72, TWd/THd, 0.05, 160);
   // 鏡頭腳本：[秒, x, z, 朝向（度；0＝面向後牆 -z、90＝面向大門 +x）, 俯仰（度，負＝往下看）, 眼高]
   var K=[
-    [0.0, -4.7, 1.2,  -12, -9, EYE], [2.4, -4.7, 1.2,  -42, -6, EYE], [3.0, -4.7, 1.2, -42, -6, EYE],     // 臥室：看床與窗、轉頭看衣櫃
-    [4.7, -4.95, 2.8, -185, -7, EYE], [6.0, -4.95, 4.4, -268, -4, EYE],                                     // 轉身出臥室門口、轉進走廊
-    [9.6, 0.65, 4.5,  -270, -4, EYE], [11.0, 0.75, 2.9, -360, -6, EYE], [12.4, -0.8, 1.0, -378, -10, EYE], // 走廊往東、轉進書房
-    [13.8, -1.3, -0.9, -272, -24, 1.5], [16.8, -1.3, -0.9, -264, -18, 1.5],                                 // 書桌（全球段佔位，P1 換地球儀）
-    [18.6, -1.5, -0.9, -452, 3, EYE], [20.2, -1.7, -0.7, -472, 6, EYE], [21.6, -1.7, -0.7, -428, 4, EYE],  // 轉身看書架、左右看
-    [23.4, -0.7, 1.5, -573, -6, EYE], [24.8, 0.8, 3.4, -560, -6, EYE], [26.0, 1.8, 4.5, -630, -5, EYE],    // 出書房到走廊
-    [27.4, 3.4, 4.2, -625, -5, EYE], [28.8, 4.3, 2.1, -690, -5, EYE], [31.0, 7.2, 2.1, -632, -4, EYE],     // 客廳繞過機能核
-    [32.6, 7.5, 3.6, -605, -3, EYE], [34.0, 7.6, 4.1, -630, 0, EYE], [35.0, 7.65, 4.1, -630, 0, EYE]       // 玄關、面向大門
+    [0.0, -4.3, 2.4,  -10, -6, EYE], [2.4, -4.3, 2.4,  -40, -4, EYE], [3.0, -4.3, 2.4, -40, -4, EYE],     // 臥室：看床與窗、轉頭看衣櫃
+    [4.6, -4.95, 3.3, -200, -7, EYE], [5.9, -4.9, 4.4, -262, -4, EYE],                                      // 轉身出臥室門口、轉進走廊
+    [9.5, 0.65, 4.5,  -270, -4, EYE], [10.9, 0.75, 2.9, -360, -6, EYE], [12.3, -0.8, 0.9, -378, -10, EYE], // 走廊往東、轉進書房
+    [13.7, -1.3, -0.9, -272, -24, 1.5], [16.7, -1.3, -0.9, -264, -18, 1.5],                                 // 書桌（全球段佔位，P1 換地球儀）
+    [18.4, -0.6, 0.9, -412, 2, EYE], [19.8, -0.6, 0.9, -432, 4, EYE], [21.2, -0.6, 0.9, -398, 4, EYE], [22.2, -0.6, 0.9, -400, 4, EYE], // 退後到書房中央、轉身看整面書架（左右看）
+    [23.8, -0.1, 2.0, -560, -6, EYE], [25.0, 0.7, 3.8, -610, -6, EYE], [26.2, 2.2, 3.95, -640, -5, EYE],  // 出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）
+    [27.4, 3.3, 2.9, -680, -5, EYE], [28.6, 4.3, 2.0, -690, -5, EYE], [30.2, 6.5, 1.95, -700, -4, EYE],   // 客廳沿機能核北側往東（看廚房、窗、樹）
+    [31.8, 7.3, 2.7, -560, -4, EYE], [32.8, 7.2, 3.5, -580, -3, EYE], [33.8, 7.15, 4.1, -630, 0, EYE], [35.7, 7.1, 4.1, -630, 0, EYE] // 右轉進玄關、面向大門
   ];
   var DUR=K[K.length-1][0];
   function hermite(i,c,u){ // 第 i 段、欄位 c、段內比例 u：時間不等距的 Catmull-Rom（停留點切線為 0）
@@ -3825,13 +3825,13 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var gnd=mesh(new T.PlaneGeometry(400,400), new T.MeshLambertMaterial({color:'#b7bf9c'}), 0, -0.74, 0, tg, {cast:false, rx:-Math.PI/2}); void gnd; // 戶外地面
   renderer.setClearColor('#cfe2ee', 1);
   var NOFADE=function(){ return false; };
-  // 寵物固定腳本：開場在臥室（床尾／沙發／坐墊），第一隻跟著走到書房書架前，再先走到玄關
-  var PEV=[{t:0.3, i:0, x:-2.2, z:0.3}, {t:19.0, i:0, x:7.4, z:3.3}], pe=0;
+  // 寵物固定腳本：開場在臥室（床尾／沙發／坐墊）；第一隻在鏡頭離開臥室後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
+  var PEV=[{t:6.5, i:0, x:-2.0, z:0.0}, {t:19.0, i:0, x:8.0, z:4.75}], pe=0;
   function petsInit(){ var S=[REST.bedfoot, REST.sofa, REST.cushion];
     PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
       rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
   var started=false, lastT=0;
-  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[13.8,16.8], door:[34.0,35.0]},
+  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[13.7,16.7], door:[34.5,35.7]},
     start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
     frame:function(t){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t;
       while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
@@ -3842,7 +3842,8 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       realRender(scene,tcam); return canvas; },
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
     pets:function(){ return PETS.map(function(p){ return {x:p.pos.x, y:p.pos.y, z:p.pos.z, st:p.st}; }); },
-    blocked:function(x,z){ return blockedAt(x,z); } };
+    hit:function(x,z,r){ r=r||0.15; var L=PET_OBST.concat(PET_WALLS); if(x<-W/2+r||x>W/2-r||z<-D/2+r||z>BAL.z1-r) return 'outer'; // 測試用：鏡頭（半徑 r）是否碰到家具或牆（用寵物導航的障礙框）
+      for(var i=0;i<L.length;i++){ var o=L[i]; if(x>o[0]-r&&x<o[2]+r&&z>o[1]-r&&z<o[3]+r) return i<PET_OBST.length?('obst'+i):('wall'+(i-PET_OBST.length)); } return ''; } };
 })(); }
 })();
 </script>
