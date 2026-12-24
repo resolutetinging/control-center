@@ -382,6 +382,7 @@ function setsShow(a){ SETS.forEach(function(s,i){ s.lam.visible=s.glow.visible=(
 // ════════ 演員與觀眾：頭身約 1:3 的原創小人（仿咖啡聚落路人），全部收進一個頂點色網格，每格在 CPU 依部位做剛體變換 ════════
 // 演員位置只經 walkerPlaceAt（只在布幕全關時呼叫，用來換幕重排）／walkerStep（每格移動）兩個入口改變；zone：stage＝演員（舞台上）、aud＝觀眾（固定座位）
 var WALKER_R=0.36, WALKER_SPEED=0.85, WALKER_TURN=3.2;
+var ACT_SC=1.35, AUD_SC=1.32; // 12-24：人物比照咖啡聚落／命理教室放大（模型站高 1.26 → 演員約 1.70、觀眾約 1.66），對齊 1 單位＝1 公尺的座椅與舞台
 var W_HIP=0.46, W_LEG=0.42, W_NECK=0.88, W_SH=0.82, W_PARTS=7; // 部位：0 影子、1 身體、2 頭、3 左手、4 右手、5 左腳、6 右腳
 var W_PIV=[[0,0,0],[0,W_HIP,0],[0,W_NECK,0],[0,W_SH,-0.16],[0,W_SH,0.16],[0,W_HIP,-0.075],[0,W_HIP,0.075]];
 // 演員造型（原創）：0 主角（深藍長外套、軟呢帽）、1 女主角（暖黃長裙、髮夾花）、2 水手帽與條紋衫、3 鏽橘舞裙、4 橄欖背心領結、5 圍巾與鴨舌帽
@@ -441,7 +442,7 @@ var SHOW={act:0, st:'closed', t:0, k:1, house:1, lit:0, beat:0, quick:false, cyc
 var TELE=[]; // 換幕重排紀錄（測試用：每筆當下的布幕關閉程度 k，必須是 1）
 // ── 位置只經這兩個入口改變 ──
 function walkerPlaceAt(w,x,z){
-  if(w.zone==='aud'){ var s=SEATS.filter(function(q2){ return Math.abs(q2.x-x)<1e-6 && Math.abs(q2.z-z)<1e-6; })[0]; if(!s) return false; w.seat=s; w.pos.set(s.x,s.y,s.z); return true; }
+  if(w.zone==='aud'){ var s=SEATS.filter(function(q2){ return Math.abs(q2.x-x)<1e-6 && Math.abs(q2.z-z)<1e-6; })[0]; if(!s) return false; w.seat=s; w.pos.set(s.x,s.y+CUSH-W_HIP*w.sc,s.z); return true; } // 腰（W_HIP×放大倍率）貼椅墊頂
   var nv=ANAV[SHOW.act]; if(!nv.reachable(x,z,w.R)){ var c=nv.nearestComp(x,z,w.R,false); if(!c) return false; x=c.x; z=c.z; }
   w.pos.set(x,SH,z); TELE.push({i:w.i, t:SHOW.simT, k:SHOW.k, st:SHOW.st}); return true; }
 function walkerStep(w,x,z){ if(w.zone!=='stage' || !stOk(SHOW.act,x,z,w.R)){ w.blocks++; return false; } w.pos.set(x,SH,z); return true; }
@@ -578,10 +579,10 @@ function audSeats(){ // 觀眾座位：一樓前後排、樓座、包廂；我�
   var out=[], i=0; SEATS.forEach(function(s){ i++; if(s.kind==='orch' || s.kind==='side'){ if(s.row===MY_ROW) return; if((s.row===MY_ROW-1||s.row===MY_ROW-2) && Math.abs(s.x)<2.6) return; if(hash01('au'+s.row+'|'+s.x)<(s.kind==='side'?0.06:0.05)) out.push(s); }
     else if(s.kind==='bal' && hash01('ab'+s.row+'|'+s.x)<0.045) out.push(s); }); return out.slice(0,22); }
 function initPeople(){
-  CAST.forEach(function(lk,i){ var w=newPerson('actor',lk,1.35); ACTORS.push(w); }); LEAD=ACTORS[0]; HERO=ACTORS[1];
-  var seats=audSeats(); seats.forEach(function(s,i){ var w=newPerson('aud',AUD_LOOKS[i%AUD_LOOKS.length],1.08); w.seat=s; AUD.push(w); });
+  CAST.forEach(function(lk,i){ var w=newPerson('actor',lk,ACT_SC); ACTORS.push(w); }); LEAD=ACTORS[0]; HERO=ACTORS[1];
+  var seats=audSeats(); seats.forEach(function(s,i){ var w=newPerson('aud',AUD_LOOKS[i%AUD_LOOKS.length],AUD_SC); w.seat=s; AUD.push(w); });
   [[BOX_Z[0],BOX_Y[0],-1],[BOX_Z[1],BOX_Y[0],-1],[BOX_Z[1],BOX_Y[1],1],[BOX_Z[2],BOX_Y[0],1]].forEach(function(b,i){ // 包廂裡的觀眾：直接坐在包廂地板的椅子上
-    [-0.6,0.6].forEach(function(dz,j){ if(i%2 && j) return; var x=b[2]*11.45, s={x:x, y:b[1], z:b[0]+dz, row:-1, kind:'box', k:i*2+j}; SEATS.push(s); var w=newPerson('aud',AUD_LOOKS[(i*3+j+2)%AUD_LOOKS.length],1.08); w.seat=s; AUD.push(w); BOXCHAIRS.push(s); }); });
+    [-0.6,0.6].forEach(function(dz,j){ if(i%2 && j) return; var x=b[2]*11.45, s={x:x, y:b[1], z:b[0]+dz, row:-1, kind:'box', k:i*2+j}; SEATS.push(s); var w=newPerson('aud',AUD_LOOKS[(i*3+j+2)%AUD_LOOKS.length],AUD_SC); w.seat=s; AUD.push(w); BOXCHAIRS.push(s); }); });
   var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null); g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g.setAttribute('position',attr(new Float32Array(PPL.p),3)); g.setAttribute('color',attr(new Float32Array(PPL.c),3)); g.computeVertexNormals();
   pplMesh=mesh(g,mat('#ffffff',{vertexColors:true}),0,0,0,world,{cast:false,recv:false}); pplMesh.frustumCulled=false;
