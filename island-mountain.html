@@ -350,10 +350,11 @@ function gBlob(b,r,x,y,z,sx,sy,sz,hex,jit,seed){ gbAt(x,y,z,0,hash01(seed+'r')*3
 // ── 分段顯示（12-24 第四版）：所有合併網格依 z 切成 19.2 公尺一段；離鏡頭超過霧的遠端距離的段整段不畫（霧以距離計算，超過遠端距離本來就完全看不到，不會突然出現或消失） ──
 var BAND_W=HS*12, BAND_N=Math.ceil(HNZ/12), BANDM=[];
 function bandOf(z){ return clamp(Math.floor((z-BZ0)/BAND_W),0,BAND_N-1); }
-function gbBand(b,parent,o){ var parts=[], out={list:[], material:null}; for(var k=0;k<BAND_N;k++) parts.push(GB());
-  for(var t=0;t<b.p.length;t+=9){ var P=parts[bandOf((b.p[t+2]+b.p[t+5]+b.p[t+8])/3)]; for(var j=0;j<9;j++){ P.p.push(b.p[t+j]); P.c.push(b.c[t+j]); } }
-  parts.forEach(function(P,k){ if(!P.p.length) return; var m=gbMesh(P,parent,o); if(out.material){ m.material.dispose(); m.material=out.material; } else out.material=m.material;
-    m.geometry.computeBoundingBox(); m.userData.box=m.geometry.boundingBox; m.userData.band=k; BANDM.push(m); out.list.push(m); });
+// o.cols：再依 x 分成左中右三欄（樹幹、樹冠用：投影只算鏡頭附近那幾格，不必整排都投影）
+function gbBand(b,parent,o){ var parts=[], out={list:[], material:null}, nc=(o&&o.cols)?3:1; for(var k=0;k<BAND_N*nc;k++) parts.push(GB());
+  for(var t=0;t<b.p.length;t+=9){ var cx=(b.p[t]+b.p[t+3]+b.p[t+6])/3, col=nc>1?(cx<-7?0:cx>7?2:1):0, P=parts[bandOf((b.p[t+2]+b.p[t+5]+b.p[t+8])/3)*nc+col]; for(var j=0;j<9;j++){ P.p.push(b.p[t+j]); P.c.push(b.c[t+j]); } }
+  parts.forEach(function(P,k0){ if(!P.p.length) return; var k=Math.floor(k0/nc); var m=gbMesh(P,parent,o); if(out.material){ m.material.dispose(); m.material=out.material; } else out.material=m.material;
+    m.geometry.computeBoundingBox(); m.userData.box=m.geometry.boundingBox; m.userData.band=k; m.userData.cast0=m.castShadow; BANDM.push(m); out.list.push(m); });
   return out; }
 function trisOf(L){ var t=0; L.list.forEach(function(m){ if(m.visible) t+=m.geometry.attributes.position.count/3; }); return t; }
 
@@ -528,9 +529,9 @@ var boardMesh, boardGlow;
   boardGlow.visible=false; boardGlow.renderOrder=2;
   BOARD.top=new T.Vector3(BOARD.x,cy+Hh/2+0.55,BOARD.z); BOARD.mid=new T.Vector3(BOARD.x,cy,BOARD.z);
 })();
-var trunkMesh=gbBand(TRUNK,world,{});      // 以下四個都是分段網格 {list, material}
-var canopyMesh=gbBand(CANOPY,world,{recv:false});
-var propsMesh=gbBand(PROPS,world,{});
+var trunkMesh=gbBand(TRUNK,world,{cols:true});      // 以下四個都是分段網格 {list, material}
+var canopyMesh=gbBand(CANOPY,world,{recv:false, cols:true});
+var propsMesh=gbBand(PROPS,world,{cols:true});
 var litMesh=gbBand(LIT,world,{cast:false, recv:false, basic:true}); litMesh.material.vertexColors=false;
 
 // ── 從樹冠縫隙灑下的光束：細長的十字面片（頂點色由上往下變淡，加法混合，不用貼圖）＋地面光斑（柔邊圓盤） ──
@@ -671,8 +672,8 @@ var ridgeMesh;
       gbTri(b,mid[k2],bot[k2],mid[k2+1],c2); gbTri(b,mid[k2+1],bot[k2],bot[k2+1],c2); } }
   ridgeMesh=gbMesh(b,panoG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); hzPrep(ridgeMesh,'ridge'); })();
 // ── 雲海（12-24 第四版，取代原本「一整片平面加扁雲團」看起來像雪原的做法） ──
-// ①雲頂面：極座標網格，依雜訊高低起伏，低處往下陷成深縫，最深的縫直接挖空（看得到下面暗色的山谷與稜線山腳）
-// ②雲團：雲頂面隆起處擠上一團團蓬鬆的雲（3～6 顆低多邊形球，頂鼓、底壓平），近處面數多、遠處少
+// ①積雲團：主雲塊＋頂上鼓起＋周圍小雲塊，高矮不同（雲高依雜訊起伏）
+// ②底層低雲：寬而扁、較暗的雲團，鋪在積雲之間；兩者之間留縫，看得到下面暗色的山谷與稜線山腳（12-24 二修：拿掉整片雲頂面，避免像雪原）
 // ③雲縫下的山谷：暗綠藍的起伏面。全部頂點色、不透明、合併網格；頂部受光、底部與縫隙偏灰藍陰影、日出黃昏朝太陽那側有暖色邊，依距離混遠方霧色
 // 每個頂點記 q＝[朝上程度, 在雲裡的高低 0～1, 水平朝向 x, 水平朝向 z]（算顏色用）；雲層身後上坡那一片 95 公尺內不放（不擋步道）
 var CLOUD_M=[], valleyMesh, cloudThick;
@@ -681,31 +682,29 @@ function cloudFree(x,z){ var dx=x-SEYE.x, dz=z-SEYE.z, r=Math.hypot(dx,dz), th=M
   return !(x>BX0 && x<BX1 && z>BZ0 && z<BZ1 && groundYF(x,z)>Y_CLOUD-1); } // 地形高過雲的地方不放
 function cloudTopY(x,z){ var D=cloudN(x,z), y=Y_CLOUD+3.4*D+1.1*Math.sin(x*0.23+z*0.31)*Math.sin(x*0.17-z*0.27+1.1); if(D<-0.15) y-=(-0.15-D)*18; return y; } // 低處陷成深縫
 function cloudMesh(b,Q,parent){ var m=gbMesh(b,parent,{cast:false, recv:false, basic:true}); hzPrep(m,'cloud',Float32Array.from(Q)); CLOUD_M.push(m); return m; }
-(function(){ var b=GB(), Q=[], NS=84, RR=[]; for(var r=14;r<430;r*=1.12) RR.push(r); RR.push(440);
-  function V(ri,si){ var r=RR[ri], a=(si+(ri%2)*0.5)/NS*Math.PI*2, x=SEYE.x+Math.cos(a)*r, z=SEYE.z+Math.sin(a)*r, D=cloudN(x,z), y=cloudTopY(x,z), e=0.8, gx=cloudTopY(x+e,z)-cloudTopY(x-e,z), gz=cloudTopY(x,z+e)-cloudTopY(x,z-e), gl=Math.hypot(gx,gz)||1;
-    return {p:[x,y,z], D:D, q:[clamp(1-gl*0.6,-0.6,1)*0.55, clamp((y-(Y_CLOUD-10))/14,0,1)*(0.55+0.25*(0.5+0.5*Math.sin(x*0.31-z*0.19)*Math.sin(x*0.13+z*0.37))), -gx/gl, -gz/gl]}; } // 雲頂面本身比雲團暗一點（雲團之間的底層）
-  function push(v){ b.p.push(v.p[0],v.p[1],v.p[2]); b.c.push(1,1,1); Q.push(v.q[0],v.q[1],v.q[2],v.q[3]); }
-  for(var ri=0;ri<RR.length-1;ri++) for(var si=0;si<NS;si++){ var a=V(ri,si), c=V(ri,si+1), d=V(ri+1,si), e=V(ri+1,si+1), mx=(a.p[0]+e.p[0])/2, mz=(a.p[2]+e.p[2])/2;
-    if(!cloudFree(mx,mz)) continue; if(Math.max(a.D,c.D,d.D,e.D)<-0.5) continue; // 最深的縫挖空
-    push(a); push(c); push(e); push(a); push(e); push(d); }
-  cloudMesh(b,Q,cloudG); })();
-// 雲團：近（60 公尺內，面數多）、中遠各一個網格；厚雲（起霧、陰、雨）另一個網格
-function cloudPuffs(seed,n,r0,r1,det,minD,parent){ var b=GB(), Q=[], made=0;
-  for(var i=0;i<n*6 && made<n;i++){ var th=hash01(seed+'t'+i)*Math.PI*2, r=r0*Math.pow(r1/r0,hash01(seed+'r'+i)), x=SEYE.x-Math.sin(th)*r, z=SEYE.z-Math.cos(th)*r;
+// 雲團（12-24 第四版二修：積雲）：每團＝主雲塊＋頂上 1～2 個鼓起＋周圍 2～3 個較低的小雲塊；圓頂、底部壓平，每團高矮不同（高的像小積雲塔）
+// 100 公尺內用細一級的球（80 面），更遠用 42 面的低面數球；雲團之間留縫，看得到下面較暗的雲層與山谷
+function cloudPuffs(seed,n,r0,r1,det,minD,parent,flat){ var b=GB(), Q=[], made=0, G=[new T.SphereGeometry(1,7,4),new T.IcosahedronGeometry(1,1)]; // 遠處用低面數的球（有頂點、頂部是圓的，不會像二十面體拉高後變成平頂板塊）
+  function blob(cx,cy,cz,bs,hk,y0,top,d,dim){ dim=dim||1; var geo=G[d], P=geo.attributes.position.array, I=geo.index?geo.index.array:null, nv=I?I.length:P.length/3;
+    for(var t=0;t<nv;t++){ var vi=I?I[t]:t, vx=P[vi*3], vy=P[vi*3+1], vz=P[vi*3+2], wy=cy+(vy<0?vy*0.22:vy*hk)*bs; // 底部壓平、頂部依 hk 拉高成圓頂
+      b.p.push(cx+vx*bs*1.15, wy, cz+vz*bs*1.15); b.c.push(1,1,1); Q.push((vy<0?vy:Math.min(1,vy*1.1))*dim, clamp((wy-y0)/top,0,1)*dim, vx, vz); } }
+  for(var i=0;i<n*8 && made<n;i++){ var th=hash01(seed+'t'+i)*Math.PI*2, r=r0*Math.pow(r1/r0,hash01(seed+'r'+i)), x=SEYE.x-Math.sin(th)*r, z=SEYE.z-Math.cos(th)*r;
     if(!cloudFree(x,z) || cloudN(x,z)<minD) continue; made++;
-    var s=(2.6+hash01(seed+'s'+i)*2.2)*(0.6+r/75), y0=cloudTopY(x,z)-0.6*s*0.3, nb=r<90?4+Math.floor(hash01(seed+'n'+i)*3):3, ry=hash01(seed+'y'+i)*6.28;
-    for(var k=0;k<nb;k++){ var a=ry+k/nb*6.28+hash01(seed+'a'+i+'_'+k)*0.8, rr=k?s*(0.55+0.35*hash01(seed+'d'+i+'_'+k)):0, bs=s*(k?0.5+0.3*hash01(seed+'b'+i+'_'+k):0.8), cx=x+Math.cos(a)*rr*1.25, cz=z+Math.sin(a)*rr, cy=y0+bs*(k?0.15:0.35);
-      var geo=new T.IcosahedronGeometry(1,det), P=geo.attributes.position.array, I=geo.index?geo.index.array:null, nv=I?I.length:P.length/3;
-      for(var t=0;t<nv;t++){ var vi=I?I[t]:t, vx=P[vi*3], vy=P[vi*3+1], vz=P[vi*3+2], fy=vy<0?vy*0.28:vy*0.78, wy=cy+fy*bs; // 底部壓平
-        b.p.push(cx+vx*bs*1.3, wy, cz+vz*bs); b.c.push(1,1,1); Q.push(vy, clamp((wy-y0+0.1*s)/(s*1.1),0,1), vx, vz); }
-      geo.dispose(); } }
+    var d=(det && r<100)?1:0, s=(2.4+hash01(seed+'s'+i)*2.4)*(0.6+r/80), tall=hash01(seed+'h'+i), hk=flat?0.6+tall*0.35:0.85+tall*tall*1.1, y0=cloudTopY(x,z)-(flat?1.8:0.4), top=s*(0.9+hk), ry=hash01(seed+'y'+i)*6.28;
+    if(flat){ s*=1.3; blob(x,y0,z,s,hk,y0,top,d,0.55); blob(x+Math.cos(ry)*s*1.2,y0-0.3,z+Math.sin(ry)*s,s*0.75,hk*0.9,y0,top,d,0.5); continue; } // 底層：寬而扁、較暗（雲團之間的低雲）
+    blob(x,y0,z,s,hk,y0,top,d); // 主雲塊
+    var nt=(tall>0.45 && d)?2:1; for(var k=0;k<nt;k++){ var a=ry+k*2.6, o=s*0.35; blob(x+Math.cos(a)*o,y0+s*hk*(0.45+0.15*k),z+Math.sin(a)*o,s*(0.62-0.1*k),0.95,y0,top,d); } // 頂上鼓起
+    var ns=r<70?3:r<200?2:1; for(var k2=0;k2<ns;k2++){ var a2=ry+1.2+k2/ns*6.28+hash01(seed+'a'+i+'_'+k2)*0.9, o2=s*(0.95+0.3*hash01(seed+'o'+i+'_'+k2)), bs=s*(0.48+0.22*hash01(seed+'b'+i+'_'+k2));
+      blob(x+Math.cos(a2)*o2,y0-0.3,z+Math.sin(a2)*o2,bs,0.7+0.4*hash01(seed+'k'+i+'_'+k2),y0,top,d); } } // 周圍較低的小雲塊
+  G.forEach(function(g){ g.dispose(); });
   return cloudMesh(b,Q,parent); }
-cloudPuffs('cn',30,20,70,1,-0.1,cloudG); cloudPuffs('cf',110,70,360,0,-0.05,cloudG);
+cloudPuffs('cn',18,20,70,1,-0.1,cloudG); cloudPuffs('cm',30,70,200,1,-0.05,cloudG); cloudPuffs('cf',40,200,380,0,-0.05,cloudG);
+cloudPuffs('cl',36,24,110,0,0.05,cloudG,true); cloudPuffs('cl2',50,110,330,0,0.05,cloudG,true);
 cloudThick=cloudPuffs('ck',22,20,160,0,-0.5,cloudG);
 // 雲縫下的山谷：暗綠藍起伏面（比雲低 16 公尺）
 (function(){ var b=GB(), NS=48, RR=[10,22,38,60,90,130,180,240,310,380,440];
   function V(ri,si){ var r=RR[ri], a=(si+(ri%2)*0.5)/NS*Math.PI*2, x=SEYE.x+Math.cos(a)*r, z=SEYE.z+Math.sin(a)*r; return [x, Y_CLOUD-16+2.5*Math.sin(x*0.05+z*0.07)+1.5*Math.sin(x*0.13-z*0.09), z]; }
-  var cA=gradeHex('#2e4740'), cB=gradeHex('#3a5550');
+  var cA=gradeHex('#24383a'), cB=gradeHex('#2c4244');
   for(var ri=0;ri<RR.length-1;ri++) for(var si=0;si<NS;si++){ var a=V(ri,si), c=V(ri,si+1), d=V(ri+1,si), e=V(ri+1,si+1), hx=hash01('vf'+ri+'_'+si)<0.5?cA:cB; gbTri(b,a,e,c,hx); gbTri(b,a,d,e,hx); }
   valleyMesh=gbMesh(b,cloudG,{cast:false, recv:false, basic:true, m:{side:T.DoubleSide}}); hzPrep(valleyMesh,'valley'); })();
 function quadAt(b,p,dir,s,hex){ var up=Math.abs(dir.y)>0.95?new T.Vector3(1,0,0):new T.Vector3(0,1,0), t1=new T.Vector3().crossVectors(dir,up).normalize().multiplyScalar(s), t2=new T.Vector3().crossVectors(t1,dir).normalize().multiplyScalar(s);
@@ -792,13 +791,13 @@ function sumSkyApply(ph,gk,wet){ var S=SUMSKY[ph], night=ph==='night', clr=WX===
 // 遠景由目前的霧色混到平台上看到的顏色（k＝0 全是霧色、1＝平台上）；顏色或 k 沒變就不重算
 function skyBlend(k){ var fc=_fogC, a=dome.geometry.attributes.color, A=a.array;
   if(dome.userData.k!==k || dome.userData.st!==HZ_STAMP || dome.userData.fc!==fc.getHex()){ for(var i=0;i<A.length;i+=3){ A[i]=lerp(fc.r,domeBase[i],k); A[i+1]=lerp(fc.g,domeBase[i+1],k); A[i+2]=lerp(fc.b,domeBase[i+2],k); } a.needsUpdate=true; dome.userData.k=k; dome.userData.st=HZ_STAMP; dome.userData.fc=fc.getHex(); }
-  HZ.forEach(function(m){ var H=m.userData.hz; if(H.k===k && H.st===HZ_STAMP && H.fc===fc.getHex()) return; var C=m.geometry.attributes.color, O=C.array, F=H.full;
-    for(var i=0;i<O.length;i+=3){ O[i]=lerp(fc.r,F[i],k); O[i+1]=lerp(fc.g,F[i+1],k); O[i+2]=lerp(fc.b,F[i+2],k); } C.needsUpdate=true; H.k=k; H.st=HZ_STAMP; H.fc=fc.getHex(); });
+  HZ.forEach(function(m){ var H=m.userData.hz, kk=H.kind==='ridge'?k:clamp((k-CLOUD_K0)/(1-CLOUD_K0),0,1); if(H.k===kk && H.st===HZ_STAMP && H.fc===fc.getHex()) return; var C=m.geometry.attributes.color, O=C.array, F=H.full; // 雲與山谷晚一點才從霧色混出來
+    for(var i=0;i<O.length;i+=3){ O[i]=lerp(fc.r,F[i],kk); O[i+1]=lerp(fc.g,F[i+1],kk); O[i+2]=lerp(fc.b,F[i+2],kk); } C.needsUpdate=true; H.k=kk; H.st=HZ_STAMP; H.fc=fc.getHex(); });
   var f=k*k; starMesh.visible=STARK*f>0.01; starMesh.material.color.setScalar(STARK*f); townMesh.visible=TOWNK*f>0.01; townMesh.material.color.setScalar(TOWNK*f);
   var sv=SUNK*f>0.01; sunDisc.visible=sv; if(sv) sunDisc.material.color.copy(sunDisc.userData.c).multiplyScalar(SUNK*f); sunHalo.forEach(function(m){ m.visible=sv; if(sv) m.material.color.copy(m.userData.c).multiplyScalar(SUNK*f); }); }
 // 霧隨爬坡進度變化（12-24 第四版，取代全白換區）：林間的霧 → 上坡中段變成薄霧（遠端距離約林間的 0.55 倍）→ 接近坡頂散開成至高點的天色
 // 遠端距離用等比內插；顏色林間霧色 → 薄霧色 → 至高點地平線色；遠景（穹頂、稜線、雲海、星空）在進度 0.8 之後才由霧色漸漸顯出
-var CLIMB={p:0, pf:0, ps:0}, CLOUD_Y=0;
+var CLIMB={p:0, pf:0, ps:0}, CLOUD_Y=0, CLOUD_K0=0.3;
 function climbP(){ return clamp((CAM.s-S_C0)/(S_END-S_C0),0,1); }
 function fogApply(){ var P=climbP(), pf=sstep(0.02,0.42,P), ps=sstep(0.8,1,P), F=scene.fog; CLIMB.p=P; CLIMB.pf=pf; CLIMB.ps=ps;
   var far=Math.exp(lerp(Math.log(FOGB.f),Math.log(FOGB.f*0.55),pf)); far=Math.exp(lerp(Math.log(far),Math.log(FOGS.f),ps));
@@ -806,14 +805,16 @@ function fogApply(){ var P=climbP(), pf=sstep(0.02,0.42,P), ps=sstep(0.8,1,P), F
   F.near=near; F.far=Math.max(near+0.5,far);
   _fogC.copy(FOGB.c).lerp(MISTC,pf*0.8).lerp(FOGS.c,ps); F.color.copy(_fogC); scene.background.copy(_fogC);
   beamMesh.material.opacity=BEAM_OP*(1-pf); beamMesh.visible=BEAM_OP>0 && pf<0.98;
-  SKYK=ps; var pv=ps>0.002; panoG.visible=cloudG.visible=pv; if(pv) skyBlend(ps);
+  SKYK=ps; var pv=ps>0.002; panoG.visible=pv; cloudG.visible=ps>CLOUD_K0+0.02; if(pv) skyBlend(ps); // 雲海面數最多：遠景顯出 32% 之後才開始畫，出現時顏色仍等於霧色（不會突然冒出來），省下坡頂前那一段的面數
   var cf=pv?470:170; if(camera.far!==cf){ camera.far=cf; camera.updateProjectionMatrix(); }
   sunFollow(ps); bandsUpdate();
   var st=document.documentElement.style, hx='#'+_fogC.getHexString(); if(st.getPropertyValue('--skyT')!==hx){ st.setProperty('--skyT',hx); st.setProperty('--skyH',hx); } }
 // 分段顯示：每段網格離鏡頭（到外框的最近距離）超過霧的遠端距離就不畫；至高點平台那一組同樣規則
 var _bp=new T.Vector3();
+// 投影：只有離鏡頭 SHADOW_R 公尺內的分段會投影（遠處的樹本來就在霧裡、影子看不清楚；重畫投影那一格的面數因此降到約一半）
+var SHADOW_R=10, SHADOW_RP=6; // 石頭、竹子等小東西只在 7 公尺內投影
 function bandsUpdate(){ var far=scene.fog.far+0.5, cp=camera.position, ch=false;
-  for(var i=0;i<BANDM.length;i++){ var m=BANDM[i], v=m.userData.box.distanceToPoint(cp)<=far; if(m.visible!==v){ m.visible=v; ch=true; } }
+  for(var i=0;i<BANDM.length;i++){ var m=BANDM[i], dd=m.userData.box.distanceToPoint(cp), v=dd<=far, c=!!m.userData.cast0 && v && dd<=(propsMesh && propsMesh.list && propsMesh.list.indexOf(m)>=0 ? SHADOW_RP : SHADOW_R); if(m.visible!==v){ m.visible=v; ch=true; } if(m.castShadow!==c){ m.castShadow=c; ch=true; } }
   var sv=SUMBOX.distanceToPoint(cp)<=far; if(sumG.visible!==sv){ sumG.visible=sv; ch=true; }
   if(ch) renderer.shadowMap.needsUpdate=true; }
 // 太陽與投影範圍跟著鏡頭走（每移動 6 公尺或轉向重畫一次投影）：中心放在鏡頭沿步道往前 16 公尺（第二版林間的投影中心也在鏡頭前方約 19 公尺），至高點放平台；坡頂附近光的方向漸漸轉成至高點那一套（日出黃昏從太陽那側來）
@@ -1254,6 +1255,8 @@ window.__mountain={
   sky:function(){ return {phase:PH, hour:hourNow(), wx:WX, theme:themeKey, rain:rain.visible, rainy:RAINY, mist:mist.visible, fog:scene.fog?[scene.fog.near,scene.fog.far]:null, beams:beamMesh.visible, fireflies:ffMesh.visible, glow:GLOWS[0].visible, lit:'#'+litMesh.material.color.getHexString()}; },
   setHour:function(h){ HOUR_OVR=h; applySky(); renderOnce(); return PH; },
   setWx:function(k){ WX_OVR=k||null; applySky(); renderOnce(); return WX; }, rainy:function(){ return RAINY; },
+  casters:function(){ var o={}; scene.traverseVisible(function(m){ if(!m.isMesh || !m.castShadow) return; var g=m.geometry, t=(g.index?g.index.count:g.attributes.position.count)/3, k=inL2(m); o[k]=(o[k]||0)+Math.round(t); }); function inL2(m){ var L={trunk:trunkMesh,canopy:canopyMesh,props:propsMesh,trail:trailMesh,terrain:terrB}; for(var k in L) if(L[k].list && L[k].list.indexOf(m)>=0) return k; var s=false, pp=null; m.traverseAncestors(function(a){ if(a===sumG) s=true; if(a.userData && a.userData.pet) pp=1; }); return s?'summit':'other'; } return o; },
+  shadowFrame:function(){ USER.forEach(petApply); renderOnce(); var a=[renderer.info.render.triangles,renderer.info.render.calls]; renderer.shadowMap.needsUpdate=true; renderOnce(); return {steady:a, shadow:[renderer.info.render.triangles,renderer.info.render.calls]}; }, // 同一位置：一般格與重畫投影那一格
   tris:function(){ return renderer.info.render.triangles; }, calls:function(){ return renderer.info.render.calls; },
   audio:function(){ var c=AUD.ctx; return {on:AUD.on, created:!!c, state:c?c.state:null, playing:!!c && c.state==='running', gain:AUD.master?AUD.master.gain.value:0, rain:AUD.rainG?AUD.rainG.gain.value:0, target:audVol(), made:AUD.made, closed:AUD.closed, birds:AUD.birds}; },
   sound:function(on){ toggleSound(on); return AUD.on; },
