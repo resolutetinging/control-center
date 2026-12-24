@@ -81,7 +81,7 @@ body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
   <h3>命理學習教室</h3>
   <ul><li>一間挑高的大講堂：左右對稱的柱列、方格天花、成排的長桌與座位，兩側是書架與一整排高窗，後方地板嵌著黃金比例的分割線。來這裡安靜地坐一下就好。</li><li>這頁讀房間的設定：色調與寵物跟房間一樣，在房間裡改。這頁唯一會存的是你自己貼的 Notion 網址（存在房間設定裡，跟著 CC 同步）。</li></ul>
   <h4>Notion 學習頁面</h4>
-  <ul><li>講台左前方有一塊小黑板，滑鼠移上去會亮起光暈；點它會開啟你設定的 Notion 頁面（另開分頁）。</li><li>還沒設定時，點小黑板或右下角「Notion」會跳出小面板，貼上 Notion 頁面網址後按儲存；之後也可以在面板裡修改或清除。</li><li>網址存在房間的設定裡，會跟著 CC 同步到其他裝置（例如在 Mac 設定、iPhone 也點得開）。</li></ul>
+  <ul><li>右半區第一排、最靠中間走道的座位是你的位子，桌上立著一台 iPad；滑鼠移上去會亮起光暈，點它會開啟你設定的 Notion 頁面（另開分頁）。手機上可以點右下角「Notion」。</li><li>還沒設定時，點 iPad 或右下角「Notion」會跳出小面板，貼上 Notion 頁面網址後按儲存；之後也可以在面板裡修改或清除。</li><li>網址存在房間的設定裡，會跟著 CC 同步到其他裝置（例如在 Mac 設定、iPhone 也點得開）。</li></ul>
   <h4>黑板上的內容</h4>
   <ul><li>左：十天干（甲乙丙丁戊己庚辛壬癸）與各自的五行、陰陽；下方是十二地支環（子丑寅卯辰巳午未申酉戌亥）與地支五行。</li><li>中：五行相生（木生火、火生土、土生金、金生水、水生木）與相剋（木剋土、土剋水、水剋火、火剋金、金剋木）。</li><li>右：紫微斗數十二宮。地支位置固定，宮位從命宮起逆時針排列；板上以命宮在寅為例。</li><li>兩側牆上另有六十甲子表、十二時辰表、黃金比例與尺規作圖的掛圖。</li></ul>
   <h4>老師與學生</h4>
@@ -89,7 +89,7 @@ body.dark .panel,body.dark #toast{box-shadow:0 8px 28px rgba(0,0,0,.45)}
   <h4>晝夜與天氣</h4>
   <ul><li>依這台裝置的時間分成日出、白天、黃昏、夜晚：白天高窗的光落在地上，黃昏光線拉長變暖，夜晚吊燈亮起、窗外暗藍。</li><li>天氣讀房間已存的天氣快取：下雨時窗上有雨絲、玻璃變暗，起霧時窗外一片霧白；這頁不連網抓天氣。</li></ul>
   <h4>寵物</h4>
-  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻），在走道與講台前的空地閒晃，偶爾趴在長桌邊或講台階梯旁。</li><li>點寵物選取，再點地面叫牠走過去；講台與座位區進不去。按住寵物可以抱起來移動。</li></ul>
+  <ul><li>房間裡的寵物會一起來（同時多隻最多 3 隻），大部分時間待在你的位子旁邊：坐著等你、趴著休息，或在地上打滾；偶爾到走道或講台前閒晃一圈再走回來。</li><li>點寵物選取，再點地面叫牠走過去；講台與座位區進不去。按住寵物可以抱起來移動。叫過去或抱走之後，過一陣子牠會自己走回你的位子旁。</li></ul>
 </section>
 <div id="pill" aria-hidden="true">Notion</div>
 <section id="np" role="dialog" aria-modal="false" aria-labelledby="npT">
@@ -167,10 +167,13 @@ var STEP={x0:-2.4, x1:2.4, z0:-13.4, z1:-12.95, h:0.21};
 var BOARD_Z=-16.9, PANELS=[{x:-7.4},{x:0},{x:7.4}], PANEL_W=7.0, PANEL_H=5.84, PANEL_Y=5.1;
 var ROWS=[-7.2,-4.6,-2.0,0.6,3.2], TBL={x0:2.0, x1:6.8, d:0.32, h:0.75}, CHAIR_DZ=0.6, ROW_BACK=1.2; // 12-24：5 排 × 左右各 3 座＝30 座；中央走道 4 m、排距 2.6，講台前空地加大
 var SEAT_X=[2.8,4.4,6.0], TBL_LEGS=[2.12,3.6,5.2,6.68], SEAT_TOP=0.47; // 桌腳板放在座位之間（不擋坐著的腳）
+// 12-24 第三版：「我的位子」＝使用者坐著面向黑板（-z）時的右手邊（+x 那半區）、第一排（ROWS[0]，最靠講台）、最靠左（最靠中央走道，SEAT_X[0]）→ 座位 (2.8, -6.6)；不安排學生坐，桌上立一台 iPad（Notion 入口）
+var MY={row:0, side:1, k:0}, MY_X=SEAT_X[0], MY_Z=ROWS[0]+CHAIR_DZ, MY_PULL=0.2; // 椅子往後微微拉開 0.2
+var IPAD={x:MY_X, z:ROWS[0]+0.1, w:0.36, h:0.25, t:0.012, r:0.022, tilt:0.3}; // 下緣放在桌面 TBL.h、螢幕朝向座位（+z）、往後仰 0.3 rad
 var PIL_Z=[-15,-11,-7,-3,1,5,9,13], BAYS=[-13,-9,-5,-1,3,7,11];
 var WIN={y0:6.2, y1:9.8, w:2.4}; // 高窗：矩形＋半圓拱（半徑 1.2）
 var LECTERN={x:7.8, z:-14.25, r:0.5, h:1.1};
-var EASEL={x:-5.8, z:-11.0, w:1.4, h:1.0, y:1.5, tilt:0.1}; // 12-24：講台左前方的小黑板（點它開 Notion 頁面）；框外 footprint 見障礙
+var EASEL={x:-5.8, z:-11.0, w:1.4, h:1.0, y:1.5, tilt:0.1}; // 12-24：講台左前方的小黑板（第三版起是純裝飾的潦草筆記，不可點）；框外 footprint 見障礙
 var WALK={x0:-14.15, x1:14.15, z0:-16.9, z1:14.55}; // 寵物與走動的學生可走範圍（側牆書架與壁柱外框以內）
 var EDGE_M=0.05, SLOPE_MAX=0.5;
 
@@ -302,10 +305,18 @@ var FURN=GB(), furnMesh, SEATS=[];
     gBox(b,L,0.05,TBL.d*2,cx,TBL.h-0.025,z0,C.table,0,0.04,'tt'+ri+s); // 桌面
     gBox(b,L-0.1,0.42,0.04,cx,TBL.h-0.26,z0-TBL.d+0.04,C.tableD); // 前擋板
     TBL_LEGS.forEach(function(lx){ gBox(b,0.06,TBL.h-0.05,TBL.d*1.8,s*lx,(TBL.h-0.05)/2,z0,C.tableD); }); // 桌腳板（座位之間）
-    SEAT_X.forEach(function(sx,k){ var x=s*sx, cz=z0+CHAIR_DZ;
+    SEAT_X.forEach(function(sx,k){ var x=s*sx, cz=z0+CHAIR_DZ+((ri===MY.row && s===MY.side && k===MY.k)?MY_PULL:0); // 我的位子：椅子空著、微微拉開
       gBox(b,0.5,0.05,0.46,x,SEAT_TOP-0.025,cz,C.chairS); gBox(b,0.5,0.55,0.05,x,SEAT_TOP+0.275,cz+0.245,C.chair); // 座面、椅背
       gBox(b,0.05,SEAT_TOP-0.05,0.46,x-0.21,(SEAT_TOP-0.05)/2,cz,C.chair); gBox(b,0.05,SEAT_TOP-0.05,0.46,x+0.21,(SEAT_TOP-0.05)/2,cz,C.chair); // 側腳板
-      SEATS.push({row:ri, side:s, k:k, x:x, z:cz}); }); }); });
+      SEATS.push({row:ri, side:s, k:k, x:x, z:z0+CHAIR_DZ}); }); }); });
+  // 12-24 第三版：我的位子桌上的 iPad（圓角薄板＋深色邊框，背後三角支架：斜撐板＋底板，與機身圍成三角形；螢幕貼圖另做發光網格）
+  (function(){ var I=IPAD, w2=I.w/2, h2=I.h/2, r=I.r, c=ipadCenter(), ct=Math.cos(I.tilt), st=Math.sin(I.tilt), col='#2b2a2c';
+    function at(ox,oy,rx){ gbAt(c.x+ox,c.y+oy*ct,c.z-oy*st,rx,0,0,1,1,1); } // 機身局部座標（ox 右、oy 沿板面往上）→ 世界
+    at(0,0,-I.tilt); gbGeo(b,new T.BoxGeometry(I.w-2*r,I.h,I.t),col); [-1,1].forEach(function(e){ at(e*(w2-r/2),0,-I.tilt); gbGeo(b,new T.BoxGeometry(r,I.h-2*r,I.t),col); }); // 圓角薄板：十字形兩塊＋四角圓柱
+    [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(q){ at(q[0]*(w2-r),q[1]*(h2-r),-I.tilt+Math.PI/2); gbGeo(b,new T.CylinderGeometry(r,r,I.t,6),col); });
+    var sy=TBL.h+I.h*0.62*Math.cos(I.tilt), sz=I.z-I.h*0.62*Math.sin(I.tilt)-I.t*0.6, fz=I.z-0.2, L=Math.hypot(sy-TBL.h,sz-fz), a=Math.atan2(sz-fz,sy-TBL.h); // 斜撐板：機身背面 62% 高處 → 桌面
+    gbAt(I.x,(sy+TBL.h)/2+0.004,(sz+fz)/2,a,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(I.w*0.5,L,0.008),'#4a4744');
+    gB(b,I.x-I.w*0.25,I.x+I.w*0.25,TBL.h,TBL.h+0.006,fz-0.005,I.z-0.01,'#4a4744'); })(); // 底板（貼桌面，連到機身下緣）
   // 小黑板畫架（三腳：前兩腳＋後撐腳；木框與粉筆槽；板面另做貼圖網格）
   var E=EASEL, ex0=E.x-E.w/2, ex1=E.x+E.w/2, ey0=E.y-E.h/2, ey1=E.y+E.h/2, tz=Math.tan(E.tilt);
   [-1,1].forEach(function(e){ var lx=E.x+e*(E.w/2-0.08); gbAt(lx,1.05,E.z-0.05,-E.tilt,0,0,1,1,1); gbGeo(b,new T.BoxGeometry(0.06,2.1,0.06),C.frame); });
@@ -462,19 +473,75 @@ var SPOTS=[
   {id:'back2', name:'後方空地', x:6.0, z:9.2, kind:'sit', face:'board'},
   {id:'shelfL', name:'書架旁', x:-13.4, z:7.0, kind:'lie', face:'board'}
 ];
-var HOME=['front1','deskC1','back1'];
-var PET_AUTO_MS=45000;
+// 12-24 第三版：寵物大部分時間在「我的位子」旁待命（每隻一個待命點，彼此不重疊），狀態在坐著、趴下、打滾之間切換；偶爾到走道或講台前閒晃再走回來
+var HOME_PTS=[
+  {id:'me1', name:'我的位子前', x:2.9, z:-8.5, kind:'sit', face:'me'},
+  {id:'me0', name:'我的位子旁（走道邊）', x:1.12, z:-6.7, kind:'lie', face:'me'},
+  {id:'me2', name:'我的位子前（右）', x:4.6, z:-8.6, kind:'sit', face:'me'}];
+HOME_PTS.forEach(function(s){ SPOTS.push(s); }); // 放下時靠近待命點也會對齊
+var ROAM=['front1','front2','stepL','stepR','deskC1','deskC2']; // 閒晃去處：走道與講台前空地
+var PADDLE_K=11, HOME_STAY=[48,82], USER_STAY=[20,40], HOME_NEAR=1.0, ROLL_IN=0.9, ROLL_DUR=3.4, ROLL_CLR=0.3, ROLL_P=0.24;
 function FACE_BOARD(){ return Math.PI/2; }
-var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standable, nav:NAV, spots:SPOTS, bounds:{x0:WALK.x0,x1:WALK.x1,z0:WALK.z0,z1:WALK.z1}, edge:EDGE_M, obst:OBST, face:{board:FACE_BOARD}, curlFace:null});
+function faceMe(x,z){ return Math.atan2(-(MY_Z-z),MY_X-x); } // 面向我的位子
+var PS=ISL.createPets({scene:scene, isTouch:isTouch, groundY:groundY, standable:standable, nav:NAV, spots:SPOTS, bounds:{x0:WALK.x0,x1:WALK.x1,z0:WALK.z0,z1:WALK.z1}, edge:EDGE_M, obst:OBST, face:{board:FACE_BOARD, me:faceMe}, curlFace:null});
 var USER=[], PET_SEL=null, lastInteract=performance.now();
-var petApply=PS.petApply, petUpdate=PS.petUpdate, petPlaceAt=PS.petPlaceAt, settle=PS.settle, spotFor=PS.spotFor, petGoTo=PS.petGoTo;
+var petUpdate=PS.petUpdate, petPlaceAt=PS.petPlaceAt, settle=PS.settle, spotFor=PS.spotFor, petGoTo=PS.petGoTo;
 var carryTo=PS.carryTo, dragStart=PS.dragStart, dragDrop=PS.dragDrop;
 function spotById(id){ return SPOTS.filter(function(s){ return s.id===id; })[0]; }
+// 姿勢套用：共用 petApply 之後，打滾時把身體（root 底下的局部節點）往上抬，讓側翻時身體與頭不陷進地板；root 位置仍是 pet.pos（貼地）
+function petApply(p){ PS.petApply(p); var m=p.mb, P=p.pose, a=Math.abs(P.rollX||0), pd=clamp(P.paddle||0,0,1); if(!m || !m.lift || p.st==='drag' || (a<1e-4 && pd<1e-4)) return;
+  var f=Math.min(a/0.1,18.999), i=Math.floor(f), u=f-i, g=pd*2>1.999?1.999:pd*2, jj=Math.floor(g), w=g-jj, L=m.lift; // 角度 × 划腳程度 雙線性內插
+  var lo=L[jj][i]+(L[jj][i+1]-L[jj][i])*u, hi=L[jj+1][i]+(L[jj+1][i+1]-L[jj+1][i])*u; p.p.body.position.y+=(lo+(hi-lo)*w)/p.root.scale.y; }
+function petMinY(p){ var lo=1e9, v=new T.Vector3(); p.root.updateWorldMatrix(true,true); p.root.traverse(function(n){ if(!n.isMesh || !n.visible || n===p.hit || n===p.p.shadow) return; var A=n.geometry.attributes.position;
+  for(var i=0;i<A.count;i++){ v.fromBufferAttribute(A,i).applyMatrix4(n.matrixWorld); if(v.y<lo) lo=v.y; } }); return lo; }
+function rollLiftTable(p){ var P=p.pose, keep=[P.lie,P.sit,P.rollX,P.paddle,p.kind,p.t], L=[], base=0; // L[划腳 0／0.5／1][角度 0～1.9，每 0.1]＝需要抬高的量
+  P.lie=1; P.sit=0; P.paddle=0; P.rollX=0; PS.petApply(p); base=p.pos.y-petMinY(p); // 基準：平常趴著（共用姿勢趴／坐時折起的腳本來就略低於地面，被身體擋住）
+  [0,0.5,1].forEach(function(pd,r){ var row=[]; for(var k=0;k<=19;k++){ var need=0; if(pd && k<PADDLE_K){ row.push(L[0][k]); continue; }
+    [1,-1].forEach(function(sg){ for(var ts=0;ts<(pd?6:1);ts++){ p.t=keep[5]+ts*0.105; P.lie=1; P.sit=0; P.paddle=pd; P.rollX=sg*k*0.1; PS.petApply(p); need=Math.max(need,p.pos.y-petMinY(p)); } }); row.push(Math.max(0,need-base)); } L.push(row); }); // 划腳時腳會依時間擺動：取一個擺動週期內 6 個時間點的最低點
+  P.lie=keep[0]; P.sit=keep[1]; P.rollX=keep[2]; P.paddle=keep[3]; p.kind=keep[4]; p.t=keep[5]; PS.petApply(p); return L; }
+function mbOf(p){ return p.mb || (p.mb={home:null, mode:'home', stay:null, userEnd:null, outN:0, roll:null, rolls:0, lift:null, tries:0}); }
+function atHome(p){ var h=p.mb.home; return !!h && Math.hypot(p.pos.x-h.x,p.pos.z-h.z)<0.4; }
+function nearHome(p){ var h=p.mb && p.mb.home; return !!h && p.st!=='drag' && Math.hypot(p.pos.x-h.x,p.pos.z-h.z)<HOME_NEAR; }
+function rnd(a){ return a[0]+Math.random()*(a[1]-a[0]); }
+function startFid(p){ var list=['yawn','look','sniff', p.d.kind==='dog'?'wag':'lick'].filter(function(x){ return x!==p.lastFid; }), ty=list[Math.floor(Math.random()*list.length)]; p.lastFid=ty; p.fid={type:ty,t:0,dur:ISL.FID_DUR[ty]}; }
+function goHome(p){ var m=p.mb, h=m.home; m.mode='home'; m.stay=null; m.userEnd=null; if(!h){ p.restEnd=p.t+3; return false; }
+  if(atHome(p)){ m.tries=0; settle(p,h); return true; }
+  m.tries++; if(m.tries%2===0 && sidestep(p)) return true; // 上一趟被其他寵物或學生擋住（共用模組會原地停下）：先往旁邊讓一步再回去
+  if(petGoTo(p,h.x,h.z)){ p.spot=h; return true; } p.restEnd=p.t+2+Math.random()*2; return false; }
+function sidestep(p){ for(var k=0;k<12;k++){ var a=Math.random()*Math.PI*2, r=0.8+Math.random()*0.9, x=p.pos.x+Math.cos(a)*r, z=p.pos.z+Math.sin(a)*r;
+    if(!standable(x,z,p.R) || !reachable(x,z,p.R) || PS.pets.some(function(o){ return o!==p && Math.hypot(o.pos.x-x,o.pos.z-z)<o.R+p.R+0.2; })) continue;
+    if(petGoTo(p,x,z)){ p.spot=null; return true; } } return false; }
+function goRoam(p){ var c=ROAM.map(spotById).filter(function(s){ return !PS.pets.some(function(o){ return o!==p && Math.hypot(o.pos.x-s.x,o.pos.z-s.z)<o.R+p.R+0.4; }); });
+  for(var k=0;k<4 && c.length;k++){ var i=Math.floor(Math.random()*c.length), s=spotFor(p,c[i]); c.splice(i,1); if(s && petGoTo(p,s.x,s.z)){ p.spot=s; p.mb.mode='out'; p.mb.outN=0; p.mb.stay=null; return true; } }
+  p.mb.stay=p.t+10; return false; }
+function rollClear(p){ if(!standable(p.pos.x,p.pos.z,p.R+ROLL_CLR)) return false; // 側翻時腳會往旁邊伸：四周多留 ROLL_CLR 才打滾（不碰桌椅、人與其他寵物）
+  return PS.pets.every(function(o){ return o===p || (o.isWalker && !o.active) || Math.hypot(o.pos.x-p.pos.x,o.pos.z-p.pos.z)>=o.R+p.R+ROLL_CLR; }); }
+function startRoll(p){ var m=p.mb; m.roll={t:0}; m.rolls++; p.kind='lie'; p.fid=null; }
+function userMode(p){ var m=mbOf(p); m.mode='user'; m.userEnd=null; m.roll=null; } // 點地叫過去或抱起放下：之後 20～40 秒自己走回待命點
+function petBrain(p,dt,auto){ var m=mbOf(p), P=p.pose;
+  if(p.st==='drag'){ m.roll=null; P.rollX=0; P.paddle=0; return; }
+  if(m.roll){
+    if(p.st!=='rest'){ m.roll=null; }
+    else { m.roll.t+=dt; p.kind='lie'; if(m.roll.t>ROLL_IN) P.lie=Math.min(1,P.lie+dt*3); var u=clamp((m.roll.t-ROLL_IN)/ROLL_DUR,0,1), env=Math.sqrt(Math.sin(Math.PI*u));
+      P.rollX=env*1.7*Math.sin(u*Math.PI*3); P.paddle=env*sstep(PADDLE_K*0.1,1.45,Math.abs(P.rollX)); if(P.paddle<0.01) P.paddle=0; // 左右打滾（約 ±97°）：身體側翻；側翻超過約 63° 才在空中划腳（共用姿勢的划腳幅度不隨 paddle 縮放，所以小角度時一律 0）
+      if(m.roll.t>=ROLL_IN+ROLL_DUR){ m.roll=null; P.rollX=0; P.paddle=0; p.kind='stand'; p.restEnd=p.t+1.2+Math.random()*1.2; } return; } }
+  if(P.rollX || P.paddle){ var k=Math.min(1,dt*8); P.rollX=Math.abs(P.rollX)<0.01?0:lerp(P.rollX,0,k); P.paddle=P.paddle<0.01?0:lerp(P.paddle,0,k); }
+  if(!auto || p.st!=='rest' || p.fid || p.t<p.restEnd) return;
+  var r=Math.random();
+  if(m.mode==='user'){ if(m.userEnd==null) m.userEnd=p.t+rnd(USER_STAY); if(p.t<m.userEnd){ startFid(p); return; } goHome(p); return; }
+  if(atHome(p)){ m.mode='home'; m.tries=0; if(m.stay==null) m.stay=p.t+rnd(HOME_STAY);
+    if(p.t>=m.stay && goRoam(p)) return;
+    if(r<ROLL_P && rollClear(p)){ startRoll(p); return; }
+    if(r<0.55){ p.kind=p.kind==='sit'?'lie':'sit'; p.ry=faceMe(p.pos.x,p.pos.z); p.restEnd=p.t+4+Math.random()*6; return; } // 坐著待命 ⇄ 趴下
+    startFid(p); return; }
+  if(m.mode==='out' && m.outN<1 && r<0.6){ m.outN++; startFid(p); return; }
+  goHome(p); }
+var LIFT_MS=0; // 量測：開場建打滾抬高表花的時間
 function initPets(){
-  PET_CFG.forEach(function(cfg,i){ var pet=PS.makePet(cfg); PS.buildPet(pet); PS.pets.push(pet); USER.push(pet);
-    var sp=spotFor(pet,spotById(HOME[i%HOME.length])); petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0; petApply(pet); });
+  PET_CFG.forEach(function(cfg,i){ var pet=PS.makePet(cfg); PS.buildPet(pet); PS.pets.push(pet); USER.push(pet); var m=mbOf(pet);
+    var sp=spotFor(pet,HOME_PTS[i%HOME_PTS.length]); m.home=sp; petPlaceAt(pet,sp.x,sp.z); settle(pet,sp); pet.pose.lie=sp.kind==='lie'?1:0; pet.pose.sit=sp.kind==='sit'?1:0;
+    var t0=performance.now(); m.lift=rollLiftTable(pet); LIFT_MS+=performance.now()-t0; m.stay=pet.t+15+Math.random()*45; petApply(pet); });
 }
-
 // ════════ 老師與學生：頭身約 1:3 的原創小人（仿咖啡聚落路人），全部收進一個頂點色網格（1 個 draw call），每格在 CPU 依部位做剛體變換 ════════
 // 位置只經 walkerPlaceAt（初始化與放置）／walkerStep（每格移動）兩個入口改變；zone：stage＝老師（講台上）、floor＝走道上的學生、seat＝坐著的學生（只能放在座位上、不移動）
 var WALKER_R=0.32, WALKER_SPEED=0.5, WALKER_TURN=3;
@@ -661,7 +728,7 @@ function peopleTick(dt){ if(reduceMotion) return; PEOPLE.forEach(function(w){ pe
 function walkersMakeRoom(p){ WALKERS.forEach(function(w){ if(!w.active || Math.hypot(p.pos.x-w.pos.x,p.pos.z-w.pos.z)>=p.R+w.R+0.1) return;
   for(var k=0;k<10;k++){ var a=Math.atan2(w.pos.z-p.pos.z,w.pos.x-p.pos.x)+(Math.random()-0.5)*1.6, r=1.0+Math.random()*1.0, x=w.pos.x+Math.cos(a)*r, z=w.pos.z+Math.sin(a)*r;
     if(wStandable(x,z,w.R) && WNAV.reachable(x,z,w.R) && walkerGo(w,x,z,null)) return; } }); }
-function stepAll(dt,auto){ USER.forEach(function(p){ petUpdate(p,dt,auto); }); peopleTick(dt); }
+function stepAll(dt,auto){ USER.forEach(function(p){ petUpdate(p,dt,false); petBrain(p,dt,auto); }); peopleTick(dt); } // 共用模組的自動走動關掉（auto=false），改由本頁 petBrain 決定去處；小動作（fid）仍由共用模組播放
 
 // ════════ 相機與操作：OrbitControls，鏡頭與注視點都限制在室內 ════════
 var controls=new T.OrbitControls(camera,canvas);
@@ -676,7 +743,7 @@ function clampView(){ var t=controls.target, p=camera.position, ch=false;
   return ch; }
 controls.addEventListener('change', clampView);
 function portrait(){ return innerWidth/innerHeight<0.8; }
-function defView(){ return portrait() ? {fov:70, p:[0,5.2,-3.0], t:[0,4.6,-16]} : {fov:50, p:[0,6.2,3.2], t:[0,5.4,-16]}; } // 12-24：從中段座位上方看黑板與老師（老師清楚、板書可讀，仍看得到挑高的柱列與高窗）
+function defView(){ return portrait() ? {fov:70, p:[0,5.2,-3.0], t:[0,4.6,-16]} : {fov:50, p:[0,6.2,3.2], t:[0,3.9,-16]}; } // 12-24：從中段座位上方看黑板與老師（老師清楚、板書可讀，仍看得到挑高的柱列與高窗）；第三版桌機看向點 y 5.4→3.9，第一排我的位子、iPad 與待命的寵物入鏡
 function resize(){ var w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=defView().fov; camera.updateProjectionMatrix(); }
 function resetView(){ var dv=defView(); controls.target.set(dv.t[0],dv.t[1],dv.t[2]); camera.position.set(dv.p[0],dv.p[1],dv.p[2]); controls.update(); clampView(); }
 
@@ -690,12 +757,12 @@ var toastT=0;
 function showToast(title,detail){ var el=document.getElementById('toast'); el.textContent=''; var b=document.createElement('b'); b.textContent=title; el.appendChild(b);
   if(detail){ var sm=document.createElement('small'); sm.textContent=detail; el.appendChild(sm); } el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('show'); },3600); }
 function noteInteract(){ lastInteract=performance.now(); kick(); }
-function onGroundTap(x,z){ var pet=selPet(); if(!pet) return false; noteInteract(); return petGoTo(pet,x,z); }
+function onGroundTap(x,z){ var pet=selPet(); if(!pet) return false; noteInteract(); var ok=petGoTo(pet,x,z); if(ok) userMode(pet); return ok; }
 // 12-24：放下時壓到人就把寵物放到旁邊最近、不碰到人也可達的地方（位置仍只經 petPlaceAt），人再照舊讓開
-function dropClear(p){ function clear(x,z){ return WALKERS.every(function(w){ return !w.active || Math.hypot(x-w.pos.x,z-w.pos.z)>=p.R+WALKER_R+0.06; }); }
+function dropClear(p){ function clear(x,z){ return WALKERS.every(function(w){ return !w.active || Math.hypot(x-w.pos.x,z-w.pos.z)>=p.R+WALKER_R+0.06; }) && USER.every(function(o){ return o===p || o.st==='drag' || Math.hypot(x-o.pos.x,z-o.pos.z)>=(p.R+o.R)*0.85+0.02; }); } // 12-24 第三版：也不壓到其他寵物（寵物彼此可略貼到半徑和 85%，同共用模組）
   if(p.st==='drag' || clear(p.pos.x,p.pos.z)) return;
   for(var r=0.3;r<=2.41;r+=0.15) for(var k=0;k<16;k++){ var a=k/16*Math.PI*2, x=p.pos.x+Math.cos(a)*r, z=p.pos.z+Math.sin(a)*r; if(standable(x,z,p.R) && reachable(x,z,p.R) && clear(x,z)){ petPlaceAt(p,x,z); petApply(p); return; } } }
-function afterDrop(p){ dropClear(p); walkersMakeRoom(p); }
+function afterDrop(p){ dropClear(p); walkersMakeRoom(p); userMode(p); }
 var down=null, drag=null;
 canvas.addEventListener('pointerdown', function(e){ noteInteract(); if(e.button!==0 || e.shiftKey || e.metaKey || e.ctrlKey) return;
   var pt=petHitAt(e.clientX,e.clientY); down={x:e.clientX,y:e.clientY,t:performance.now(),pet:pt,id:e.pointerId};
@@ -707,7 +774,7 @@ window.addEventListener('pointerup', function(e){ if(!down) return; var d0=down;
   if(drag){ dragDrop(drag); afterDrop(drag); drag=null; canvas.style.cursor='grab'; kick(); return; }
   if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6 || performance.now()-d0.t>700) return;
   if(d0.pet){ PET_SEL=d0.pet; d0.pet.fid={type:d0.pet.d.kind==='dog'?'wag':'look',t:0,dur:1.6}; showToast('選了'+breedName(d0.pet.breed),'點地面叫牠走過去'); kick(); return; }
-  if(easelHitAt(e.clientX,e.clientY)){ notionTap(); return; } // 點小黑板：開 Notion（未設定就跳面板）
+  if(ipadHitAt(e.clientX,e.clientY)){ notionTap(); return; } // 點我的位子上的 iPad：開 Notion（未設定就跳面板）
   var g=floorAt(e.clientX,e.clientY); if(g) onGroundTap(g.x,g.z); });
 window.addEventListener('pointercancel', function(){ if(drag){ dragDrop(drag); afterDrop(drag); drag=null; } down=null; controls.enabled=true; });
 canvas.addEventListener('wheel', noteInteract, {passive:true});
@@ -719,7 +786,7 @@ function togglePanel(on){ var p=document.getElementById('info'); on = on==null ?
 bInfo.addEventListener('click', function(){ togglePanel(); });
 canvas.style.cursor='grab';
 
-// ════════ 12-24：Notion 學習頁面入口（講台左前方小黑板＋右下「Notion」按鈕） ════════
+// ════════ 12-24：Notion 學習頁面入口（第三版：我的位子上的 iPad＋右下「Notion」按鈕） ════════
 // 網址存在跨裝置同步的既有 key cc_room_v1 的 notionAstrologyUrl 欄位（讀整個物件、合併、寫回，不動其他欄位；經 CC 同步進使用者的私人 Gist 備份）；
 // 寫入與讀取都驗證：字串、長度 ≤500、https://、主機 notion.so／www.notion.so／*.notion.site（room.html cleanRoom 用同一規則保留）
 var NKEY='cc_room_v1', NFIELD='notionAstrologyUrl';
@@ -740,7 +807,7 @@ function npShow(on){ npEl.classList.toggle('show',on); if(on){ npRender(); npIn.
 function npSave(){ var v=notionOk(npIn.value);
   if(!v){ npMsgSet('網址不符合：需要 https:// 開頭，網域是 notion.so、www.notion.so 或 ○○.notion.site；沒有儲存。'); return false; }
   if(!notionWrite(v)){ npMsgSet('沒有儲存：房間設定讀取失敗或空間不足。'); return false; }
-  npRender(); npMsgSet('已儲存。之後點小黑板就會開啟這個頁面。',true); return true; }
+  npRender(); npMsgSet('已儲存。之後點你位子上的 iPad 就會開啟這個頁面。',true); return true; }
 function npClear(){ if(!notionWrite(null)){ npMsgSet('清除失敗：房間設定讀取失敗或空間不足。'); return false; } npIn.value=''; npRender(); npMsgSet('已清除網址。',true); return true; }
 function notionTap(){ noteInteract(); if(!notionOpen()) npShow(true); }
 document.getElementById('bNotion').addEventListener('click', function(){ npShow(!npEl.classList.contains('show')); });
@@ -750,31 +817,78 @@ document.getElementById('npClear').addEventListener('click', npClear);
 document.getElementById('npClose').addEventListener('click', function(){ npShow(false); });
 npIn.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); npSave(); } e.stopPropagation(); if(e.key==='Escape') npShow(false); });
 
-// 小黑板板面（canvas 貼圖）與 hover 光暈（暖色細框＋外圈，加法混合；節奏同咖啡聚落 1.6 秒）
-var easelFace, easelGlow, EG={a:0, hover:false, flash:-1, next:2.5, t:0}, pillEl=document.getElementById('pill');
+// 12-24 第三版：小黑板改成純裝飾的潦草筆記板（程序化粉筆筆畫：假手寫字行、項目符號、方框小卡、箭頭、同心圓、底線與圈選、星號）；
+// 只用線條與圖形繪製，不輸出任何文字（本段沒有 fillText）；不可點、沒有光暈
+function nRand(seed){ var s=seed>>>0||1; return function(){ s=(Math.imul(s,1664525)+1013904223)>>>0; return s/4294967296; }; }
+function scrawl(g,R,x,y,len,h){ // 假手寫字行：一串上下起伏的連筆，字與字之間留空；長短不一、無法辨識
+  var cx=x, end=x+len;
+  while(cx<end-6){ var we=Math.min(end,cx+12+R()*30), y0=y+(R()-0.5)*h*0.25; g.beginPath(); g.moveTo(cx,y0);
+    while(cx<we){ var st=3+R()*5, up=h*(0.3+R()*0.6)*(R()<0.16?1.7:1), dn=R()<0.1?h*0.85:0;
+      g.quadraticCurveTo(cx+st*0.25,y-up,cx+st*0.55,y-up*0.25); g.quadraticCurveTo(cx+st*0.8,y+dn,cx+st,y+(R()-0.5)*h*0.3); cx+=st; }
+    g.stroke(); cx+=5+R()*9; } }
+function jline(g,R,x0,y0,x1,y1,j){ var n=6; g.beginPath(); g.moveTo(x0+(R()-0.5)*j,y0+(R()-0.5)*j); for(var i=1;i<=n;i++){ var u=i/n; g.lineTo(x0+(x1-x0)*u+(R()-0.5)*j,y0+(y1-y0)*u+(R()-0.5)*j); } g.stroke(); }
+function jbox(g,R,x,y,w,h){ jline(g,R,x,y,x+w,y,2.5); jline(g,R,x+w,y,x+w,y+h,2.5); jline(g,R,x+w,y+h,x,y+h,2.5); jline(g,R,x,y+h,x,y,2.5); }
+function jarrow(g,R,x0,y0,cx,cy,x1,y1,col){ g.beginPath(); g.moveTo(x0,y0); g.quadraticCurveTo(cx,cy,x1,y1); g.stroke(); var a=Math.atan2(y1-cy,x1-cx), s=13;
+  g.beginPath(); g.moveTo(x1-Math.cos(a-0.5)*s,y1-Math.sin(a-0.5)*s); g.lineTo(x1,y1); g.lineTo(x1-Math.cos(a+0.5)*s,y1-Math.sin(a+0.5)*s); g.stroke(); }
+function jstar(g,x,y,r){ g.beginPath(); for(var i=0;i<=5;i++){ var a=-Math.PI/2+i*Math.PI*4/5; if(i) g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); else g.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } g.stroke(); }
+function drawScribbleBoard(g,w,h){ chalkBg(g,w,h); var R=nRand(20261224); g.lineCap='round'; g.lineJoin='round';
+  var W='rgba(239,235,226,.88)', Y='rgba(236,213,141,.92)', B='rgba(166,200,220,.9)';
+  g.strokeStyle=Y; g.lineWidth=4.2; scrawl(g,R,44,70,250,24); g.lineWidth=2.4; jline(g,R,40,90,300,88,3); jline(g,R,46,97,286,96,3); // 標題＋雙底線
+  g.strokeStyle=W; g.fillStyle=W; [132,174,216,258].forEach(function(y,i){ g.beginPath(); g.arc(50,y-4,4.2,0,Math.PI*2); g.fill(); g.lineWidth=2.6; scrawl(g,R,66,y,150+R()*120,15); if(i===1){ g.lineWidth=2; jline(g,R,66,y+9,200,y+11,2); } }); // 項目符號列
+  g.strokeStyle=Y; g.lineWidth=2.2; jstar(g,340,72,15); jstar(g,330,262,10); // 星號
+  g.strokeStyle=W; g.lineWidth=2.4; jbox(g,R,38,296,262,128); g.lineWidth=2.2; [330,362,394].forEach(function(y){ scrawl(g,R,56,y,140+R()*80,13); }); // 小卡片框
+  g.strokeStyle=B; g.lineWidth=2.6; g.beginPath(); g.ellipse(232,362,46,20,-0.06,0,Math.PI*2); g.stroke(); // 圈選
+  var cx=580, cy=176; g.strokeStyle=W; g.lineWidth=2.6; [74,50,26].forEach(function(r){ g.beginPath(); g.arc(cx+(R()-0.5)*3,cy+(R()-0.5)*3,r,0,Math.PI*2); g.stroke(); }); g.fillStyle=Y; g.beginPath(); g.arc(cx,cy,6,0,Math.PI*2); g.fill(); // 同心圓
+  g.lineWidth=2; for(var i=0;i<4;i++){ var a=-0.4+i*1.57; g.beginPath(); g.moveTo(cx+Math.cos(a)*80,cy+Math.sin(a)*80); g.lineTo(cx+Math.cos(a)*104,cy+Math.sin(a)*104); g.stroke(); }
+  g.strokeStyle=W; g.lineWidth=2.2; scrawl(g,R,520,60,110,13); scrawl(g,R,680,150,60,12); scrawl(g,R,660,282,80,12); // 圖旁的小註記
+  g.strokeStyle=Y; g.lineWidth=2.8; jarrow(g,R,318,170,400,118,488,160); jarrow(g,R,566,262,560,300,600,330); jarrow(g,R,306,360,360,420,452,404); // 箭頭
+  g.strokeStyle=W; g.lineWidth=2.4; jbox(g,R,466,338,262,140); g.lineWidth=2.2; [372,404,436].forEach(function(y,i){ g.beginPath(); g.moveTo(486,y-4); g.lineTo(496,y-4); g.stroke(); scrawl(g,R,506,y,120+R()*80,12); });
+  g.strokeStyle=B; g.lineWidth=2.4; jline(g,R,506,448,700,450,2); jline(g,R,512,456,640,458,2); // 底線
+  g.strokeStyle=W; g.lineWidth=2.4; scrawl(g,R,44,476,190,14); scrawl(g,R,250,492,150,13); g.strokeStyle=Y; jstar(g,420,486,9); }
 (function(){ var E=EASEL, tz=Math.tan(E.tilt), zc=E.z-(E.y-1.05)*tz+0.035;
-  var tex=canvasTex(512,366,function(g,w,h){ chalkBg(g,w,h); txt(g,'學習筆記',w/2,96,62,CHALKY); txt(g,'Notion',w/2,196,76,CHALK);
-    g.strokeStyle='rgba(239,235,226,.6)'; g.lineWidth=3; g.beginPath(); g.moveTo(120,254); g.lineTo(392,254); g.stroke(); txt(g,'點這裡打開',w/2,300,34,CHALKB); });
-  tex.anisotropy=4; var m=new T.MeshLambertMaterial({map:tex}); boardMats.push(m);
-  easelFace=mesh(new T.PlaneGeometry(E.w,E.h),m,E.x,E.y,zc,world,{cast:false,rx:-E.tilt});
-  var b=GB(), W=E.w, H=E.h;
-  function frame(t,off,hex){ var w2=W+off*2, h2=H+off*2; gBox(b,w2+t,t,0.02,0,h2/2,0,hex); gBox(b,w2+t,t,0.02,0,-h2/2,0,hex); gBox(b,t,h2,0.02,-w2/2,0,0,hex); gBox(b,t,h2,0.02,w2/2,0,0,hex); }
-  frame(0.05,0.12,'#f6d7a4'); frame(0.12,0.22,'#7a5a32'); frame(0.16,0.36,'#3a2b18');
-  easelGlow=gbMesh(b,world,{cast:false,recv:false}); easelGlow.material=new T.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0, depthWrite:false, blending:2});
-  easelGlow.position.set(E.x,E.y,zc+0.02); easelGlow.rotation.x=-E.tilt; easelGlow.visible=false; easelGlow.renderOrder=2; })();
-var EASEL_TOP=new T.Vector3(EASEL.x,EASEL.y+EASEL.h/2+0.28,EASEL.z-0.1);
-function easelHitAt(cx0,cy0){ rayAt(cx0,cy0); var h=ray.intersectObject(easelFace,false); if(!h.length) return false;
-  var f=ray.intersectObjects([furnMesh,hallMesh,pplMesh],false); return !(f.length && f[0].distance<h[0].distance-0.05); }
+  var tex=canvasTex(768,548,drawScribbleBoard); tex.anisotropy=4; var m=new T.MeshLambertMaterial({map:tex}); boardMats.push(m);
+  mesh(new T.PlaneGeometry(E.w,E.h),m,E.x,E.y,zc,world,{cast:false,rx:-E.tilt}); })();
+
+// 12-24 第三版：我的位子上的 iPad（Notion 入口）。螢幕是 Notion 風格頁面縮圖，但內容只有不可辨識的線條與方塊（白底、左側小圖示列、標題粗線、灰線）
+function ipadCenter(){ var I=IPAD; return {x:I.x, y:TBL.h+0.004+I.h/2*Math.cos(I.tilt), z:I.z-I.h/2*Math.sin(I.tilt)}; }
+function drawPadScreen(g,w,h){ var R=nRand(1224); g.fillStyle='#fbfaf7'; g.fillRect(0,0,w,h); g.lineCap='round';
+  g.fillStyle='#f1efea'; g.fillRect(0,0,96,h); // 側欄
+  g.fillStyle='#d9d5cd'; g.beginPath(); g.arc(20,20,7,0,Math.PI*2); g.fill(); g.strokeStyle='#c9c4ba'; g.lineWidth=5; g.beginPath(); g.moveTo(34,20); g.lineTo(78,20); g.stroke();
+  for(var i=0;i<7;i++){ var y=52+i*24; g.fillStyle=['#e6c9a0','#b9cbd8','#c9d6bb','#dccab8','#cfcac2','#e3d3a6','#c6d0d4'][i]; g.fillRect(14,y-6,12,12); g.strokeStyle='#cbc6bd'; g.lineWidth=5; g.beginPath(); g.moveTo(34,y); g.lineTo(34+22+R()*30,y); g.stroke(); }
+  g.fillStyle='#ece9e3'; g.fillRect(96,0,1.5,h);
+  g.fillStyle='#e9dcc6'; g.fillRect(97,0,w-97,44); // 封面色帶
+  g.fillStyle='#d7a466'; g.fillRect(118,30,30,30); // 頁面圖示
+  g.strokeStyle='#37352f'; g.lineWidth=11; g.beginPath(); g.moveTo(122,88); g.lineTo(300,88); g.stroke(); // 標題粗線
+  g.strokeStyle='#b8b4ac'; g.lineWidth=4; [116,132].forEach(function(y){ g.beginPath(); g.moveTo(122,y); g.lineTo(122+180+R()*160,y); g.stroke(); });
+  g.fillStyle='#f3ede2'; g.fillRect(118,150,w-140,54); g.fillStyle='#e0c79a'; g.fillRect(118,150,5,54); // 提示框
+  g.strokeStyle='#bfb6a6'; g.lineWidth=4; [166,180,194].forEach(function(y,i){ g.beginPath(); g.moveTo(134,y); g.lineTo(134+120+R()*(i===2?80:180),y); g.stroke(); });
+  for(var k=0;k<4;k++){ var y2=226+k*22; g.strokeStyle='#9d988f'; g.lineWidth=2; g.strokeRect(122,y2-6,11,11); g.strokeStyle='#c4c0b8'; g.lineWidth=4; g.beginPath(); g.moveTo(142,y2); g.lineTo(142+90+R()*150,y2); g.stroke(); } // 勾選清單
+  g.strokeStyle='#ddd9d1'; g.lineWidth=1.5; for(var r=0;r<3;r++) for(var c=0;c<3;c++) g.strokeRect(330+c*54,216+r*24,54,24); // 小表格
+  g.strokeStyle='#cfcbc3'; g.lineWidth=3.5; for(var r2=0;r2<3;r2++) for(var c2=0;c2<3;c2++){ g.beginPath(); g.moveTo(336+c2*54,228+r2*24); g.lineTo(336+c2*54+18+R()*22,228+r2*24); g.stroke(); } }
+var ipadScr, ipadHit, ipadGlow, EG={a:0, hover:false, flash:-1, next:2.5, t:0}, pillEl=document.getElementById('pill');
+(function(){ var I=IPAD, c=ipadCenter(), n=new T.Vector3(0,Math.sin(I.tilt),Math.cos(I.tilt)); // 螢幕法線（朝座位、略朝上）
+  var tex=canvasTex(512,352,drawPadScreen); tex.anisotropy=4;
+  ipadScr=mesh(new T.PlaneGeometry(I.w-0.024,I.h-0.024),new T.MeshBasicMaterial({map:tex, toneMapped:false}),c.x+n.x*(I.t/2+0.0012),c.y+n.y*(I.t/2+0.0012),c.z+n.z*(I.t/2+0.0012),world,{cast:false,recv:false,rx:-I.tilt});
+  ipadHit=mesh(new T.BoxGeometry(I.w+0.1,I.h+0.1,0.1),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),c.x,c.y,c.z,world,{cast:false,recv:false,rx:-I.tilt}); ipadHit.visible=false; // 點擊判定（不畫，射線仍可打到）
+  var b=GB(), W=I.w, H=I.h;
+  function frame(t,off,hex){ var w2=W+off*2, h2=H+off*2; gBox(b,w2+t,t,0.004,0,h2/2,0,hex); gBox(b,w2+t,t,0.004,0,-h2/2,0,hex); gBox(b,t,h2,0.004,-w2/2,0,0,hex); gBox(b,t,h2,0.004,w2/2,0,0,hex); }
+  frame(0.014,0.018,'#f6d7a4'); frame(0.03,0.04,'#7a5a32'); frame(0.045,0.075,'#3a2b18');
+  ipadGlow=gbMesh(b,world,{cast:false,recv:false}); ipadGlow.material=new T.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0, depthWrite:false, blending:2});
+  ipadGlow.position.set(c.x+n.x*0.012,c.y+n.y*0.012,c.z+n.z*0.012); ipadGlow.rotation.x=-I.tilt; ipadGlow.visible=false; ipadGlow.renderOrder=2; })();
+var IPAD_TOP=new T.Vector3(IPAD.x,TBL.h+IPAD.h+0.1,IPAD.z-0.05);
+function ipadHitAt(cx0,cy0){ rayAt(cx0,cy0); var h=ray.intersectObject(ipadHit,false); if(!h.length) return false;
+  var f=ray.intersectObjects([furnMesh,hallMesh,pplMesh],false); if(f.length && f[0].distance<h[0].distance-0.05) return false;
+  var ph=ray.intersectObjects(USER.map(function(p){ return p.hit; }),false); return !(ph.length && ph[0].distance<h[0].distance-0.05); } // 被桌椅、牆、人或寵物擋住就不算
 function glowTick(dt){ var now=performance.now()/1000, br=reduceMotion?0.6:0.5-0.5*Math.cos(now/1.6*Math.PI*2);
   EG.t+=dt; var fl=false; if(isTouch && !reduceMotion){ if(EG.flash<0 && EG.t>EG.next){ EG.flash=EG.t; EG.next=EG.t+20; } if(EG.flash>=0){ if(EG.t-EG.flash<3.2) fl=true; else EG.flash=-1; } }
   var want=EG.hover?1:fl?0.75:0; EG.a+=(want-EG.a)*Math.min(1,dt*(want>EG.a?7:3)); if(EG.a<0.004) EG.a=0;
-  easelGlow.visible=EG.a>0; easelGlow.material.opacity=EG.a*(0.55+0.45*br);
+  ipadGlow.visible=EG.a>0; ipadGlow.material.opacity=EG.a*(0.55+0.45*br);
   var show=(EG.hover||fl) && !npEl.classList.contains('show');
-  if(show){ var v=EASEL_TOP.clone().project(camera), on=v.z<1 && Math.abs(v.x)<1.05 && Math.abs(v.y)<1.05;
+  if(show){ var v=IPAD_TOP.clone().project(camera), on=v.z<1 && Math.abs(v.x)<1.05 && Math.abs(v.y)<1.05;
     if(on){ pillEl.style.left=((v.x+1)/2*innerWidth).toFixed(1)+'px'; pillEl.style.top=((1-v.y)/2*innerHeight).toFixed(1)+'px'; }
     pillEl.classList.toggle('on',on); pillEl.classList.toggle('tap',on && !EG.hover); }
   else pillEl.classList.remove('on','tap'); }
-function hoverAt(x,y){ var h=!down && easelHitAt(x,y); if(h!==EG.hover){ EG.hover=h; canvas.style.cursor=h?'pointer':'grab'; kick(); } return h; }
+function hoverAt(x,y){ var h=!down && ipadHitAt(x,y); if(h!==EG.hover){ EG.hover=h; canvas.style.cursor=h?'pointer':'grab'; kick(); } return h; }
 var hovQ=null; canvas.addEventListener('pointermove', function(e){ if(e.pointerType!=='mouse' || down) return; if(!hovQ) requestAnimationFrame(function(){ var q0=hovQ; hovQ=null; if(q0) hoverAt(q0.x,q0.y); }); hovQ={x:e.clientX, y:e.clientY}; });
 canvas.addEventListener('pointerleave', function(){ if(EG.hover){ EG.hover=false; canvas.style.cursor='grab'; kick(); } });
 pillEl.addEventListener('click', function(e){ e.stopPropagation(); notionTap(); });
@@ -789,7 +903,7 @@ function tick(now){
   var since=now-lastInteract, slow=since>FULL_MS;
   if(slow && now-lastDraw<SLOW_MS-2){ requestAnimationFrame(tick); return; }
   var dt=Math.min(0.05,(now-lastT)/1000); lastT=now; lastDraw=now;
-  var auto=!reduceMotion && since<PET_AUTO_MS; PS.active=!reduceMotion;
+  var auto=!reduceMotion; PS.active=!reduceMotion; // 12-24 第三版：寵物待命與閒晃一直進行（不再只在互動後 45 秒內）
   controls.update();
   stepAll(dt,auto);
   USER.forEach(petApply); peopleApply();
@@ -814,14 +928,18 @@ function Rof(i){ return USER[i]?USER[i].R:0.4; }
 window.__astrology={
   pets:function(){ return USER.map(petInfo); },
   select:function(i){ PET_SEL=USER[i]||null; },
-  goTo:function(i,x,z){ var p=USER[i]; if(!p) return false; noteInteract(); return petGoTo(p,x,z); },
+  goTo:function(i,x,z){ var p=USER[i]; if(!p) return false; noteInteract(); var ok=petGoTo(p,x,z); if(ok) userMode(p); return ok; },
+  // 12-24 第三版：待命行為量測
+  home:function(){ return USER.map(function(p){ var m=p.mb||{}; return {id:m.home?m.home.id:null, x:m.home?m.home.x:null, z:m.home?m.home.z:null, mode:m.mode, near:nearHome(p), rolling:!!m.roll, rolls:m.rolls||0, rollX:p.pose.rollX, kind:p.kind, fid:p.fid?p.fid.type:null}; }); },
+  liftMs:function(){ return Math.round(LIFT_MS); }, homePts:function(){ return HOME_PTS.map(function(s){ return {id:s.id,x:s.x,z:s.z}; }); }, petMinY:function(i){ var p=USER[i]; return p ? petMinY(p)-p.pos.y : null; },
+  rollClear:function(i){ var p=USER[i]; return p ? rollClear(p) : null; }, standR:function(x,z,R){ return standable(x,z,R); }, startRoll:function(i){ var p=USER[i]; if(p && p.st==='rest'){ startRoll(p); return true; } return false; },
   tapWorld:function(x,z){ return onGroundTap(x,z); },
   tapScreen:function(x,y){ var pt=petHitAt(x,y); if(pt){ PET_SEL=pt; return 'pet'; } var g=floorAt(x,y); if(!g) return null; onGroundTap(g.x,g.z); return 'ground'; },
   path:function(i){ var p=USER[i]; return p&&p.path ? p.path.map(function(a){ return [a.x,a.z]; }) : null; },
   drag:function(i){ var p=USER[i]; if(p){ noteInteract(); dragStart(p); } }, dragTo:function(i,x,z){ var p=USER[i]; return p&&p.st==='drag' ? carryTo(p,x,z) : false; }, drop:function(i){ var p=USER[i]; if(p){ dragDrop(p); afterDrop(p); } },
-  // sim：照迴圈順序推進；log 每格 [寵物..., 人...]，寵物 [x,y,z,狀態]，人 [x,y,z,狀態,zone,active]
+  // sim：照迴圈順序推進；log 每格 [寵物..., 人...]，寵物 [x,y,z,狀態,在待命點旁,打滾中,rollX]，人 [x,y,z,狀態,zone,active]
   sim:function(sec,opt){ opt=opt||{}; var dt=1/30, n=Math.round(sec/dt), log=[]; PS.active=true;
-    for(var k=0;k<n;k++){ stepAll(dt,opt.auto!==false); if(opt.log!==false) log.push(USER.map(function(p){ return [p.pos.x,p.pos.y,p.pos.z,p.st]; }).concat(PEOPLE.map(function(w){ return [w.pos.x,w.pos.y,w.pos.z,w.st,w.zone,w.active]; }))); }
+    for(var k=0;k<n;k++){ stepAll(dt,opt.auto!==false); if(opt.log!==false) log.push(USER.map(function(p){ return [p.pos.x,p.pos.y,p.pos.z,p.st,nearHome(p)?1:0,p.mb&&p.mb.roll?1:0,p.pose.rollX]; }).concat(PEOPLE.map(function(w){ return [w.pos.x,w.pos.y,w.pos.z,w.st,w.zone,w.active]; }))); }
     USER.forEach(petApply); peopleApply(); lastInteract=performance.now(); return log; },
   groundY:groundY, stageH:STAGE.h,
   standable:function(i,x,z){ return standable(x,z,Rof(i)); }, reachable:function(i,x,z){ return reachable(x,z,Rof(i)); },
@@ -848,8 +966,8 @@ window.__astrology={
   toast:function(){ return document.getElementById('toast').textContent; },
   // 12-24：Notion 入口與尺寸量測
   notion:function(){ return {url:notionUrl(), panel:npEl.classList.contains('show'), msg:npMsg.textContent, cur:npCur.textContent}; },
-  notionOk:function(v){ return notionOk(v); }, notionTap:function(){ notionTap(); }, easelScreen:function(){ var E=EASEL; return scr(E.x,E.y,E.z-(E.y-1.05)*Math.tan(E.tilt)+0.04); },
-  hoverAt:function(x,y){ return hoverAt(x,y); }, glow:function(){ return {a:EG.a, hover:EG.hover, visible:easelGlow.visible, pill:pillEl.classList.contains('on')}; },
+  notionOk:function(v){ return notionOk(v); }, notionTap:function(){ notionTap(); }, ipadScreen:function(){ var c=ipadCenter(); return scr(c.x,c.y,c.z); }, mySeat:function(){ return {row:MY.row, side:MY.side, k:MY.k, x:MY_X, z:MY_Z, ipad:ipadCenter(), seated:STUDENTS.some(function(w){ return w.seat && w.seat.row===MY.row && w.seat.side===MY.side && w.seat.k===MY.k; })}; },
+  hoverAt:function(x,y){ return hoverAt(x,y); }, glow:function(){ return {a:EG.a, hover:EG.hover, visible:ipadGlow.visible, pill:pillEl.classList.contains('on')}; },
   glowStep:function(sec){ for(var k=0;k<Math.round(sec*30);k++) glowTick(1/30); renderOnce(); return EG.a; },
   sizes:function(){ var v=new T.Vector3(); function ext(o){ var lo=1e9, hi=-1e9; o.updateWorldMatrix(true,true); o.traverse(function(n){ if(!n.isMesh || !n.visible || n===o.__hit) return; var m=n.material; if(m && (m.colorWrite===false || (m.transparent && m.opacity<0.3))) return; var A=n.geometry.attributes.position; for(var i=0;i<A.count;i++){ v.fromBufferAttribute(A,i).applyMatrix4(n.matrixWorld); lo=Math.min(lo,v.y); hi=Math.max(hi,v.y); } }); return hi; }
     var pets=USER.map(function(p){ var s0=[p.pose.lie,p.pose.sit]; p.pose.lie=0; p.pose.sit=0; petApply(p); var r={breed:p.breed, top:+(ext(p.root)-p.pos.y).toFixed(3), shoulder:+(ext(p.p.bodyMesh)-p.pos.y).toFixed(3)}; p.pose.lie=s0[0]; p.pose.sit=s0[1]; petApply(p); return r; });
