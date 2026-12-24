@@ -685,13 +685,13 @@ function cloudMesh(b,Q,parent){ var m=gbMesh(b,parent,{cast:false, recv:false, b
 // 雲團（12-24 第五版：積雲團）：每團＝底部一圈雲塊＋中間主雲體＋頂上 1～2 個圓頂，像花椰菜一樣一層層鼓起；底部壓平、頂部圓
 // 用切掉下半部的半球（鏡頭在雲上方，看不到底），省下的面數拿來把球切細，輪廓才圓；近 99 面、中 63 面、遠 35 面
 // 團的高矮跟著雜訊走：雜訊高處長成高聳的雲塔，低處矮、更低處不放（留縫看得到下面的深谷）
-function cloudPuffs(seed,n,r0,r1,minD,parent,flat){ var b=GB(), Q=[], made=0, HP=Math.PI*0.62, G=[new T.SphereGeometry(1,11,5,0,Math.PI*2,0,HP),new T.SphereGeometry(1,9,4,0,Math.PI*2,0,HP),new T.SphereGeometry(1,7,3,0,Math.PI*2,0,HP)], _n=new T.Vector3();
+function cloudPuffs(seed,n,r0,r1,minD,parent,flat){ var SEC=[], b, Q, made=0, HP=Math.PI*0.62, G=[new T.SphereGeometry(1,11,5,0,Math.PI*2,0,HP),new T.SphereGeometry(1,9,4,0,Math.PI*2,0,HP),new T.SphereGeometry(1,7,3,0,Math.PI*2,0,HP)], _n=new T.Vector3();
   function blob(cx,cy,cz,bs,hk,base,H,L,dim){ var geo=G[L], P=geo.attributes.position.array, I=geo.index.array;
     for(var t=0;t<I.length;t++){ var vi=I[t], vx=P[vi*3], vy=P[vi*3+1], vz=P[vi*3+2], ky=vy<0?0.25:hk, wy=cy+vy*ky*bs;
       _n.set(vx,vy/ky,vz).normalize(); // 拉高或壓扁後的真實朝向（高聳的雲塔側面朝外，不會整顆都算朝上）
       b.p.push(cx+vx*bs, wy, cz+vz*bs); b.c.push(1,1,1); Q.push(_n.y*dim, clamp((wy-base)/H,0,1)*dim, _n.x, _n.z); } }
   for(var i=0;i<n*10 && made<n;i++){ var th=hash01(seed+'t'+i)*Math.PI*2, r=r0*Math.pow(r1/r0,hash01(seed+'r'+i)), x=SEYE.x-Math.sin(th)*r, z=SEYE.z-Math.cos(th)*r, D=cloudN(x,z);
-    if(!cloudFree(x,z) || D<minD) continue; made++;
+    if(!cloudFree(x,z) || D<minD) continue; made++; var si=Math.floor(th/(Math.PI/4))%8; if(!SEC[si]) SEC[si]={b:GB(),Q:[]}; b=SEC[si].b; Q=SEC[si].Q; // 依方位分 8 塊網格：轉頭時背後那幾塊會被視野裁掉，不用每格都畫一整圈
     var L=r<110?0:r<230?1:2, h=function(k){ return hash01(seed+k+i); }, s=(4.6+h('s')*3.4)*(0.75+r/90), ry=h('y')*6.28, base=Y_CLOUD-0.8+1.6*D;
     if(flat){ var fs=s*1.25; blob(x,base-1.6,z,fs,0.55,base-3,fs*0.9,L,0.62); blob(x+Math.cos(ry)*fs*1.15,base-1.9,z+Math.sin(ry)*fs*0.95,fs*0.8,0.5,base-3,fs*0.9,L,0.58); continue; } // 團與團之間較暗的低雲
     var tall=clamp(0.3+(D+0.05)*1.1+(h('h')-0.5)*0.7,0.12,1.35), H=Math.min(s*(0.55+tall*1.05), 5+r*0.075); // 雲團總高（近處壓一點，不擋住平台前的視野）
@@ -701,7 +701,7 @@ function cloudPuffs(seed,n,r0,r1,minD,parent,flat){ var b=GB(), Q=[], made=0, HP
     var nt=tall>0.95?2:tall>0.4?1:0; if(L===2 && nt>1) nt=1; for(var k2=0;k2<nt;k2++){ var a2=ry+2.2+k2*2.5, o2=s*(0.22+0.12*k2), tb=s*(0.46-0.08*k2), ty=base+H*(0.58-0.1*k2); // 頂上的圓頂
       blob(x+Math.cos(a2)*o2,ty,z+Math.sin(a2)*o2,tb,clamp((base+H*(1-0.12*k2)-ty)/tb,0.75,1.4),base,H,L,1); } }
   G.forEach(function(g){ g.dispose(); });
-  return cloudMesh(b,Q,parent); }
+  var grp=new T.Group(); parent.add(grp); SEC.forEach(function(S){ if(S) cloudMesh(S.b,S.Q,grp); }); return grp; }
 cloudPuffs('cn',17,24,110,-0.2,cloudG); cloudPuffs('cm',27,110,230,-0.15,cloudG); cloudPuffs('cf',40,230,420,-0.15,cloudG);
 cloudPuffs('cl',28,30,330,-0.35,cloudG,true);
 cloudThick=cloudPuffs('ck',16,24,170,-0.6,cloudG,true);
