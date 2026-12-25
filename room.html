@@ -994,8 +994,12 @@ var ITEMS = [
   line:function(){ return FRAME.key ? '最近一張 '+rvpLabel(FRAME.key)+'，共 '+FRAME.n+' 個月有照片' : FRAME.n ? FRAME.n+' 個月有照片（最近一張讀不到）' : '還沒有照片，點相框去放每個月的照片'; },
   build:function(g){
     g.position.set(-W/2+0.03,1.85,SOFA.z); g.rotation.y=Math.PI/2; // 臥室左牆、寬沙發正上方（面向房內）；不占地，寵物尋路不變
-    box(1.3,1.02,0.05,C.woodD,0,0,0,g,{cast:false}); // 木框
-    var pm = FRAME.cv ? (function(){ var t=new T.CanvasTexture(FRAME.cv); t.colorSpace=T.SRGBColorSpace; return new T.MeshLambertMaterial({map:t}); })() : C.paperW; // 有照片：照片貼圖；沒有：空白卡紙
+    // 跟著左牆一起淡出（同臥室鐘：材質掛進左牆淡出群組 lwObj.mats；先移除上一次建模留下的舊材質）
+    var fm=new T.MeshLambertMaterial({color:C.woodD, transparent:true, opacity:1}), pm=new T.MeshLambertMaterial({color:FRAME.cv?'#ffffff':C.paperW, transparent:true, opacity:1});
+    if(FRAME.cv){ var ft=new T.CanvasTexture(FRAME.cv); ft.colorSpace=T.SRGBColorSpace; pm.map=ft; } // 有照片：照片貼圖；沒有：空白卡紙
+    fm.userData.frameMat=pm.userData.frameMat=1;
+    if(lwObj){ lwObj.mats=lwObj.mats.filter(function(m){ return !m.userData.frameMat; }); lwObj.mats.push(fm,pm); fm.opacity=pm.opacity=lwObj.cur; fm.depthWrite=pm.depthWrite=lwObj.cur>0.6; }
+    box(1.3,1.02,0.05,fm,0,0,0,g,{cast:false}); // 木框
     mesh(new T.PlaneGeometry(1.16,0.9),pm,0,0,0.027,g,{cast:false});
     g.userData.photo=FRAME.key||'';
  }},
@@ -1921,6 +1925,7 @@ function pickHit(cx,cy){
     // 被淡出的牆不擋點擊
     var wallHidden=false; walls.forEach(function(w){ if(w.cur<0.5){ var p=o; while(p){ if(p===w.group){wallHidden=true;break;} p=p.parent; } } });
     if(wallHidden) continue;
+    if(lwObj && lwObj.cur<0.5){ var fp=o; while(fp && !(fp.userData && fp.userData.id)) fp=fp.parent; if(fp && fp.userData.id==='frame') continue; } // 回顧相框跟左牆一起淡出時也不擋點擊、點不到
     var walk=!!(o.userData&&o.userData.walk);
     while(o && !(o.userData && o.userData.id)){ if(o.userData && o.userData.card!==undefined && lastCard===null) lastCard=o.userData.card; o=o.parent; }
     return {id:o?o.userData.id:null, floor:!o&&walk, point:hits[i].point};
