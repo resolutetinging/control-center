@@ -3960,7 +3960,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     islands:function(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, short:s.short||s.name, url:s.url, mx:s.mx, my:s.my}; }); }, // 小島段（P3）：已解鎖的島（同大門 islandOpen／GROW，唯讀）
     mapSVG:function(){ imapBuild(); var g=IMAP.svg.cloneNode(true), cs=getComputedStyle(document.documentElement), F='"PingFang TC","Microsoft JhengHei",sans-serif'; // 小島段轉場用：大門小地圖原樣輸出成獨立 SVG（CSS 變數換成實際色）
       function v(n){ return cs.getPropertyValue(n).trim(); }
-      g.removeAttribute('id'); g.setAttribute('xmlns',SVGNS); Array.prototype.slice.call(g.querySelectorAll('text')).forEach(function(n){ n.parentNode.removeChild(n); }); // 影片裡只留島的圖示、連線、鎖，不放任何文字（12-25 使用者定） g.setAttribute('width','1040'); g.setAttribute('height','680');
+      g.removeAttribute('id'); g.setAttribute('xmlns',SVGNS); Array.prototype.slice.call(g.querySelectorAll('text')).forEach(function(n){ n.parentNode.removeChild(n); }); g.setAttribute('width','1040'); g.setAttribute('height','680'); // 影片裡只留島的圖示、連線、鎖，不放任何文字（12-25 使用者定）
       var st=document.createElementNS(SVGNS,'style'); st.textContent='.imap-lbl{font:10.5px '+F+';fill:'+v('--sub')+'}.imap-name{font:600 11px '+F+';fill:'+v('--ink')+'}.lk .imap-name{fill:'+v('--faint')+';font-weight:400}.imap-lock rect{fill:'+v('--faint')+'}.imap-lock path{stroke:'+v('--faint')+'}.imap-path{stroke:'+v('--bstr')+';stroke-width:1.6;stroke-linecap:round}.imap-path.lk{stroke-dasharray:0 4;stroke-width:1.8}';
       g.insertBefore(st,g.firstChild); return {svg:new XMLSerializer().serializeToString(g), card:v('--card'), ink:v('--ink'), bstr:v('--bstr'), home:[34,78]}; },
     frameReady:function(){ return FRAME.p||Promise.resolve(false); }, // 回顧相框讀完再開拍（畫面可重現）
