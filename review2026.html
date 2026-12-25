@@ -310,7 +310,7 @@ function compose(ctx,tour,t){
 /* ── 暗房曬繩段（P4）：紅色安全燈下一條橫拉的繩子，照片用木夾掛著；鏡頭沿繩往右滑，每到一張就從白紙慢慢顯影成照片，下方印月份
    2D 畫布逐格畫（可重現：沒有亂數，背景的低多邊形用固定雜湊）；只解碼畫面附近的照片（目前與前後各一張），離開就 close() */
 var DK_IN=2.0,DK_OUT=1.2,PH_MAX=4,END=5,LIMIT=180,SAFE=0.5; // 暗房開場 2 秒、收尾 1.2 秒；每張最多 4 秒；片尾字卡 5 秒；全片 ≤ 180 秒（留 0.5 秒餘裕）
-var PBOX_W=700,PBOX_H=880,PB=26,PB_BOT=140,GAP=120,ROPE_Y=470; // 照片最大框（寬 700、高 880，等比例縮進，不裁切）；白邊 26、下緣 140（印月份）；相鄰兩張間隔 120
+var PBOX_W=700,PBOX_H=880,PB=26,PB_BOT=140,GAP=120,ROPE_Y=560; // 照片最大框（寬 700、高 880，等比例縮進，不裁切）；白邊 26、下緣 140（印月份）；相鄰兩張間隔 120
 function phPer(n,before){return n?Math.min(PH_MAX,Math.floor((LIMIT-SAFE-before-END-DK_IN-DK_OUT)/n*10)/10):0;}
 async function loadPhotoList(){ // 只讀 key 與長寬（不留住照片位元組）
   var out=[];
