@@ -1326,12 +1326,12 @@ kick();
 sndUI();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第一人稱眼高 1.5 m 沿主街走、看店面；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
+// 第一人稱眼高 1.5 m 沿主街走、經過 Aśoka 與 Coffee Intro 兩家店面；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:260,
-    keys:[[0,10.6,5.4,-5,-2],[2.2,9.6,6.4,-30,-3],[5.5,6.0,8.0,-55,-3],[8.0,3.5,8.2,-15,-4],[10,2.6,8.2,-30,-3]],
+    keys:[[0,0.5,7.8,48,-2],[0.6,0.42,7.75,44,-2],[2.4,-1.4,6.9,-10,-2],[4.2,-3.4,6.05,-70,-2],[5.6,-5.2,5.95,-82,-2],[7.0,-7.0,6.5,-62,-2],[8.4,-8.4,7.45,-30,-1],[10,-8.6,7.7,-16,-1]], // 12-25 使用者定：先看 Aśoka 店面 → 沿主街往西（繞過人行道上的機車）→ 停在 Single room by Coffee Intro 斜前方
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });
