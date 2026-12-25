@@ -494,14 +494,14 @@ renderer.shadowMap.needsUpdate=true;
 renderOnce();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 12-25 使用者定：坐在營火旁的折疊椅上（坐姿眼高 1.15 m，此段例外於 1.5 m 站姿），寵物待在椅子旁；只轉頭環顧、不走動；時段與雲海由導覽頁用 ?hour=／?sea= 固定；不寫任何 key
+// 12-25 使用者定：坐在營火旁的折疊椅上（坐姿眼高 1.15 m，此段例外於 1.5 m 站姿）；12-26 第三輪：營火在正前方，寵物趴在視線左右與前方；只轉頭、不走動；時段與雲海由導覽頁用 ?hour=／?sea= 固定；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement), CH=CHAIRS[1], SE=1.15; // 坐右邊那張橘色折疊椅；坐姿眼高＝椅面 0.42＋坐高約 0.73
   function faceCH(x,z){ return Math.atan2(-(CH.z-z), CH.x-x); } // 寵物面向椅子
-  var PSPOT=[{x:1.35,z:0.7,kind:'lie'},{x:0.55,z:0.6,kind:'sit'},{x:2.0,z:1.3,kind:'lie'}]; // 椅子前方約 1.5 m（右前、左前靠營火、右邊）；固定位置、可重現
+  var PSPOT=[{x:-0.29,z:1.69,kind:'lie'},{x:0.24,z:1.03,kind:'lie'},{x:1.21,z:1.27,kind:'lie'}]; // 12-26：都趴著——視線左前、右前（椅前約 1.25 m、左右各 0.42 m，在人與營火之間）、右手邊（約 0.9 m）；固定位置、可重現
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,CH.x,CH.z,0,-16,SE],[2.6,CH.x,CH.z,2,-16,SE],[4.6,CH.x,CH.z,-44,-8,SE],[6.4,CH.x,CH.z,-46,-8,SE],[8.6,CH.x,CH.z,-6,-13,SE],[10,CH.x,CH.z,-4,-13,SE]], // 看寵物 → 轉頭看營火與帳篷 → 回頭看寵物
+    keys:[[0,CH.x,CH.z,-46,-20,SE],[3.0,CH.x,CH.z,-44,-19,SE],[4.6,CH.x,CH.z,-30,-26,SE],[5.8,CH.x,CH.z,-33,-25,SE],[8.0,CH.x,CH.z,-52,-5,SE],[10,CH.x,CH.z,-54,-3,SE]], // 12-26：坐著面向營火（-51 度），左前、右前趴著寵物 → 轉頭看右手邊的寵物 → 回正、抬頭往前看出去（營火、帳篷、遠方）
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     start:function(){ PETS.forEach(function(p,i){ var d=PSPOT[i%PSPOT.length], sp=spotFor(p,{id:'tour'+i, name:'', x:d.x, z:d.z, kind:d.kind});
       if(!sp) return; sp.ry=faceCH(sp.x,sp.z); petPlaceAt(p,sp.x,sp.z); settle(p,sp); p.pose.lie=sp.kind==='lie'?1:0; p.pose.sit=sp.kind==='sit'?1:0; petApply(p); });
