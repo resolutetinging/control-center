@@ -124,7 +124,7 @@ async function loadSnap(){
 var GT={intro:[0.6,2.3], ai:[2.3,4.7,7.1,9.5], aiLen:2.4, mix:[11.9,15.1], co2:[15.1,17.9]};
 // 光點位置（地理定位用，非資料）與地名標籤方向
 var GEO={US:[39,-98,'d'],CA:[56,-106,'u'],EU:[50,10,'u'],IN:[22,79,'d'],CN:[35,104,'l'],KR:[36.5,127.8,'u'],JP:[36.5,138.5,'r'],SG:[1.35,103.8,'l'],AU:[-25,134,'d'],NZ:[-41,173,'r']};
-var MIXC={coal:'#5f5b55',gas:'#b49a7a',nuclear:'#c7b46a',hydro:'#6e94b0',wind:'#8fb5a2',solar:'#e2b65a'}; // 只用在色塊與圓環，文字一律墨色
+var MIXC={coal:'#4f4b46',gas:'#b08d6a',nuclear:'#a29e97',hydro:'#5f8fb3',wind:'#86b8a0',solar:'#e6b44c'}; // 只用在色塊與圓環，文字一律墨色
 function globeSpec(G){
   var a=SNAP.ai_adoption,dots=[];
   a.groups.forEach(function(g,k){g.forEach(function(id){var p=GEO[id];if(p)dots.push({id:id,lat:p[0],lon:p[1],on:G+GT.ai[k]+0.45,off:G+GT.ai[k]+GT.aiLen});});});

@@ -3857,7 +3857,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var gStand=new T.MeshLambertMaterial({color:'#8a6a48'});
   cyl(0.09,0.1,0.025,10,gStand,GLB.x,GLB.y+0.0125,GLB.z,tg); cyl(0.014,0.018,GLB.stem,6,gStand,GLB.x,GLB.y+0.025+GLB.stem/2,GLB.z,tg);
   // 光點（導覽頁 globe() 設定位置與亮起時間）
-  var gDots=[], gDotGeo=new T.SphereGeometry(0.009,8,6), gHaloGeo=new T.CircleGeometry(0.026,14), gZ=new T.Vector3(0,0,1);
+  var gDots=[], gDotGeo=new T.SphereGeometry(0.009,8,6), gHaloGeo=new T.CircleGeometry(0.017,14), gZ=new T.Vector3(0,0,1);
   // 發電結構環：面向鏡頭的圓環，各類依占比切弧（未列出的其他類別留白）
   var gRing=new T.Group(); gRing.rotation.y=-Math.PI/2; gRoot.add(gRing); var gArcs=[];
   var GSPEC=null, GE=8; // GE：鏡頭比球心高約 8 度，旋轉時讓目標地點略朝上對著鏡頭
@@ -3880,7 +3880,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   function globeUpdate(t){ var g=globeAt(t); gSph.rotation.y=(180-g.lon)*D2R; gTilt.rotation.z=(g.lat-GE)*D2R;
     gDots.forEach(function(d){ var a=gSm((t-d.on)/0.35), act=t<d.off; d.dot.visible=a>0; d.halo.visible=a>0&&act;
       var s=act?(1.25+0.15*Math.sin((t-d.on)*Math.PI*2/1.2)):0.8; d.dot.scale.setScalar(Math.max(0.01,a*s));
-      d.halo.material.opacity=0.55*a*(act?(0.6+0.4*Math.sin((t-d.on)*Math.PI*2/1.2)):0); d.halo.scale.setScalar(0.7+0.5*a); });
+      d.halo.material.opacity=0.5*a*(act?(0.6+0.4*Math.sin((t-d.on)*Math.PI*2/1.2)):0); d.halo.scale.setScalar(0.7+0.5*a); });
     var r=GSPEC&&GSPEC.ring; gArcs.forEach(function(A){ var o=r?Math.min(gSm((t-r.t0-A.i*0.22)/0.4), gSm((r.t1-t)/0.5)):0; A.m.visible=o>0.002; A.m.material.opacity=o; }); }
   var gV=new T.Vector3(), gC=new T.Vector3();
   function globeMarks(){ gRoot.getWorldPosition(gC); var cam=tcam.position.clone().sub(gC).normalize(), out=[];
