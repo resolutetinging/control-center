@@ -31,6 +31,11 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 #barIn{height:100%;width:0;background:#a89a88}
 #progT{font-size:12px;color:var(--faint);margin-top:4px;display:none}
 #progT.on{display:block}
+.seek{display:flex;align-items:center;gap:10px;margin:2px 0 4px}
+.seek input{flex:1;min-width:0;accent-color:#a89a88}
+#seekT{font-size:12px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+#pvc .lead{margin:4px 0 6px}
+#segs .btn{padding:3px 10px}
 section.ph{grid-column:1/-1}
 .et{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .et label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sub);flex:1;min-width:200px}
@@ -63,7 +68,7 @@ section.ph{grid-column:1/-1}
 <section>
   <h2>導覽路線</h2>
   <ul>
-    <li>臥室起床：看床與窗、轉頭看衣櫃</li>
+    <li>臥室起床：看向房門</li>
     <li>走出臥室、沿走廊走進書房，站在書桌前看地球儀：各地企業 AI 導入率、全球發電結構、碳排（年度快照，數字照 AI Tracker 與再生能源追蹤器原樣、附來源）</li>
     <li>轉身看書架</li>
     <li>經客廳走到玄關大門，走進門外的雲霧</li>
@@ -74,8 +79,15 @@ section.ph{grid-column:1/-1}
   <p class="lead">寵物照固定腳本出現；畫面以第一人稱眼高 1.5 公尺（身高 160 公分）行走</p>
   <div class="row" style="margin-top:12px">
     <button class="btn" id="bPlay">預覽播放</button>
+    <button class="btn" id="bRe" disabled>從頭重播</button>
+    <button class="btn" id="bStop" disabled>結束預覽</button>
     <button class="btn" id="bExp">匯出 MP4</button>
     <button class="btn" id="bCancel" disabled>取消</button>
+  </div>
+  <div id="pvc" hidden>
+    <div class="seek"><input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="預覽播放位置"><span id="seekT" aria-live="off"></span></div>
+    <p class="lead">跳到段落：</p>
+    <div class="row" id="segs"></div>
   </div>
   <div class="bar" id="bar"><div id="barIn"></div></div>
   <div id="progT"></div>
@@ -198,17 +210,6 @@ function mist(ctx,r){ // 出門：門外白光散成雲霧（固定位置，可�
     g.addColorStop(0,'rgba(251,248,241,'+al+')');g.addColorStop(1,'rgba(251,248,241,0)');ctx.fillStyle=g;ctx.fillRect(x-R,y-R,R*2,R*2);}
 }
 
-/* ── 疊在畫面上的字卡與轉場（導覽頁自己畫，不進 3D） ── */
-function card(ctx,lines,a){
-  if(a<=0)return;
-  ctx.save();ctx.globalAlpha=a;
-  var w=760,h=64+lines.length*66,x=(W-w)/2,y=H*0.66;
-  ctx.fillStyle='rgba(244,241,236,.92)';ctx.strokeStyle='rgba(40,38,32,.18)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.roundRect(x,y,w,h,28);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#28261f';ctx.textAlign='center';ctx.textBaseline='middle';
-  lines.forEach(function(s,i){ctx.font=(i===0?'600 46px':'32px')+' "PingFang TC","Microsoft JhengHei",sans-serif';ctx.fillStyle=i===0?'#28261f':'#55514a';ctx.fillText(s,W/2,y+52+i*66);});
-  ctx.restore();
-}
 /* ── 全球段（書桌地球儀）：字卡文字全部來自年度快照 data/review2026_global.json（原樣複製、附來源）；3D 地球儀由房間畫，這裡只疊字卡與地名 ── */
 var SNAP=null;
 async function loadSnap(){
@@ -219,15 +220,15 @@ async function loadSnap(){
   if(!s||!s.ai_adoption||!Array.isArray(s.ai_adoption.items)||!s.power_mix||!s.carbon)throw new Error('全球段資料格式不對');
   SNAP=s;return s;
 }
-// 時間軸（相對全球段起點秒數）：開場 → AI 導入四組（依地理分組，不依數值）→ 發電結構 → 碳排
-var GT={intro:[0.6,2.3], ai:[2.3,4.7,7.1,9.5], aiLen:2.4, mix:[11.9,15.1], co2:[15.1,17.9]};
+// 時間軸（相對全球段起點秒數）：AI 導入四組（依地理分組，不依數值）→ 發電結構 → 碳排（12-25 使用者定：拿掉開場「了解全球」字卡，之後提前 1.5 秒）
+var GT={ai:[0.8,3.2,5.6,8.0], aiLen:2.4, mix:[10.4,13.6], co2:[13.6,16.4]};
 // 光點位置（地理定位用，非資料）與地名標籤方向
 var GEO={US:[39,-98,'d'],CA:[56,-106,'u'],EU:[50,10,'u'],IN:[22,79,'d'],CN:[35,104,'l'],KR:[36.5,127.8,'u'],JP:[36.5,138.5,'r'],SG:[1.35,103.8,'l'],AU:[-25,134,'d'],NZ:[-41,173,'r']};
 var MIXC={coal:'#4f4b46',gas:'#b08d6a',nuclear:'#a29e97',hydro:'#5f8fb3',wind:'#86b8a0',solar:'#e6b44c'}; // 只用在色塊與圓環，文字一律墨色
 function globeSpec(G){
   var a=SNAP.ai_adoption,dots=[];
   a.groups.forEach(function(g,k){g.forEach(function(id){var p=GEO[id];if(p)dots.push({id:id,lat:p[0],lon:p[1],on:G+GT.ai[k]+0.45,off:G+GT.ai[k]+GT.aiLen});});});
-  var keys=[[0,-175,18],[2.5,-100,44],[4.4,-95,44],[5.2,43,36],[6.8,47,36],[7.6,120,36],[9.2,124,36],[10.0,140,-20],[11.6,144,-20],[15.1,262,12],[18.0,300,18]].map(function(k){return [G+k[0],k[1],k[2]];});
+  var keys=[[0,-175,18],[1.0,-100,44],[2.9,-95,44],[3.7,43,36],[5.3,47,36],[6.1,120,36],[7.7,124,36],[8.5,140,-20],[10.1,144,-20],[13.6,262,12],[16.5,300,18]].map(function(k){return [G+k[0],k[1],k[2]];});
   return {dots:dots,keys:keys,ring:{t0:G+GT.mix[0]+0.2,t1:G+GT.mix[1],arcs:SNAP.power_mix.items.map(function(it){return {pct:parseFloat(it.show.value),color:MIXC[it.id]||'#999'};})}};
 }
 function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));return tour;}
@@ -263,7 +264,6 @@ function globeOverlay(ctx,t,tour){
   if(!SNAP)return;
   var G=tour.marks.globe[0],r=t-G,a=SNAP.ai_adoption,PY=1250;
   if(r<-0.5||r>tour.marks.globe[1]-G+0.5)return;
-  card(ctx,['了解全球','AI 導入・發電結構・碳排'],fadeIn(r,GT.intro[0],GT.intro[1],0.4));
   // AI 導入：同一張字卡，四組地區依序換行；只並列、標年份，不排名
   var aEnd=GT.ai[3]+GT.aiLen,pa=fadeIn(r,GT.ai[0],aEnd);
   if(pa>0){
@@ -579,34 +579,77 @@ function buildGrid(){
 
 /* ── 狀態 ── */
 var BUSY=null;
-function sync(){$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=BUSY&&BUSY.kind==='play'?'停止':'預覽播放';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp');$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
+function sync(){var pl=BUSY&&BUSY.kind==='play'?BUSY:null;$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
 var pv=$('pv'),pctx=pv.getContext('2d');
 var full=(typeof OffscreenCanvas!=='undefined')?new OffscreenCanvas(W,H):(function(){var c=document.createElement('canvas');c.width=W;c.height=H;return c;})();
 var fctx=full.getContext('2d');
 function blank(){pctx.fillStyle='#2c2a26';pctx.fillRect(0,0,pv.width,pv.height);}
 
-/* ── 預覽：真實時間播放（不保證不掉格；正式品質看匯出的 MP4） ── */
+/* ── 預覽：真實時間播放（不保證不掉格；正式品質看匯出的 MP4）
+   播放／暫停、從頭重播、拖進度列、段落跳轉：跳到某一刻時，把那一段的頁面重新載入，從段落起點用假時鐘逐格快轉（只推進、不畫）到那一格，
+   快轉的時間點與匯出完全相同，所以停在任一格看到的畫面就是匯出影片那一格（預覽縮圖 540×960） ── */
+function fmt1(s){s=Math.max(0,s);var m=Math.floor(s/60),r=s-m*60;return m+':'+(r<10?'0':'')+r.toFixed(1);}
+function pvUI(job){
+  var P=job&&job.P,on=!!P;
+  $('pvc').hidden=!on;if(!on)return;
+  var f=Math.round(job.t*FPS),n=Math.round(P.total*FPS);
+  if(!job.drag){$('seek').max=n;$('seek').value=Math.min(f,n);}
+  $('seekT').textContent=fmt1(job.drag?(+$('seek').value)/FPS:job.t)+' / '+fmt1(P.total);
+}
+function pvSegs(job){ // 段落跳轉按鈕：房間、地球儀、書架、各島、暗房、片尾
+  var P=job.P,room=job.room,box=$('segs'),L=[['房間',0]];box.textContent='';
+  if(room.marks&&room.marks.globe)L.push(['地球儀',room.marks.globe[0]]);
+  if(room.marks&&room.marks.shelf)L.push(['書架',room.marks.shelf[0]]);
+  P.segs.forEach(function(g){if(g.k==='isl')L.push([g.isl.short||g.isl.name,g.t0]);else if(g.k==='dark')L.push(['暗房',g.t0]);else if(g.k==='end')L.push(['片尾',g.t0]);});
+  L.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=x[0];b.addEventListener('click',function(){if(BUSY===job){job.seek=x[1];}});box.appendChild(b);});
+}
+async function seekTo(job,P,t){ // 跳到第 t 秒：該段頁面重新載入 → 逐格快轉到 t 的前一格（與匯出同一組時間點）→ 畫出 t
+  t=cl(t,0,P.total);var seg=segAt(P,t),k0,k1,k;
+  dropPhotos();
+  if(seg.k==='room'||seg.k==='isl'){
+    msg('定位中…');
+    if(CUR){TOUR=null;dropFrame();}
+    if(seg.k==='room'){var room=prepTour(await loadRoom());if(typeof room.frameReady==='function'){try{await room.frameReady();}catch(e){}}TOUR=room;}
+    else TOUR=await loadPage(islUrl(seg.isl,P.len),seg.isl.name,seg.isl.id);
+    k0=Math.ceil(seg.t0*FPS-1e-6);k1=Math.round(t*FPS);if(Math.abs(k1/FPS-t)>1e-6)k1=Math.ceil(t*FPS-1e-6); // k1＝t 所在（或之後）的那一格
+    for(k=k0;k<k1;k++){
+      if(job.stop||job.seek!=null)return false;
+      TOUR.frame(k/FPS-seg.t0,true);
+      if((k-k0)%90===89){msg('定位中…（'+Math.round((k-k0)/(k1-k0)*100)+'%）');await sleep(0);}
+    }
+  }else if(CUR){await ensure(P,seg);}
+  if(seg.k==='dark')await ensurePhotos(seg,t-seg.t0);
+  composeAt(fctx,P,t);pctx.drawImage(full,0,0,pv.width,pv.height);
+  job.t=t;return true;
+}
 async function play(){
-  if(BUSY){if(BUSY.kind==='play')BUSY.cancel=true;return;}
-  var job={kind:'play',cancel:false};BUSY=job;sync();msg('載入房間中…');
+  if(BUSY){if(BUSY.kind==='play'){var j=BUSY;if(j.P){if(!j.playing&&j.t>=j.P.total-1e-6)j.seek=0;j.playing=!j.playing;j.base=performance.now()-j.t*1000;sync();pvMsg(j);}}return;} // 播放中按＝暫停；暫停中按＝繼續（停在片尾時從頭播）
+  var job={kind:'play',stop:false,playing:true,t:0,seek:null,drag:false,P:null};BUSY=job;sync();msg('載入房間中…');
   var P;
   try{await endLoad();P=await prepare();}catch(e){BUSY=null;sync();dropFrame();msg(e.message,true);return;}
-  if(job.cancel){BUSY=null;sync();dropFrame();msg('');return;}
-  msg('預覽中（'+fmt(P.total)+'）');
-  var base=performance.now();
+  if(job.stop){BUSY=null;sync();dropFrame();msg('');return;}
+  job.P=P;job.room=TOUR;pvSegs(job);sync();pvUI(job);pvMsg(job);
+  job.base=performance.now();
   try{
-    while(!job.cancel){
+    while(!job.stop){
       await new Promise(function(ok){requestAnimationFrame(ok);});
-      var t=Math.min(P.total,(performance.now()-base)/1000),seg=segAt(P,t);
-      if(seg.k==='isl'?CUR!==seg.isl.id:(seg.k!=='room'&&CUR)){msg('載入中…');await ensure(P,seg);base=performance.now()-t*1000;msg('預覽中（'+fmt(P.total)+'）');} // 載入時暫停計時
-      if(seg.k==='dark'){var w0=performance.now();await ensurePhotos(seg,t-seg.t0);base+=performance.now()-w0;} // 解碼照片時暫停計時
-      composeAt(fctx,P,t);pctx.drawImage(full,0,0,pv.width,pv.height);
-      if(t>=P.total)break;
+      if(job.stop)break;
+      if(job.seek!=null){var tg=job.seek;job.seek=null;if(await seekTo(job,P,tg)){job.base=performance.now()-job.t*1000;pvMsg(job);}pvUI(job);continue;}
+      if(!job.playing){pvUI(job);continue;}
+      var t=Math.min(P.total,(performance.now()-job.base)/1000),seg=segAt(P,t);
+      if(seg.k==='isl'?CUR!==seg.isl.id:(seg.k!=='room'&&CUR)){msg('載入中…');await ensure(P,seg);job.base=performance.now()-t*1000;pvMsg(job);} // 載入時暫停計時
+      if(job.stop||job.seek!=null||!job.playing)continue;
+      if(seg.k==='dark'){var w0=performance.now();await ensurePhotos(seg,t-seg.t0);job.base+=performance.now()-w0;} // 解碼照片時暫停計時
+      composeAt(fctx,P,t);pctx.drawImage(full,0,0,pv.width,pv.height);job.t=t;pvUI(job);
+      if(t>=P.total){job.playing=false;sync();pvMsg(job);}
     }
   }catch(e){job.err=e;}
-  BUSY=null;sync();dropFrame();TOUR=null;dropPhotos();
-  msg(job.err?'預覽失敗，請重新整理後再試一次':job.cancel?'已停止預覽':'預覽結束',!!job.err);
+  BUSY=null;sync();dropFrame();TOUR=null;dropPhotos();job.P=null;pvUI(null);
+  msg(job.err?'預覽失敗，請重新整理後再試一次':'已結束預覽',!!job.err);
 }
+function pvMsg(job){msg(!job.P?'':job.playing?'預覽中（'+fmt(job.P.total)+'）':job.t>=job.P.total-1e-6?'預覽結束（可拖進度列或按段落重看）':'已暫停');}
+function pvStop(){if(BUSY&&BUSY.kind==='play')BUSY.stop=true;}
+function pvReplay(){var j=BUSY;if(j&&j.kind==='play'&&j.P){j.seek=0;j.playing=true;sync();}}
 
 /* ── MP4 封裝（同 lookback.html：WebCodecs H.264 → 標準 MP4：單一 mdat、完整取樣表） ── */
 function mp4Box(t,parts){var n=8;parts.forEach(function(p){n+=p.length;});var o=new Uint8Array(n),v=new DataView(o.buffer);v.setUint32(0,n);for(var i=0;i<4;i++)o[4+i]=t.charCodeAt(i);var q=8;parts.forEach(function(p){o.set(p,q);q+=p.length;});return o;}
@@ -695,6 +738,10 @@ async function doExport(){
   }
 }
 $('bPlay').onclick=play;
+$('bRe').onclick=pvReplay;
+$('bStop').onclick=pvStop;
+$('seek').addEventListener('input',function(){var j=BUSY;if(j&&j.kind==='play'&&j.P){j.drag=true;pvUI(j);}});
+$('seek').addEventListener('change',function(){var j=BUSY;if(j&&j.kind==='play'&&j.P){j.drag=false;j.seek=(+this.value)/FPS;}});
 $('bExp').onclick=doExport;
 $('bCancel').onclick=function(){if(BUSY&&BUSY.kind==='exp')BUSY.cancel=true;};
 buildGrid();pLoadAll();endShow();$('eSave').onclick=endSave;
