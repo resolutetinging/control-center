@@ -1309,13 +1309,13 @@ kick();
 sndUI();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 12-25 使用者定：在林間步道上走一小段，停下來抬頭往上看步道左邊的大樹（GIANT，這段允許仰角）；不再走上至高點平台；眼高改 1.5 m（導覽統一身高 160 cm；平常 1.62 不變）；頁面自己的鏡頭狀態（霧、遠景、寵物跟隨）每格同步到同一位置；不寫任何 key
+// 12-25 使用者定：在林間步道上走一小段，停下來斜上看步道左邊的大樹與整片森林（GIANT，這段允許仰角 15～18 度）；不再走上至高點平台；眼高改 1.5 m（導覽統一身高 160 cm；平常 1.62 不變）；頁面自己的鏡頭狀態（霧、遠景、寵物跟隨）每格同步到同一位置；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   function TY(s){ return -trailYaw(clamp(s,CAM_S0,S_END-0.05))*180/Math.PI; } // 步道前進方向（導覽的朝向：0＝面向 -z、順時針為正）
   function un(a,ref){ while(a-ref>180) a-=360; while(a-ref<-180) a+=360; return a; }
-  function SZ(z){ return sOfZ(MAINP,z); } // 主步道上 z 處的路程；鏡頭：沿步道走 → 停在大樹斜前方（約 5.5 m）轉頭、抬頭到 40～48 度
-  var KS=[[0,SZ(11.4),null,8],[1.4,SZ(10.0),null,9],[3.6,SZ(7.6),null,12],[4.6,SZ(7.25),-30,24],[6.4,SZ(7.2),-40,40],[10,SZ(7.2),-36,48]], K=[], prev=0; KS.forEach(function(k){ var y=k[2]==null ? un(TY(k[1])+(k[4]||0),prev) : k[2]; prev=y; K.push([k[0],k[1],y,k[3]]); });
+  function SZ(z){ return sOfZ(MAINP,z); } // 主步道上 z 處的路程；鏡頭：沿步道走 → 停在大樹右前方約 6 m，斜上看 15～18 度（大樹在畫面左側、前方整片森林與樹冠；12-26 使用者第三輪）
+  var KS=[[0,SZ(11.4),null,4],[1.4,SZ(10.2),null,6],[3.4,SZ(8.7),null,10],[4.6,SZ(8.55),-5,15],[7.0,SZ(8.55),-8,17],[10,SZ(8.55),-11,18]], K=[], prev=0; KS.forEach(function(k){ var y=k[2]==null ? un(TY(k[1])+(k[4]||0),prev) : k[2]; prev=y; K.push([k[0],k[1],y,k[3]]); });
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, near:0.08, far:600, posCols:1, keys:K,
     toPose:function(v){ var p=routePos(clamp(v[0],CAM_S0,S_END)); return {x:p.x, z:p.z, s:v[0], yaw:v[1], pitch:v[2]}; },
     pre:function(t,p){ AUTO=null; camSet(-p.yaw*Math.PI/180, p.pitch*Math.PI/180, p.s); lastInteract=performance.now(); kick(); },
