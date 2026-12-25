@@ -991,13 +991,13 @@ renderOnce();
 kick();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第一人稱眼高 1.5 m 從後排沿中央走道走向講台、看我的位子；時段與天氣由導覽頁用 ?hour=／?wx= 固定；寵物與學生照常（亂數已固定）；不寫任何 key
+// 第一人稱眼高 1.5 m 沿中央走道走向講台，最後走到我的位子坐下看 iPad（坐下後眼高 1.15 m）；時段與天氣由導覽頁用 ?hour=／?wx= 固定；寵物與學生照常（亂數已固定）；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:120,
-    keys:[[0,0,8.5,0,0],[3.5,-0.2,5.0,-35,-1],[6.5,0.3,1.2,0,-2],[10,0.8,-2.0,16,-4]],
+    keys:[[0,0,0.2,0,0,1.5],[1.4,0.05,-1.2,-2,0,1.5],[3.6,0.4,-3.9,8,-2,1.5],[5.0,1.3,-5.45,62,-4,1.5],[6.4,2.6,-5.65,40,-8,1.5],[7.6,2.8,-6.3,4,-22,1.2],[8.4,2.8,-6.4,0,-26,1.15],[10,2.8,-6.4,0,-28,1.15]], // 12-25 使用者定：沿中央走道往前 → 右轉走進第一排「我的位子」→ 坐下（坐姿眼高 1.15 m）低頭看桌上的 iPad
     pre:function(){ lastInteract=performance.now(); kick(); },
-    hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });
+    hit:function(x,z){ if(Math.abs(x-MY_X)<0.3 && z>MY_Z-0.05 && z<MY_Z+MY_PULL+0.75) return ''; return standable(x,z,0.25) ? '' : 'block'; } }); // 我的位子（被拉開的椅子與椅背後方）是要坐進去的地方，不算碰撞（坐定時鏡頭距桌緣約 0.48 m）
 })(); }
 })();
 </script>
