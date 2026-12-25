@@ -1,6 +1,6 @@
 {
  "schema": "review2026_global v1",
- "snapshot_date": "2026-12-25",
+ "snapshot_date": "2026-12-26",
  "about": "2026 回顧導覽影片「了解全球」段的年度快照。數字原樣複製自 AI Tracker 與再生能源追蹤器的公開 JSON，不另算、不排名；orig 為「欄位路徑：原字串值」，quotes 為原字串中的原句。",
  "files": {
   "ai": {
@@ -16,22 +16,21 @@
  },
  "ai_adoption": {
   "title": "各地企業 AI 導入率",
+  "tab": "全球趨勢",
   "caveat": "各地調查口徑不同，只並列、不比高低",
   "groups": [
    [
     "US",
-    "CA"
+    "CA",
+    "EU"
    ],
    [
-    "EU",
-    "IN"
-   ],
-   [
+    "IN",
     "CN",
-    "KR",
-    "JP"
+    "KR"
    ],
    [
+    "JP",
     "SG",
     "AU",
     "NZ"
@@ -206,6 +205,105 @@
      "name": "紐西蘭",
      "value": "9.02%",
      "when": "2022"
+    }
+   }
+  ]
+ },
+ "tsmc": {
+  "id": "TW",
+  "file": "ai",
+  "tab": "全球趨勢",
+  "orig": {
+   "tsmc_monthly.series[61].month": "2026-11",
+   "tsmc_monthly.series[61].revenue": "5619.1",
+   "tsmc_monthly.series[61].yoy": "63.5",
+   "tsmc_monthly.unit": "新台幣億元",
+   "tsmc_monthly.src": "https://mopsov.twse.com.tw/nas/t21/sii/"
+  },
+  "src_url": "https://mopsov.twse.com.tw/nas/t21/sii/",
+  "title": "台積電月營收",
+  "show": {
+   "name": "台灣",
+   "big": "5619.1 億元",
+   "unit": "新台幣億元",
+   "when": "2026-11",
+   "yoy": "年增 63.5%"
+  }
+ },
+ "csp_capex": {
+  "id": "CSP",
+  "file": "ai",
+  "tab": "全球趨勢",
+  "title": "四大雲端業者每季資本支出",
+  "caveat": "各公司 CapEx 口徑不同，只並列、不加總",
+  "geo_name": "美國",
+  "items": [
+   {
+    "id": "MSFT",
+    "file": "ai",
+    "orig": {
+     "csp_capex.companies.MSFT.name": "Microsoft",
+     "csp_capex.companies.MSFT.series[11].q": "2026Q3",
+     "csp_capex.companies.MSFT.series[11].value": "452.0",
+     "csp_capex.companies.MSFT.series[11].src": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1",
+     "csp_capex.unit": "億美元"
+    },
+    "src_url": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1",
+    "show": {
+     "name": "Microsoft",
+     "value": "452.0 億美元",
+     "when": "2026Q3"
+    }
+   },
+   {
+    "id": "GOOGL",
+    "file": "ai",
+    "orig": {
+     "csp_capex.companies.GOOGL.name": "Alphabet",
+     "csp_capex.companies.GOOGL.series[11].q": "2026Q3",
+     "csp_capex.companies.GOOGL.series[11].value": "513.6",
+     "csp_capex.companies.GOOGL.series[11].src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/googexhibit991q32026.htm",
+     "csp_capex.unit": "億美元"
+    },
+    "src_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/googexhibit991q32026.htm",
+    "show": {
+     "name": "Alphabet",
+     "value": "513.6 億美元",
+     "when": "2026Q3"
+    }
+   },
+   {
+    "id": "AMZN",
+    "file": "ai",
+    "orig": {
+     "csp_capex.companies.AMZN.name": "Amazon",
+     "csp_capex.companies.AMZN.series[11].q": "2026Q3",
+     "csp_capex.companies.AMZN.series[11].value": "772.6",
+     "csp_capex.companies.AMZN.series[11].src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm",
+     "csp_capex.unit": "億美元"
+    },
+    "src_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm",
+    "show": {
+     "name": "Amazon",
+     "value": "772.6 億美元",
+     "when": "2026Q3"
+    }
+   },
+   {
+    "id": "META",
+    "file": "ai",
+    "orig": {
+     "csp_capex.companies.META.name": "Meta",
+     "csp_capex.companies.META.series[11].q": "2026Q3",
+     "csp_capex.companies.META.series[11].value": "349.1",
+     "csp_capex.companies.META.series[11].src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm",
+     "csp_capex.unit": "億美元"
+    },
+    "src_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm",
+    "show": {
+     "name": "Meta",
+     "value": "349.1 億美元",
+     "when": "2026Q3"
     }
    }
   ]

@@ -217,18 +217,20 @@ async function loadSnap(){
   var r=await fetch('data/review2026_global.json',{cache:'no-store'});
   if(!r.ok)throw new Error('讀不到全球段資料（data/review2026_global.json）');
   var s=await r.json();
-  if(!s||!s.ai_adoption||!Array.isArray(s.ai_adoption.items)||!s.power_mix||!s.carbon)throw new Error('全球段資料格式不對');
+  if(!s||!s.ai_adoption||!Array.isArray(s.ai_adoption.items)||!s.tsmc||!s.csp_capex||!Array.isArray(s.csp_capex.items)||!s.power_mix||!s.carbon)throw new Error('全球段資料格式不對');
   SNAP=s;return s;
 }
-// 時間軸（相對全球段起點秒數）：AI 導入四組（依地理分組，不依數值）→ 發電結構 → 碳排（12-25 使用者定：拿掉開場「了解全球」字卡，之後提前 1.5 秒）
-var GT={ai:[0.8,3.2,5.6,8.0], aiLen:2.4, mix:[10.4,13.6], co2:[13.6,16.4]};
+// 時間軸（相對全球段起點秒數）：AI Tracker「全球趨勢」分頁——AI 導入三組（依地理分組，不依數值）→ 台積電月營收 → 四大雲端 CapEx；再生能源——發電結構 → 碳排
+// 12-26 使用者第三輪：AI 段改取 AI Tracker 分頁資料；起床段加長，全球段 16 秒（房間 14.2～30.2）
+var GT={ai:[0.5,2.5,4.5], aiLen:2.0, tw:[6.5,8.7], csp:[8.7,11.0], mix:[11.0,13.7], co2:[13.7,15.95]};
 // 光點位置（地理定位用，非資料）與地名標籤方向
-var GEO={US:[39,-98,'d'],CA:[56,-106,'u'],EU:[50,10,'u'],IN:[22,79,'d'],CN:[35,104,'l'],KR:[36.5,127.8,'u'],JP:[36.5,138.5,'r'],SG:[1.35,103.8,'l'],AU:[-25,134,'d'],NZ:[-41,173,'r']};
+var GEO={TW:[23.7,121,'r'],CSP:[42,-120,'u'],US:[39,-98,'d'],CA:[56,-106,'u'],EU:[50,10,'u'],IN:[22,79,'d'],CN:[35,104,'l'],KR:[36.5,127.8,'u'],JP:[36.5,138.5,'r'],SG:[1.35,103.8,'l'],AU:[-25,134,'d'],NZ:[-41,173,'r']};
 var MIXC={coal:'#4f4b46',gas:'#b08d6a',nuclear:'#a29e97',hydro:'#5f8fb3',wind:'#86b8a0',solar:'#e6b44c'}; // 只用在色塊與圓環，文字一律墨色
 function globeSpec(G){
   var a=SNAP.ai_adoption,dots=[];
   a.groups.forEach(function(g,k){g.forEach(function(id){var p=GEO[id];if(p)dots.push({id:id,lat:p[0],lon:p[1],on:G+GT.ai[k]+0.45,off:G+GT.ai[k]+GT.aiLen});});});
-  var keys=[[0,-175,18],[1.0,-100,44],[2.9,-95,44],[3.7,43,36],[5.3,47,36],[6.1,120,36],[7.7,124,36],[8.5,140,-20],[10.1,144,-20],[13.6,262,12],[16.5,300,18]].map(function(k){return [G+k[0],k[1],k[2]];});
+  [['TW',GT.tw],['CSP',GT.csp]].forEach(function(d){var p=GEO[d[0]];dots.push({id:d[0],lat:p[0],lon:p[1],on:G+d[1][0]+0.45,off:G+d[1][1]});});
+  var keys=[[0,-150,20],[0.9,-48,42],[2.3,-42,42],[3.1,98,30],[4.3,104,30],[5.1,142,-8],[6.3,146,-8],[7.1,121,24],[8.5,123,24],[9.4,240,40],[10.8,242,40],[13.6,290,15],[16.0,320,18]].map(function(k){return [G+k[0],k[1],k[2]];});
   return {dots:dots,keys:keys,ring:{t0:G+GT.mix[0]+0.2,t1:G+GT.mix[1],arcs:SNAP.power_mix.items.map(function(it){return {pct:parseFloat(it.show.value),color:MIXC[it.id]||'#999'};})}};
 }
 function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));return tour;}
@@ -245,7 +247,7 @@ function panel(ctx,a,y,h,draw){
 }
 function fadeIn(t,a0,a1,e){e=e||0.35;return Math.min(ez((t-a0)/e),ez((a1-t)/e));}
 function chips(ctx,marks,ga){
-  var a=SNAP.ai_adoption,name={};a.items.forEach(function(it){name[it.id]=it.show.name;});
+  var a=SNAP.ai_adoption,name={};a.items.forEach(function(it){name[it.id]=it.show.name;});name.TW=SNAP.tsmc.show.name;name.CSP=SNAP.csp_capex.geo_name;
   marks.forEach(function(m){
     if(!m.active||m.front<0.2||!GEO[m.id])return;
     var al=ga*Math.min(1,(m.front-0.2)/0.25),s=name[m.id]||'',side=GEO[m.id][2];
@@ -265,16 +267,16 @@ function globeOverlay(ctx,t,tour){
   var G=tour.marks.globe[0],r=t-G,a=SNAP.ai_adoption,PY=1250;
   if(r<-0.5||r>tour.marks.globe[1]-G+0.5)return;
   // AI 導入：同一張字卡，四組地區依序換行；只並列、標年份，不排名
-  var aEnd=GT.ai[3]+GT.aiLen,pa=fadeIn(r,GT.ai[0],aEnd);
+  var nG=a.groups.length,aEnd=GT.ai[nG-1]+GT.aiLen,pa=fadeIn(r,GT.ai[0],aEnd),ptw=fadeIn(r,GT.tw[0],GT.tw[1]),pcs=fadeIn(r,GT.csp[0],GT.csp[1]),rows=Math.max.apply(null,a.groups.map(function(g){return g.length;}));
+  if(pa>0||ptw>0||pcs>0){try{chips(ctx,tour.globeMarks?tour.globeMarks():[],Math.max(pa,ptw,pcs));}catch(e){}}
   if(pa>0){
-    try{chips(ctx,tour.globeMarks?tour.globeMarks():[],pa);}catch(e){}
-    panel(ctx,pa,PY,410,function(x,w){
+    panel(ctx,pa,PY,410+74*(rows-3),function(x,w){
       ctx.fillStyle='#28261f';ctx.font='600 46px '+FONT;ctx.fillText(a.title,x+52,PY+62);
       ctx.fillStyle='#55514a';fitText(ctx,a.caveat,x+52,PY+114,w-104,30);
       ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,PY+150,w-104,2);
       a.groups.forEach(function(g,k){
         var ra=Math.min(ez((r-GT.ai[k])/0.3),ez((GT.ai[k]+GT.aiLen-r)/0.3));
-        if(k===0)ra=Math.max(ra,r<GT.ai[0]+0.3?1:0); if(k===3)ra=Math.max(ra,r>aEnd-0.3?1:0);
+        if(k===0)ra=Math.max(ra,r<GT.ai[0]+0.3?1:0); if(k===nG-1)ra=Math.max(ra,r>aEnd-0.3?1:0);
         if(ra<=0)return;
         ctx.save();ctx.globalAlpha*=ra;
         g.forEach(function(id,i){
@@ -288,6 +290,24 @@ function globeOverlay(ctx,t,tour){
       });
     });
   }
+  // 台積電月營收（AI Tracker 全球趨勢分頁，最新一個月）
+  var tw=SNAP.tsmc;
+  panel(ctx,ptw,PY,360,function(x,w){
+    ctx.fillStyle='#28261f';fitText(ctx,tw.title,x+52,PY+62,w-104,44,'600');
+    ctx.textAlign='center';ctx.font='600 104px '+FONT;ctx.fillText(tw.show.big,x+w/2,PY+185);
+    ctx.fillStyle='#55514a';fitText(ctx,tw.show.unit+'・'+tw.show.when+'・'+tw.show.yoy,x+w/2,PY+290,w-104,36);
+  });
+  // 四大雲端業者每季 CapEx（AI Tracker 全球趨勢分頁，各家最新一季；只並列、不加總）
+  var cs=SNAP.csp_capex;
+  panel(ctx,pcs,PY,410+74*(cs.items.length-3),function(x,w){
+    ctx.fillStyle='#28261f';fitText(ctx,cs.title,x+52,PY+62,w-104,46,'600');
+    ctx.fillStyle='#55514a';fitText(ctx,cs.caveat,x+52,PY+114,w-104,30);
+    ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,PY+150,w-104,2);
+    cs.items.forEach(function(it,i){var y=PY+204+i*74;
+      ctx.fillStyle='#28261f';fitText(ctx,it.show.name,x+52,y,230,40,'600');
+      fitText(ctx,it.show.value,x+300,y,260,44,'600');
+      ctx.fillStyle='#55514a';fitText(ctx,it.show.when,x+580,y+2,w-580-40,30);});
+  });
   // 發電結構（2025 年）：色塊對應地球儀外圈圓環
   var m=SNAP.power_mix,pm=fadeIn(r,GT.mix[0],GT.mix[1]);
   panel(ctx,pm,PY,430,function(x,w){
