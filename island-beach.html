@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head><meta charset="utf-8">
+<script src="cc_tour_clock.js"></script><!-- 只在 ?tour=1（2026 回顧導覽）啟動假時鐘；平常不做任何事 -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%220.9em%22 font-size=%2290%22>🏖</text></svg>">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Beach｜Control Center</title>
@@ -851,6 +852,19 @@ renderer.shadowMap.needsUpdate=true;
 renderOnce();
 kick();
 sndUI();
+
+// ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
+// 第一人稱眼高 1.5 m 沿沙灘走、看海；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開海浪聲（影片無聲）；寵物照初始休息點、只呼吸不亂跑；不寫任何 key
+if(q.get('tour')==='1' && window.__tourClock){ (function(){
+  reduceMotion=false;
+  var css=getComputedStyle(document.documentElement);
+  window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
+    keys:[[0,0,8.2,-8,-5],[3.0,2.0,6.0,-18,-5],[6.5,1.6,2.6,-8,-4],[10,1.0,0.9,22,-3]],
+    sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
+    pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
+    post:function(){ var c=window.__tour.camera; if(disc.visible){ disc.lookAt(c.position); discHalo.lookAt(c.position); } },
+    hit:function(x,z){ return STAND.standable(x,z,0.25) ? '' : 'block'; } });
+})(); }
 })();
 </script>
 <script src="cc_track.js" data-cc-key="island-beach" data-cc-label="沙灘"></script>

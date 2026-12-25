@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head><meta charset="utf-8">
+<script src="cc_tour_clock.js"></script><!-- 只在 ?tour=1（2026 回顧導覽）啟動假時鐘；平常不做任何事 -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%220.9em%22 font-size=%2290%22>🎭</text></svg>">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Theatre｜Control Center</title>
@@ -763,6 +764,18 @@ var dv0=defView(); camSet(dv0.yaw,dv0.pitch,dv0.fov);
 USER.forEach(petApply); peopleApply(true); lightsApply();
 renderOnce();
 kick();
+
+// ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
+// 導覽統一站姿眼高 1.5 m（平常坐姿 1.15 不變）：從側走道走進觀眾廳、看布幕拉開；演出照常（亂數已固定）；寵物照常坐在我的座位旁；不寫任何 key
+// 觀眾席地板每排一階（15.6 cm）：走道上的眼高以連續斜坡計算（tourFloor），避免每排上下跳
+if(q.get('tour')==='1' && window.__tourClock){ (function(){
+  reduceMotion=false;
+  function tourFloor(x,z){ return Math.max(0,(z-ROW0)*RAKE); }
+  window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:tourFloor, fov:72, near:0.05, far:140,
+    keys:[[0,7.7,13,-12,0],[5.0,7.7,8.0,-14,-2],[6.8,7.7,6.4,-75,-5],[8.2,7.7,6.2,-75,-5],[10,7.7,6.0,-25,-2]],
+    pre:function(){ lastInteract=performance.now(); kick(); },
+    hit:function(x,z){ var ax=Math.abs(x); if(x<HOUSE.x0+0.3||x>HOUSE.x1-0.3||z<STAGE_FRONT+0.3||z>HOUSE.z1-0.3) return 'outer'; if(z>ROW0-ROW_D/2-0.25 && !(ax>7.05+0.2 && ax<8.35-0.2)) return 'seats'; return ''; } });
+})(); }
 })();
 </script>
 <script src="cc_track.js" data-cc-key="island-theatre" data-cc-label="音樂劇場"></script>

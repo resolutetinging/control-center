@@ -3903,6 +3903,12 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       lastInteract=performance.now()-PET_AUTO_MS-500;
       place(t); globeUpdate(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
       realRender(scene,tcam); return canvas; },
+    islands:function(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, short:s.short||s.name, url:s.url, mx:s.mx, my:s.my}; }); }, // 小島段（P3）：已解鎖的島（同大門 islandOpen／GROW，唯讀）
+    mapSVG:function(){ imapBuild(); var g=IMAP.svg.cloneNode(true), cs=getComputedStyle(document.documentElement), F='"PingFang TC","Microsoft JhengHei",sans-serif'; // 小島段轉場用：大門小地圖原樣輸出成獨立 SVG（CSS 變數換成實際色）
+      function v(n){ return cs.getPropertyValue(n).trim(); }
+      g.removeAttribute('id'); g.setAttribute('xmlns',SVGNS); g.setAttribute('width','1040'); g.setAttribute('height','680');
+      var st=document.createElementNS(SVGNS,'style'); st.textContent='.imap-lbl{font:10.5px '+F+';fill:'+v('--sub')+'}.imap-name{font:600 11px '+F+';fill:'+v('--ink')+'}.lk .imap-name{fill:'+v('--faint')+';font-weight:400}.imap-lock rect{fill:'+v('--faint')+'}.imap-lock path{stroke:'+v('--faint')+'}.imap-path{stroke:'+v('--bstr')+';stroke-width:1.6;stroke-linecap:round}.imap-path.lk{stroke-dasharray:0 4;stroke-width:1.8}';
+      g.insertBefore(st,g.firstChild); return {svg:new XMLSerializer().serializeToString(g), card:v('--card'), ink:v('--ink'), bstr:v('--bstr'), home:[34,78]}; },
     globe:globeSetup, globeMarks:globeMarks, // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
     pets:function(){ return PETS.map(function(p){ return {x:p.pos.x, y:p.pos.y, z:p.pos.z, st:p.st}; }); },

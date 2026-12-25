@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head><meta charset="utf-8">
+<script src="cc_tour_clock.js"></script><!-- 只在 ?tour=1（2026 回顧導覽）啟動假時鐘；平常不做任何事 -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%220.9em%22 font-size=%2290%22>📐</text></svg>">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Astrology｜Control Center</title>
@@ -988,6 +989,16 @@ peopleApply();
 renderer.shadowMap.needsUpdate=true;
 renderOnce();
 kick();
+
+// ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
+// 第一人稱眼高 1.5 m 從後排沿中央走道走向講台、看我的位子；時段與天氣由導覽頁用 ?hour=／?wx= 固定；寵物與學生照常（亂數已固定）；不寫任何 key
+if(q.get('tour')==='1' && window.__tourClock){ (function(){
+  reduceMotion=false;
+  window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:120,
+    keys:[[0,0,11,0,0],[3.5,-0.2,6.0,-35,-1],[6.5,0.3,1.0,0,-2],[10,0.9,-3.2,28,-4]],
+    pre:function(){ lastInteract=performance.now(); kick(); },
+    hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });
+})(); }
 })();
 </script>
 <script src="cc_track.js" data-cc-key="island-astrology" data-cc-label="命理教室"></script>
