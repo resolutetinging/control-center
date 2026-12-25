@@ -102,7 +102,7 @@
     var ml = /[?&]tourLen=(\d{1,2}(?:\.\d{1,3})?)(&|$)/.exec(qs), len = ml ? +ml[1] : 0;
     var K0 = o.keys, base = K0[K0.length - 1][0], sc = (len >= 3 && len <= 30) ? len / base : 1;
     var K = K0.map(function (k) { var r = k.slice(); r[0] = k[0] * sc; return r; }), DUR = K[K.length - 1][0];
-    var toPose = o.toPose || function (v) { return { x: v[0], z: v[1], yaw: v[2], pitch: v[3] }; };
+    var toPose = o.toPose || function (v) { return { x: v[0], z: v[1], yaw: v[2], pitch: v[3], eye: v[4] }; }; // 第 6 欄（可省略）＝該格眼高（坐下等）
     function same(a, b) { for (var c = 1; c <= PC; c++) if (a[c] !== b[c]) return false; return true; }
     function hermite(i, c, u) { // 時間不等距的 Catmull-Rom（停留點切線為 0），同房間
       function tan(j) { var a = K[j - 1], b = K[j + 1], p = K[j]; if (!a || !b) return 0;
@@ -117,7 +117,8 @@
     function walked(t) { var f = Math.max(0, Math.min(STEP.length - 1, t * 60)), a = Math.floor(f), b = Math.min(STEP.length - 1, a + 1); return STEP[a] + (STEP[b] - STEP[a]) * (f - a); }
     function bob(t) { return 0.008 * Math.sin(walked(t) / 0.7 * Math.PI * 2); }
     var cam = new T.PerspectiveCamera(o.fov || 72, TW / TH, o.near || 0.05, o.far || 400);
-    function place(t) { var p = pose(t), yw = p.yaw * Math.PI / 180, pt = p.pitch * Math.PI / 180, y = o.ground(p.x, p.z) + EYE + bob(t);
+    function eyeOf(p) { return p.eye != null && isFinite(p.eye) ? p.eye : EYE; }
+    function place(t) { var p = pose(t), yw = p.yaw * Math.PI / 180, pt = p.pitch * Math.PI / 180, y = o.ground(p.x, p.z) + eyeOf(p) + bob(t);
       cam.position.set(p.x, y, p.z); cam.lookAt(p.x + Math.sin(yw) * Math.cos(pt), y + Math.sin(pt), p.z - Math.cos(yw) * Math.cos(pt)); cam.updateMatrixWorld(); p.y = y; return p; }
     var realRender = R.render.bind(R); R.render = function () {}; // 頁面自己的重繪全部略過，只畫導覽鏡頭
     var bgSig = '', bgTex = null;
@@ -128,12 +129,12 @@
     var started = false, lastT = 0;
     var api = { ok: true, W: TW, H: TH, fps: 30, duration: DUR, marks: {},
       start: function () { if (started) return true; started = true; R.setPixelRatio(1); R.setSize(TW, TH, false); R.shadowMap.needsUpdate = true; if (o.start) o.start(); return true; },
-      frame: function (t) { if (!started) api.start(); t = Math.max(lastT, +t || 0); lastT = t;
+      frame: function (t, dry) { if (!started) api.start(); t = Math.max(lastT, +t || 0); lastT = t; // dry＝只推進時間與狀態、不畫（導覽頁拖進度列時快轉用）
         if (o.pre) o.pre(t, pose(t)); advanceTo(t * 1000); var p = place(t); if (o.post) o.post(t, p); sky();
-        realRender(o.scene, cam); return o.canvas; },
-      cam: function (t) { var p = pose(t), y = o.ground(p.x, p.z) + EYE + bob(t); return { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, eye: y - o.ground(p.x, p.z) }; },
+        if (!dry) realRender(o.scene, cam); return o.canvas; },
+      cam: function (t) { var p = pose(t), y = o.ground(p.x, p.z) + eyeOf(p) + bob(t); return { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, eye: y - o.ground(p.x, p.z) }; },
       hit: o.hit || function () { return ''; }, camera: cam,
-      peek: function (x, z, yaw, pitch) { if (!started) api.start(); var yw = yaw * Math.PI / 180, pt = pitch * Math.PI / 180, y = o.ground(x, z) + EYE; // 測試用：任意站位看一格（排鏡頭路線用）
+      peek: function (x, z, yaw, pitch, eye) { if (!started) api.start(); var yw = yaw * Math.PI / 180, pt = pitch * Math.PI / 180, y = o.ground(x, z) + (eye || EYE); // 測試用：任意站位看一格（排鏡頭路線用；eye 可省略）
         cam.position.set(x, y, z); cam.lookAt(x + Math.sin(yw) * Math.cos(pt), y + Math.sin(pt), z - Math.cos(yw) * Math.cos(pt)); cam.updateMatrixWorld(); sky(); realRender(o.scene, cam); return o.canvas; } };
     return api;
   }
