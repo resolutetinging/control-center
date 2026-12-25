@@ -772,7 +772,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   function tourFloor(x,z){ return Math.max(0,(z-ROW0)*RAKE); }
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:tourFloor, fov:72, near:0.05, far:140,
-    keys:[[0,7.7,13,-12,0],[5.0,7.7,8.0,-14,-2],[6.8,7.7,6.4,-75,-5],[8.2,7.7,6.2,-75,-5],[10,7.7,6.0,-25,-2]],
+    keys:[[0,7.7,12.5,-12,0],[4.6,7.7,8.0,-14,-2],[6.6,7.7,6.4,-75,-5],[8.0,7.7,6.2,-75,-5],[10,7.7,6.0,-25,-2]],
     pre:function(){ lastInteract=performance.now(); kick(); },
     hit:function(x,z){ var ax=Math.abs(x); if(x<HOUSE.x0+0.3||x>HOUSE.x1-0.3||z<STAGE_FRONT+0.3||z>HOUSE.z1-0.3) return 'outer'; if(z>ROW0-ROW_D/2-0.25 && !(ax>7.05+0.2 && ax<8.35-0.2)) return 'seats'; return ''; } });
 })(); }
