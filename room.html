@@ -1058,7 +1058,7 @@ var ITEMS = [
     box(0.08,0.16,0.14,C.gold,-0.16,1.12,0.45,g);
     mesh(new T.TorusGeometry(0.05,0.015,4,10,Math.PI),C.newsInk,-0.16,1.2,0.45,g,{ry:Math.PI/2});
     var tex=canvasTex(160,80,function(c,w,h){ c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.strokeStyle=C.woodD; c.lineWidth=4; c.strokeRect(2,2,w-4,h-4);
-      c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText('小島',w/2,53); });
+      if(!window.__tourClock){ c.fillStyle=C.metal; c.font='600 34px '+FONT; c.textAlign='center'; c.fillText('小島',w/2,53); } }); // 回顧影片（?tour=1）門牌不寫字；一般模式照舊
     box(0.02,0.36,0.66,C.woodD,-0.12,2.25,0,g,{cast:false});
     texPlane(0.6,0.3,tex,-0.135,2.25,0,g,{ry:-Math.PI/2});
  }},
@@ -3847,14 +3847,14 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var tcam=new T.PerspectiveCamera(72, TWd/THd, 0.05, 160);
   // 鏡頭腳本：[秒, x, z, 朝向（度；0＝面向後牆 -z、90＝面向大門 +x）, 俯仰（度，負＝往下看）, 眼高]
   var K=[
-    [0.0, -4.3, 2.4, -10, 0, EYE], [2.4, -4.3, 2.4, -40, 0, EYE], [3.0, -4.3, 2.4, -40, 0, EYE],     // 臥室：看床與窗、轉頭看衣櫃
+    [0.0, -4.0, 1.2, -155, -10, EYE], [2.4, -4.05, 1.35, -156, -8, EYE], [3.0, -4.25, 1.85, -160, -4, EYE], // 臥室：起床後看向臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)），再走過去
     [4.6, -4.95, 3.3, -200, 0, EYE], [5.9, -4.9, 4.4, -262, 0, EYE],                                      // 轉身出臥室門口、轉進走廊
-    [9.5, 0.65, 4.5, -270, 0, EYE], [10.9, 0.75, 2.9, -360, 0, EYE], [12.3, -0.8, 0.9, -378, 0, EYE], // 走廊往東、轉進書房
-    [13.7, -1.3, -0.9, -272, -12, EYE], [14.6, -0.98, -0.55, -271, -12, EYE], [15.4, -0.45, -0.55, -270, -12, EYE], [23.5, -0.42, -0.58, -269, -12, EYE], [30.9, -0.5, -0.6, -268, -12, EYE], [31.7, -0.5, -0.6, -268, -12, EYE], // 書桌：走到桌前站著看地球儀（全球段 13.7～31.7 秒，眼高 1.5）
-    [33.4, -0.6, 0.9, -412, 3, EYE], [34.8, -0.6, 0.9, -432, 3, EYE], [36.2, -0.6, 0.9, -398, 3, EYE], [37.2, -0.6, 0.9, -400, 3, EYE], // 退後到書房中央、轉身看整面書架（左右看）
-    [38.8, -0.1, 2.0, -560, 0, EYE], [40.0, 0.7, 3.8, -610, 0, EYE], [41.2, 2.2, 3.95, -640, 0, EYE],  // 出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）
-    [42.4, 3.3, 2.9, -680, 0, EYE], [43.6, 4.3, 2.0, -690, 0, EYE], [45.2, 6.5, 1.95, -700, 0, EYE],   // 客廳沿機能核北側往東（看廚房、窗、樹）
-    [46.8, 7.3, 2.7, -560, 0, EYE], [47.8, 7.2, 3.5, -580, 0, EYE], [48.8, 7.15, 4.1, -630, 2, EYE], [50.7, 7.1, 4.1, -630, 2, EYE] // 右轉進玄關、面向大門
+    [9.5, 0.65, 4.5, -270, 0, EYE], [10.6, 0.75, 2.9, -360, 0, EYE], [12.3, -0.8, 0.9, -378, 0, EYE], // 走廊往東、轉進書房
+    [13.7, -1.3, -0.9, -272, -12, EYE], [14.6, -0.98, -0.55, -271, -12, EYE], [15.4, -0.45, -0.55, -270, -12, EYE], [22.0, -0.42, -0.58, -269, -12, EYE], [29.4, -0.5, -0.6, -268, -12, EYE], [30.2, -0.5, -0.6, -268, -12, EYE], // 書桌：走到桌前站著看地球儀（全球段 13.7～30.2 秒，眼高 1.5；12-25 拿掉開場字卡，之後全部提前 1.5 秒）
+    [31.9, -0.6, 0.9, -412, 3, EYE], [33.3, -0.6, 0.9, -432, 3, EYE], [34.7, -0.6, 0.9, -398, 3, EYE], [35.7, -0.6, 0.9, -400, 3, EYE], // 退後到書房中央、轉身看整面書架（左右看）
+    [37.3, -0.1, 2.0, -560, 0, EYE], [38.5, 0.7, 3.8, -610, 0, EYE], [39.7, 2.2, 3.95, -640, 0, EYE],  // 出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）
+    [40.9, 3.3, 2.9, -680, 0, EYE], [42.1, 4.3, 2.0, -690, 0, EYE], [43.7, 6.5, 1.95, -700, 0, EYE],   // 客廳沿機能核北側往東（看廚房、窗、樹）
+    [45.3, 7.3, 2.7, -560, 0, EYE], [46.3, 7.2, 3.5, -580, 0, EYE], [47.3, 7.15, 4.1, -630, 2, EYE], [49.2, 7.1, 4.1, -630, 2, EYE] // 右轉進玄關、面向大門
   ];
   var DUR=K[K.length-1][0];
   function hermite(i,c,u){ // 第 i 段、欄位 c、段內比例 u：時間不等距的 Catmull-Rom（停留點切線為 0）
@@ -3943,24 +3943,24 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     return out; }
   var NOFADE=function(){ return false; };
   // 寵物固定腳本：開場在臥室（床尾／沙發／坐墊）；第一隻在鏡頭離開臥室後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
-  var PEV=[{t:6.5, i:0, x:-2.0, z:0.0}, {t:34.0, i:0, x:8.0, z:4.75}], pe=0;
+  var PEV=[{t:6.5, i:0, x:-2.0, z:0.0}, {t:32.5, i:0, x:8.0, z:4.75}], pe=0;
   function petsInit(){ var S=[REST.bedfoot, REST.sofa, REST.cushion];
     PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
       rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
   var started=false, lastT=0;
-  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[13.7,31.7], door:[49.5,50.7]},
+  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[13.7,30.2], shelf:[31.9,35.7], door:[48.0,49.2]},
     start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
-    frame:function(t){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t;
+    frame:function(t,dry){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t; // dry＝只推進時間與狀態、不畫（導覽頁拖進度列時快轉用）
       while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
       lastInteract=performance.now()-PET_AUTO_MS-500; // 寵物保持呼吸與照腳本走路，但不自己亂跑（不發起隨機走動／玩耍）
       TC.advanceTo(t*1000);
       lastInteract=performance.now()-PET_AUTO_MS-500;
       place(t); globeUpdate(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
-      realRender(scene,tcam); return canvas; },
+      if(!dry) realRender(scene,tcam); return canvas; },
     islands:function(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, short:s.short||s.name, url:s.url, mx:s.mx, my:s.my}; }); }, // 小島段（P3）：已解鎖的島（同大門 islandOpen／GROW，唯讀）
     mapSVG:function(){ imapBuild(); var g=IMAP.svg.cloneNode(true), cs=getComputedStyle(document.documentElement), F='"PingFang TC","Microsoft JhengHei",sans-serif'; // 小島段轉場用：大門小地圖原樣輸出成獨立 SVG（CSS 變數換成實際色）
       function v(n){ return cs.getPropertyValue(n).trim(); }
-      g.removeAttribute('id'); g.setAttribute('xmlns',SVGNS); g.setAttribute('width','1040'); g.setAttribute('height','680');
+      g.removeAttribute('id'); g.setAttribute('xmlns',SVGNS); Array.prototype.slice.call(g.querySelectorAll('text')).forEach(function(n){ n.parentNode.removeChild(n); }); // 影片裡只留島的圖示、連線、鎖，不放任何文字（12-25 使用者定） g.setAttribute('width','1040'); g.setAttribute('height','680');
       var st=document.createElementNS(SVGNS,'style'); st.textContent='.imap-lbl{font:10.5px '+F+';fill:'+v('--sub')+'}.imap-name{font:600 11px '+F+';fill:'+v('--ink')+'}.lk .imap-name{fill:'+v('--faint')+';font-weight:400}.imap-lock rect{fill:'+v('--faint')+'}.imap-lock path{stroke:'+v('--faint')+'}.imap-path{stroke:'+v('--bstr')+';stroke-width:1.6;stroke-linecap:round}.imap-path.lk{stroke-dasharray:0 4;stroke-width:1.8}';
       g.insertBefore(st,g.firstChild); return {svg:new XMLSerializer().serializeToString(g), card:v('--card'), ink:v('--ink'), bstr:v('--bstr'), home:[34,78]}; },
     frameReady:function(){ return FRAME.p||Promise.resolve(false); }, // 回顧相框讀完再開拍（畫面可重現）
