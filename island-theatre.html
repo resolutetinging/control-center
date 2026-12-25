@@ -276,15 +276,15 @@ function seatAt(b,x,y,z,row,kind,k){ // 座椅（面向舞台 -z）：椅墊頂�
 })();
 
 // ── 招牌（原創劇名）與出口燈（canvas 貼圖、不透明） ──
-var SHOW_TITLE='燈火與晚風', SHOW_TITLE_EN='OF LANTERNS AND EVENING WIND';
+var SHOW_TITLE='燈火與晚風', SHOW_TITLE_EN='OF LANTERNS AND EVENING WIND', THEATRE_NAME='Lantern Theater'; // 12-25 使用者定：3D 場景裡看得到的字一律英文（比照其他島的 Island Time、Aśoka），劇場名 Lantern Theater；劇名常數仍保留給說明面板與測試介面
 var signMesh, exitMesh;
 (function(){
   var tex=canvasTex(1024,192,function(g,w,h){ g.fillStyle='#2a1c15'; g.fillRect(0,0,w,h); g.strokeStyle='#d9b46a'; g.lineWidth=6; g.strokeRect(10,10,w-20,h-20); g.lineWidth=2; g.strokeRect(22,22,w-44,h-44);
     g.fillStyle='#ffe3a6'; for(var i=0;i<44;i++){ var x=34+i*(w-68)/43; [36,h-36].forEach(function(y){ g.beginPath(); g.arc(x,y,5,0,7); g.fill(); }); }
-    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f7e3b6'; g.font='700 74px '+FONT; g.fillText(SHOW_TITLE,w/2,h/2-14);
+    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f7e3b6'; g.font='700 74px '+FONT; g.fillText(THEATRE_NAME,w/2,h/2-14);
     g.fillStyle='#d9b46a'; g.font='600 22px Verdana,sans-serif'; g.fillText(SHOW_TITLE_EN.split('').join(' '),w/2,h/2+40); });
   signMesh=mesh(new T.PlaneGeometry(7.2,1.35),new T.MeshBasicMaterial({map:tex}),0,PRO.y1+1.03,PRO.z+0.31,world,{cast:false,recv:false});
-  var et=canvasTex(256,128,function(g,w,h){ g.fillStyle='#2f8a58'; g.fillRect(0,0,w,h); g.fillStyle='#f4f7f2'; g.font='700 64px '+FONT; g.textAlign='center'; g.textBaseline='middle'; g.fillText('出口',w*0.58,h/2+2);
+  var et=canvasTex(256,128,function(g,w,h){ g.fillStyle='#2f8a58'; g.fillRect(0,0,w,h); g.fillStyle='#f4f7f2'; g.font='700 64px '+FONT; g.textAlign='center'; g.textBaseline='middle'; g.fillText('EXIT',w*0.62,h/2+2);
     g.strokeStyle='#f4f7f2'; g.lineWidth=7; g.lineCap='round'; g.beginPath(); g.arc(40,34,9,0,7); g.fillStyle='#f4f7f2'; g.fill(); g.beginPath(); g.moveTo(38,46); g.lineTo(32,74); g.lineTo(46,96); g.moveTo(32,74); g.lineTo(20,98); g.moveTo(36,52); g.lineTo(52,64); g.moveTo(36,52); g.lineTo(22,62); g.stroke(); });
   exitMesh=uvMesh([{x:-11.9,y:2.9,z:-4.3,w:0.7,h:0.35,ry:Math.PI/2},{x:11.9,y:2.9,z:-4.3,w:0.7,h:0.35,ry:-Math.PI/2},{x:-11.9,y:rowY(9)+2.6,z:7.8,w:0.7,h:0.35,ry:Math.PI/2},{x:11.9,y:rowY(9)+2.6,z:7.8,w:0.7,h:0.35,ry:-Math.PI/2},
     {x:-6,y:4.42,z:HOUSE.z1-0.03,w:0.6,h:0.3,ry:Math.PI},{x:6,y:4.42,z:HOUSE.z1-0.03,w:0.6,h:0.3,ry:Math.PI},{x:-9,y:9.4,z:HOUSE.z1-0.03,w:0.7,h:0.35,ry:Math.PI},{x:9,y:9.4,z:HOUSE.z1-0.03,w:0.7,h:0.35,ry:Math.PI}],new T.MeshBasicMaterial({map:et}),world);
