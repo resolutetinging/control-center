@@ -766,15 +766,15 @@ renderOnce();
 kick();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 導覽統一站姿眼高 1.5 m（平常坐姿 1.15 不變）：從側走道走進觀眾廳、看布幕拉開；演出照常（亂數已固定）；寵物照常坐在我的座位旁；不寫任何 key
-// 觀眾席地板每排一階（15.6 cm）：走道上的眼高以連續斜坡計算（tourFloor），避免每排上下跳
+// 12-26 使用者第三輪：坐在第 8 排（MY_ROW）中央我的座位上看舞台（坐姿眼高 1.15＋該排階梯高，同平常坐姿 EYE_P）、看布幕拉開與演出，不走動；演出照常（亂數已固定）；寵物照常坐在我的座位旁；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
-  function tourFloor(x,z){ return Math.max(0,(z-ROW0)*RAKE); }
-  window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:tourFloor, fov:72, near:0.05, far:140,
-    keys:[[0,7.7,12.5,-12,0],[5.5,7.7,7.6,-16,-1],[8.5,7.7,5.4,-22,-1],[10,7.7,5.2,-24,-1]],
+  var SZ=EYE_P.z; function tourFloor(x,z){ return floorAt(z); } // 座位那排的階梯高（坐著不動，不需要斜坡）
+  window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:tourFloor, fov:72, near:0.05, far:140, eye:EYE,
+    keys:[[0,0,SZ,-3,-1,EYE],[3.5,0,SZ,2,0,EYE],[7,0,SZ,-2,1,EYE],[10,0,SZ,0,1,EYE]], // 看舞台：只微微左右看
     pre:function(){ lastInteract=performance.now(); kick(); },
-    hit:function(x,z){ var ax=Math.abs(x); if(x<HOUSE.x0+0.3||x>HOUSE.x1-0.3||z<STAGE_FRONT+0.3||z>HOUSE.z1-0.3) return 'outer'; if(z>ROW0-ROW_D/2-0.25 && !(ax>7.05+0.2 && ax<8.35-0.2)) return 'seats'; return ''; } });
+    hit:function(x,z){ var ax=Math.abs(x); if(Math.hypot(x-EYE_P.x,z-EYE_P.z)<0.05) return ''; // 坐在自己的座位上：座位本身不算碰撞
+       if(x<HOUSE.x0+0.3||x>HOUSE.x1-0.3||z<STAGE_FRONT+0.3||z>HOUSE.z1-0.3) return 'outer'; if(z>ROW0-ROW_D/2-0.25 && !(ax>7.05+0.2 && ax<8.35-0.2)) return 'seats'; return ''; } });
 })(); }
 })();
 </script>
