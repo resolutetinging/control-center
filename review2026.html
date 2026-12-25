@@ -32,6 +32,10 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 #progT{font-size:12px;color:var(--faint);margin-top:4px;display:none}
 #progT.on{display:block}
 section.ph{grid-column:1/-1}
+.et{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.et label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sub);flex:1;min-width:200px}
+.et input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--bstr);border-radius:8px;padding:5px 8px}
+.et small{font-size:11px;color:var(--sub);white-space:nowrap}
 .pg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:10px}
 .pg.off{pointer-events:none;opacity:.55}
 .pc{background:var(--card);border:1px dashed var(--bstr);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -86,6 +90,16 @@ section.ph{grid-column:1/-1}
   <div class="pg" id="pg"></div>
   <input type="file" id="pf" accept="image/*" hidden>
   <p class="msg" id="pmsg" role="status" aria-live="polite"></p>
+</section>
+<section class="ph">
+  <h2>片尾文字</h2>
+  <p class="lead">影片最後 5 秒的字卡：大標一行、副標一行（可留白），各最多 24 字。預覽與匯出用的是「已儲存」的文字，輸入框裡還沒按儲存的修改不算。文字只存在這台電腦的瀏覽器裡，不會上傳。</p>
+  <div class="et">
+    <label>大標<input type="text" id="e0" maxlength="24" placeholder="2026" autocomplete="off"></label>
+    <label>副標<input type="text" id="e1" maxlength="24" placeholder="可留白" autocomplete="off"></label>
+    <button type="button" class="btn" id="eSave">儲存</button>
+    <small id="eNote" role="status" aria-live="polite"></small>
+  </div>
 </section>
 </main>
 <script>
@@ -403,14 +417,17 @@ function darkroom(ctx,seg,r){
   if(blk>0){ctx.save();ctx.globalAlpha=blk;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}
   if(seg.from!=='#000'){var fa=1-ez(r/0.6);if(fa>0){ctx.save();ctx.globalAlpha=fa;ctx.fillStyle=seg.from;ctx.fillRect(0,0,W,H);ctx.restore();}}
 }
-/* ── 片尾字卡（佔位：文字等使用者提供） ── */
-var END_TXT=['2026','片尾文字待補'];
+/* ── 片尾字卡（文字由「片尾文字」欄位填，存在 IndexedDB photos store 的 key 'end'） ── */
+var END_TXT=['2026',''];
 function endCard(ctx,seg,r){
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   var a=Math.min(ez((r-0.4)/0.8),ez((seg.dur-0.3-r)/0.8));
   if(a>0){ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#f4f1ec';ctx.font='600 132px Verdana,'+FONT;ctx.fillText(END_TXT[0],W/2,H*0.45);
-    ctx.fillStyle='#bdb6ac';ctx.font='44px '+FONT;ctx.fillText(END_TXT[1],W/2,H*0.45+130);ctx.restore();}
+    var t0=END_TXT[0]||'2026',t1=END_TXT[1]||'';
+    function fit(t,px,wt,fam){var f=px;ctx.font=wt+' '+f+'px '+fam;var w=ctx.measureText(t).width;if(w>W-160)f=Math.max(12,Math.floor(f*(W-160)/w));return wt+' '+f+'px '+fam;} // 字太長自動縮字級，左右各留 80px
+    ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,132,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,t1?H*0.45:H*0.5);
+    if(t1){ctx.fillStyle='#bdb6ac';ctx.font=fit(t1,44,'400',FONT);ctx.fillText(t1,W/2,H*0.45+130);}
+    ctx.restore();}
   if(seg.from!=='#000'){var fa=1-ez(r/0.6);if(fa>0){ctx.save();ctx.globalAlpha=fa;ctx.fillStyle=seg.from;ctx.fillRect(0,0,W,H);ctx.restore();}}
 }
 /* ── 整支片的時間軸：房間段 → 出門雲霧＋小地圖飛往第一座島 → 各島（島與島之間小地圖飛越）→ 最後一座島淡到黑 ── */
@@ -475,6 +492,18 @@ async function shrinkTo(src,edge,q){ // 縮到最長邊 edge 的 JPEG（白底�
   var s=Math.min(1,edge/Math.max(src.width,src.height)),w=Math.max(1,Math.round(src.width*s)),h=Math.max(1,Math.round(src.height*s));
   var c=new OffscreenCanvas(w,h),g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.imageSmoothingQuality='high';g.drawImage(src,0,0,w,h);
   var b=await c.convertToBlob({type:'image/jpeg',quality:q});return {buf:await b.arrayBuffer(),w:w,h:h};
+}
+/* 片尾文字：key 'end'，值 {v:1,t:[大標,副標],at}；月份清單一律只認 MONTHS（pKeys 已過濾），不會把它當月份 */
+function endClean(x){return String(x==null?'':x).replace(/\s+/g,' ').trim().slice(0,24).trim();}
+async function endLoad(){try{var v=await pGet('end');if(v&&typeof v==='object'&&Array.isArray(v.t)){END_TXT=[endClean(v.t[0])||'2026',endClean(v.t[1])];return;}}catch(e){}END_TXT=['2026',''];}
+async function endShow(){await endLoad();$('e0').value=END_TXT[0]==='2026'&&!(await endHas())?'':END_TXT[0];$('e1').value=END_TXT[1];}
+async function endHas(){try{return !!(await pGet('end'));}catch(e){return false;}}
+async function endSave(){
+  if(BUSY)return;
+  var a=endClean($('e0').value),b=endClean($('e1').value),n=$('eNote');
+  $('e0').value=a;$('e1').value=b;
+  try{await pPut('end',{v:1,t:[a||'2026',b],at:Date.now()});await endLoad();n.textContent='已儲存';setTimeout(function(){if(n.textContent==='已儲存')n.textContent='';},3000);}
+  catch(e){n.textContent='儲存失敗，請再試一次';}
 }
 function pmsg(s,bad){var e=$('pmsg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
 var PCELL={},PBUSY={},PICK=null,PDEL=null;
@@ -561,7 +590,7 @@ async function play(){
   if(BUSY){if(BUSY.kind==='play')BUSY.cancel=true;return;}
   var job={kind:'play',cancel:false};BUSY=job;sync();msg('載入房間中…');
   var P;
-  try{P=await prepare();}catch(e){BUSY=null;sync();dropFrame();msg(e.message,true);return;}
+  try{await endLoad();P=await prepare();}catch(e){BUSY=null;sync();dropFrame();msg(e.message,true);return;}
   if(job.cancel){BUSY=null;sync();dropFrame();msg('');return;}
   msg('預覽中（'+fmt(P.total)+'）');
   var base=performance.now();
@@ -621,6 +650,7 @@ async function doExport(){
   var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),P=null,maxMs=0,peak=0;
   STATS={heap:[],seg:{}};ENC=0;
   try{
+    await endLoad();
     P=await prepare();
     var total=Math.round(P.total*FPS)+1;
     msg('正在產生影片，請不要關閉這個分頁…');
@@ -667,7 +697,7 @@ async function doExport(){
 $('bPlay').onclick=play;
 $('bExp').onclick=doExport;
 $('bCancel').onclick=function(){if(BUSY&&BUSY.kind==='exp')BUSY.cancel=true;};
-buildGrid();pLoadAll();
+buildGrid();pLoadAll();endShow();$('eSave').onclick=endSave;
 blank();sync();
 })();
 </script>
