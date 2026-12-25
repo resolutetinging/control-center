@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>Review 2026</title>
 <style>
 :root{--bg:#e8e4de;--bg2:#ede9e3;--card:#f4f1ec;--ink:#28261f;--sub:#55514a;--faint:#7a7570;--border:rgba(40,38,32,.09);--bstr:rgba(40,38,32,.16)}
@@ -39,13 +39,13 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 <main>
 <header>
   <h1>2026 回顧導覽</h1>
-  <p class="lead">試作版（只有房間段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
+  <p class="lead">試作版（房間段＋書桌地球儀全球段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
 </header>
 <section>
   <h2>房間段路線</h2>
   <ul>
     <li>臥室起床：看床與窗、轉頭看衣櫃</li>
-    <li>走出臥室、沿走廊走進書房書桌（全球段之後換成書桌地球儀，目前是佔位字卡）</li>
+    <li>走出臥室、沿走廊走進書房，站在書桌前看地球儀：各地企業 AI 導入率、全球發電結構、碳排（年度快照，數字照 AI Tracker 與再生能源追蹤器原樣、附來源）</li>
     <li>轉身看書架</li>
     <li>經客廳走到玄關大門，淡出</li>
   </ul>
@@ -110,10 +110,109 @@ function card(ctx,lines,a){
   lines.forEach(function(s,i){ctx.font=(i===0?'600 46px':'32px')+' "PingFang TC","Microsoft JhengHei",sans-serif';ctx.fillStyle=i===0?'#28261f':'#55514a';ctx.fillText(s,W/2,y+52+i*66);});
   ctx.restore();
 }
+/* ── 全球段（書桌地球儀）：字卡文字全部來自年度快照 data/review2026_global.json（原樣複製、附來源）；3D 地球儀由房間畫，這裡只疊字卡與地名 ── */
+var SNAP=null;
+async function loadSnap(){
+  if(SNAP)return SNAP;
+  var r=await fetch('data/review2026_global.json',{cache:'no-store'});
+  if(!r.ok)throw new Error('讀不到全球段資料（data/review2026_global.json）');
+  var s=await r.json();
+  if(!s||!s.ai_adoption||!Array.isArray(s.ai_adoption.items)||!s.power_mix||!s.carbon)throw new Error('全球段資料格式不對');
+  SNAP=s;return s;
+}
+// 時間軸（相對全球段起點秒數）：開場 → AI 導入四組（依地理分組，不依數值）→ 發電結構 → 碳排
+var GT={intro:[0.6,2.3], ai:[2.3,4.7,7.1,9.5], aiLen:2.4, mix:[11.9,15.1], co2:[15.1,17.9]};
+// 光點位置（地理定位用，非資料）與地名標籤方向
+var GEO={US:[39,-98,'d'],CA:[56,-106,'u'],EU:[50,10,'u'],IN:[22,79,'d'],CN:[35,104,'l'],KR:[36.5,127.8,'u'],JP:[36.5,138.5,'r'],SG:[1.35,103.8,'l'],AU:[-25,134,'d'],NZ:[-41,173,'r']};
+var MIXC={coal:'#5f5b55',gas:'#b49a7a',nuclear:'#c7b46a',hydro:'#6e94b0',wind:'#8fb5a2',solar:'#e2b65a'}; // 只用在色塊與圓環，文字一律墨色
+function globeSpec(G){
+  var a=SNAP.ai_adoption,dots=[];
+  a.groups.forEach(function(g,k){g.forEach(function(id){var p=GEO[id];if(p)dots.push({id:id,lat:p[0],lon:p[1],on:G+GT.ai[k]+0.45,off:G+GT.ai[k]+GT.aiLen});});});
+  var keys=[[0,-175,18],[2.5,-100,44],[4.4,-95,44],[5.2,43,36],[6.8,47,36],[7.6,120,36],[9.2,124,36],[10.0,140,-20],[11.6,144,-20],[15.1,262,12],[18.0,300,18]].map(function(k){return [G+k[0],k[1],k[2]];});
+  return {dots:dots,keys:keys,ring:{t0:G+GT.mix[0]+0.2,t1:G+GT.mix[1],arcs:SNAP.power_mix.items.map(function(it){return {pct:parseFloat(it.show.value),color:MIXC[it.id]||'#999'};})}};
+}
+function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));return tour;}
+var FONT='"PingFang TC","Microsoft JhengHei",sans-serif';
+function fitText(ctx,s,x,y,maxW,size,weight){var f=size;do{ctx.font=(weight||'')+' '+f+'px '+FONT;if(ctx.measureText(s).width<=maxW)break;f-=1;}while(f>16);ctx.fillText(s,x,y);}
+function panel(ctx,a,y,h,draw){
+  if(a<=0)return;
+  ctx.save();ctx.globalAlpha=a;
+  var x=60,w=W-120;
+  ctx.fillStyle='rgba(244,241,236,.93)';ctx.strokeStyle='rgba(40,38,32,.18)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(x,y,w,h,30);ctx.fill();ctx.stroke();
+  ctx.textBaseline='middle';ctx.textAlign='left';
+  draw(x,w);ctx.restore();
+}
+function fadeIn(t,a0,a1,e){e=e||0.35;return Math.min(ez((t-a0)/e),ez((a1-t)/e));}
+function chips(ctx,marks,ga){
+  var a=SNAP.ai_adoption,name={};a.items.forEach(function(it){name[it.id]=it.show.name;});
+  marks.forEach(function(m){
+    if(!m.active||m.front<0.2||!GEO[m.id])return;
+    var al=ga*Math.min(1,(m.front-0.2)/0.25),s=name[m.id]||'',side=GEO[m.id][2];
+    ctx.save();ctx.globalAlpha=al;ctx.font='600 30px '+FONT;
+    var tw=ctx.measureText(s).width,bw=tw+36,bh=50,off=78;
+    var cx=m.x+(side==='l'?-off-bw/2:side==='r'?off+bw/2:0),cy=m.y+(side==='u'?-off:side==='d'?off:0);
+    ctx.strokeStyle='rgba(244,241,236,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(m.x,m.y);
+    ctx.lineTo(side==='l'?cx+bw/2:side==='r'?cx-bw/2:cx,side==='u'?cy+bh/2:side==='d'?cy-bh/2:cy);ctx.stroke();
+    ctx.fillStyle='rgba(244,241,236,.94)';ctx.strokeStyle='rgba(40,38,32,.2)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,25);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#28261f';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,cx,cy+1);
+    ctx.restore();
+  });
+}
+function globeOverlay(ctx,t,tour){
+  if(!SNAP)return;
+  var G=tour.marks.globe[0],r=t-G,a=SNAP.ai_adoption,PY=1250;
+  if(r<-0.5||r>tour.marks.globe[1]-G+0.5)return;
+  card(ctx,['了解全球','AI 導入・發電結構・碳排'],fadeIn(r,GT.intro[0],GT.intro[1],0.4));
+  // AI 導入：同一張字卡，四組地區依序換行；只並列、標年份，不排名
+  var aEnd=GT.ai[3]+GT.aiLen,pa=fadeIn(r,GT.ai[0],aEnd);
+  if(pa>0){
+    try{chips(ctx,tour.globeMarks?tour.globeMarks():[],pa);}catch(e){}
+    panel(ctx,pa,PY,410,function(x,w){
+      ctx.fillStyle='#28261f';ctx.font='600 46px '+FONT;ctx.fillText(a.title,x+52,PY+62);
+      ctx.fillStyle='#55514a';fitText(ctx,a.caveat,x+52,PY+114,w-104,30);
+      ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,PY+150,w-104,2);
+      a.groups.forEach(function(g,k){
+        var ra=Math.min(ez((r-GT.ai[k])/0.3),ez((GT.ai[k]+GT.aiLen-r)/0.3));
+        if(k===0)ra=Math.max(ra,r<GT.ai[0]+0.3?1:0); if(k===3)ra=Math.max(ra,r>aEnd-0.3?1:0);
+        if(ra<=0)return;
+        ctx.save();ctx.globalAlpha*=ra;
+        g.forEach(function(id,i){
+          var it=a.items.filter(function(z){return z.id===id;})[0];if(!it)return;
+          var y=PY+204+i*74;
+          ctx.fillStyle='#28261f';fitText(ctx,it.show.name,x+52,y,190,40,'600');
+          fitText(ctx,it.show.value,x+262,y,200,44,'600');
+          ctx.fillStyle='#55514a';fitText(ctx,it.show.when,x+470,y+2,w-470-40,30);
+        });
+        ctx.restore();
+      });
+    });
+  }
+  // 發電結構（2025 年）：色塊對應地球儀外圈圓環
+  var m=SNAP.power_mix,pm=fadeIn(r,GT.mix[0],GT.mix[1]);
+  panel(ctx,pm,PY,430,function(x,w){
+    ctx.fillStyle='#28261f';ctx.font='600 46px '+FONT;ctx.fillText(m.title,x+52,PY+62);
+    fitText(ctx,m.headline,x+52,PY+122,w-104,36,'600');
+    m.items.forEach(function(it,i){
+      var col=i%2,row=Math.floor(i/2),cx=x+52+col*(w-104)/2,y=PY+196+row*64;
+      ctx.fillStyle=MIXC[it.id]||'#999';ctx.beginPath();ctx.roundRect(cx,y-15,30,30,6);ctx.fill();
+      ctx.fillStyle='#28261f';fitText(ctx,it.show.name,cx+46,y,150,36);
+      fitText(ctx,it.show.value,cx+200,y,170,38,'600');
+    });
+    ctx.fillStyle='#7a7570';fitText(ctx,m.note,x+52,PY+386,w-104,26);
+  });
+  // 碳排（2026 年預估）
+  var c=SNAP.carbon,pc=fadeIn(r,GT.co2[0],GT.co2[1]);
+  panel(ctx,pc,PY,360,function(x,w){
+    ctx.fillStyle='#28261f';fitText(ctx,c.title,x+52,PY+62,w-104,44,'600');
+    ctx.textAlign='center';ctx.font='600 104px '+FONT;ctx.fillText(c.big,x+w/2,PY+185);
+    ctx.fillStyle='#55514a';fitText(ctx,c.sub,x+w/2,PY+290,w-104,36);
+  });
+}
 function overlay(ctx,t,tour){
-  var g=tour.marks.globe,dr=tour.marks.door,a;
-  a=Math.min(ez((t-g[0]-0.2)/0.5),ez((g[1]-t)/0.5));
-  card(ctx,['了解全球','（書桌地球儀・下一階段製作）'],a);
+  var dr=tour.marks.door,a;
+  globeOverlay(ctx,t,tour);
   if(t<0.8){ctx.save();ctx.globalAlpha=1-ez(t/0.8);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}            // 開場由黑淡入
   a=ez((t-dr[0])/(dr[1]-dr[0]));if(a>0){ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#fbf8f1';ctx.fillRect(0,0,W,H);ctx.restore();} // 走到大門前淡到白光
 }
@@ -137,7 +236,7 @@ async function play(){
   if(BUSY){if(BUSY.kind==='play')BUSY.cancel=true;return;}
   var job={kind:'play',cancel:false};BUSY=job;sync();msg('載入房間中…');
   var tour;
-  try{tour=await loadRoom();}catch(e){BUSY=null;sync();msg(e.message,true);return;}
+  try{await loadSnap();tour=prepTour(await loadRoom());}catch(e){BUSY=null;sync();msg(e.message,true);return;}
   if(job.cancel){BUSY=null;sync();dropFrame();msg('');return;}
   msg('預覽中（'+fmt(tour.duration)+'）');
   var t0=performance.now();
@@ -196,7 +295,8 @@ async function doExport(){
   $('bar').classList.add('on');$('progT').classList.add('on');progress(0,1);msg('載入房間中…');
   var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),tour=null,maxMs=0;
   try{
-    tour=await loadRoom();
+    await loadSnap();
+    tour=prepTour(await loadRoom());
     var total=Math.round(tour.duration*FPS)+1;
     msg('正在產生影片，請不要關閉這個分頁…');
     enc=new VideoEncoder({output:function(ch,meta){if(meta&&meta.decoderConfig&&meta.decoderConfig.description&&!avcC)avcC=new Uint8Array(meta.decoderConfig.description);var b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({b:b,s:b.length,t:ch.timestamp,k:ch.type==='key'});},error:function(e){err=e;}});
@@ -226,7 +326,7 @@ async function doExport(){
     msg('影片已產生並下載（'+(blob.size/1048576).toFixed(1)+' MB，'+fmt(tour.duration)+'）');
   }catch(e){
     if(job.cancel)msg('已取消產生影片');
-    else msg(e&&e.message&&/房間/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
+    else msg(e&&e.message&&/房間|全球段/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
     window.__rvErr=String(e&&e.message||e);
   }finally{
     try{if(enc&&enc.state!=='closed')enc.close();}catch(e){}
