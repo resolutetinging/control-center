@@ -3847,10 +3847,13 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var tcam=new T.PerspectiveCamera(72, TWd/THd, 0.05, 160);
   // 鏡頭腳本：[秒, x, z, 朝向（度；0＝面向後牆 -z、90＝面向大門 +x）, 俯仰（度，負＝往下看）, 眼高]
   var K=[
-    [0.0, -4.0, 1.2, -155, -10, EYE], [2.4, -4.05, 1.35, -156, -8, EYE], [3.0, -4.25, 1.85, -160, -4, EYE], // 臥室：起床後看向臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)），再走過去
-    [4.6, -4.95, 3.3, -200, 0, EYE], [5.9, -4.9, 4.4, -262, 0, EYE],                                      // 轉身出臥室門口、轉進走廊
-    [9.5, 0.65, 4.5, -270, 0, EYE], [10.6, 0.75, 2.9, -360, 0, EYE], [12.3, -0.8, 0.9, -378, 0, EYE], // 走廊往東、轉進書房
-    [13.7, -1.3, -0.9, -272, -12, EYE], [14.6, -0.98, -0.55, -271, -12, EYE], [15.4, -0.45, -0.55, -270, -12, EYE], [22.0, -0.42, -0.58, -269, -12, EYE], [29.4, -0.5, -0.6, -268, -12, EYE], [30.2, -0.5, -0.6, -268, -12, EYE], // 書桌：走到桌前站著看地球儀（全球段 13.7～30.2 秒，眼高 1.5；12-25 拿掉開場字卡，之後全部提前 1.5 秒）
+    [0.0, -5.0, -4.55, -168, 55, 1.02], [1.1, -5.0, -4.55, -172, 50, 1.02],                                // 臥室：躺在床上（頭在枕頭前緣，眼高 1.02＝床墊 0.7＋被子＋頭），仰看天花板與吊燈
+    [2.0, -5.02, -4.52, -145, -10, 1.02], [2.7, -5.02, -4.52, -178, -8, 1.02],                            // 轉頭看身旁的寵物，再看床尾的寵物與臥室
+    [3.3, -4.7, -3.95, -180, -6, 1.42], [4.0, -4.05, -3.4, -172, -2, EYE],                                // 坐起到床右側邊緣（坐姿眼高 1.42）→ 站起（1.5）
+    [6.0, -4.45, -0.9, -174, 0, EYE], [7.8, -4.78, 2.0, -180, 0, EYE], [8.95, -4.55, 3.75, -245, 0, EYE], // 走出臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)）
+    [9.9, -3.4, 4.35, -305, -2, EYE], [11.05, -1.6, 4.3, -333, -4, EYE], [12.0, -0.15, 3.95, -348, -5, EYE], // 走廊往東：一進走廊就把視線轉向右前方的書房（越過矮牆看到書桌），弧線靠向書房門口
+    [12.8, 0.62, 3.05, -358, -6, EYE], [13.9, 0.25, 1.35, -354, -8, EYE], [14.9, -0.4, 0.05, -308, -10, EYE], // 從書房門口弧進書房，視線一路對著書桌上的地球儀
+    [15.65, -0.45, -0.55, -270, -12, EYE], [22.0, -0.42, -0.58, -269, -12, EYE], [29.4, -0.5, -0.6, -268, -12, EYE], [30.2, -0.5, -0.6, -268, -12, EYE], // 書桌：站著看地球儀（全球段 14.2～30.2 秒，眼高 1.5）
     [31.9, -0.6, 0.9, -412, 3, EYE], [33.3, -0.6, 0.9, -432, 3, EYE], [34.7, -0.6, 0.9, -398, 3, EYE], [35.7, -0.6, 0.9, -400, 3, EYE], // 退後到書房中央、轉身看整面書架（左右看）
     [37.3, -0.1, 2.0, -560, 0, EYE], [38.5, 0.7, 3.8, -610, 0, EYE], [39.7, 2.2, 3.95, -640, 0, EYE],  // 出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）
     [40.9, 3.3, 2.9, -680, 0, EYE], [42.1, 4.3, 2.0, -690, 0, EYE], [43.7, 6.5, 1.95, -700, 0, EYE],   // 客廳沿機能核北側往東（看廚房、窗、樹）
@@ -3942,13 +3945,14 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       gV.project(tcam); out.push({id:d.id, x:(gV.x+1)/2*TWd, y:(1-gV.y)/2*THd, front:front, active:lastT<d.off}); });
     return out; }
   var NOFADE=function(){ return false; };
-  // 寵物固定腳本：開場在臥室（床尾／沙發／坐墊）；第一隻在鏡頭離開臥室後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
-  var PEV=[{t:6.5, i:0, x:-2.0, z:0.0}, {t:32.5, i:0, x:8.0, z:4.75}], pe=0;
-  function petsInit(){ var S=[REST.bedfoot, REST.sofa, REST.cushion];
+  // 寵物固定腳本：開場在臥室（第一隻趴在床上身旁、第二隻床尾、第三隻坐墊）；第一隻在鏡頭起身離開後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
+  var PEV=[{t:7.0, i:0, x:-2.0, z:0.0}, {t:32.5, i:0, x:8.0, z:4.75}], pe=0;
+  var BESIDE={id:'tourbed',name:'',x:BEDR.x-0.7,y:0.8,z:-3.3,ry:0.9,area:REST.bedfoot.area,drop:'all'}; // 床上、躺著的人左手邊（床左半）
+  function petsInit(){ var S=[BESIDE, REST.bedfoot, REST.cushion];
     PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
       rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
   var started=false, lastT=0;
-  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[13.7,30.2], shelf:[31.9,35.7], door:[48.0,49.2]},
+  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[14.2,30.2], shelf:[31.9,35.7], door:[48.0,49.2]},
     start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
     frame:function(t,dry){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t; // dry＝只推進時間與狀態、不畫（導覽頁拖進度列時快轉用）
       while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
@@ -3966,6 +3970,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     frameReady:function(){ return FRAME.p||Promise.resolve(false); }, // 回顧相框讀完再開拍（畫面可重現）
     globe:globeSetup, globeMarks:globeMarks, // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
+    peek:function(x,z,yaw,pitch,eye){ if(!started) this.start(); var yw=yaw*Math.PI/180, pt=pitch*Math.PI/180, y=eye||EYE; tcam.position.set(x,y,z); tcam.lookAt(x+Math.sin(yw)*Math.cos(pt), y+Math.sin(pt), z-Math.cos(yw)*Math.cos(pt)); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1); realRender(scene,tcam); return canvas; }, // 測試用：任意站位看一格（排鏡頭路線用，同小島 peek）
     pets:function(){ return PETS.map(function(p){ return {x:p.pos.x, y:p.pos.y, z:p.pos.z, st:p.st}; }); },
     hit:function(x,z,r){ r=r||0.15; var L=PET_OBST.concat(PET_WALLS); if(x<-W/2+r||x>W/2-r||z<-D/2+r||z>BAL.z1-r) return 'outer'; // 測試用：鏡頭（半徑 r）是否碰到家具或牆（用寵物導航的障礙框）
       for(var i=0;i<L.length;i++){ var o=L[i]; if(x>o[0]-r&&x<o[2]+r&&z>o[1]-r&&z<o[3]+r) return i<PET_OBST.length?('obst'+i):('wall'+(i-PET_OBST.length)); } return ''; } };
