@@ -499,7 +499,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,3.8,5.1,-38,-4],[2.6,1.5,4.2,-42,-5],[5.0,-1.0,3.9,-8,-7],[7.4,-2.6,3.5,-15,-4],[10,-2.9,3.6,-55,-3]],
+    keys:[[0,3.8,5.1,-38,-4],[2.6,1.5,4.2,-42,-5],[5.0,-1.0,3.9,-8,-7],[7.4,-2.6,3.5,-15,-4],[10,-2.8,3.6,-22,-3]],
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });

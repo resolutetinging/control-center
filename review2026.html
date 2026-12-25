@@ -39,15 +39,16 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 <main>
 <header>
   <h1>2026 回顧導覽</h1>
-  <p class="lead">試作版（房間段＋書桌地球儀全球段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
+  <p class="lead">試作版（房間段＋書桌地球儀全球段＋小島段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
 </header>
 <section>
-  <h2>房間段路線</h2>
+  <h2>導覽路線</h2>
   <ul>
     <li>臥室起床：看床與窗、轉頭看衣櫃</li>
     <li>走出臥室、沿走廊走進書房，站在書桌前看地球儀：各地企業 AI 導入率、全球發電結構、碳排（年度快照，數字照 AI Tracker 與再生能源追蹤器原樣、附來源）</li>
     <li>轉身看書架</li>
-    <li>經客廳走到玄關大門，淡出</li>
+    <li>經客廳走到玄關大門，走進門外的雲霧</li>
+    <li>小島：沿小地圖飛到已解鎖的島，每座島走一小段（山徑、露營場、咖啡聚落、沙灘、音樂劇場、命理學習教室，只繞已解鎖的）</li>
   </ul>
   <p class="lead">寵物照固定腳本出現；畫面以第一人稱眼高 1.5 公尺（身高 160 公分）行走</p>
   <div class="row" style="margin-top:12px">
@@ -77,10 +78,11 @@ function cl(x,a,b){return x<a?a:x>b?b:x;}
 function ez(x){x=cl(x,0,1);return x*x*(3-2*x);}
 function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60);}
 
-/* ── 隱藏 iframe：每次預覽／匯出都重新載入房間（?tour=1），確保從同一個起點開始 ── */
-var FR=null;
-function dropFrame(){if(FR){try{FR.src='about:blank';}catch(e){}FR.remove();FR=null;}}
-function loadRoom(){
+/* ── 隱藏 iframe：一次只載一頁（房間或一座島，?tour=1）；每次預覽／匯出都從房間重新載入，確保從同一個起點開始 ── */
+var FR=null,CUR=null; // CUR＝目前 iframe 裡是哪一段（'room' 或島 id）
+function heapMB(){var m=performance.memory&&performance.memory.usedJSHeapSize;return m?Math.round(m/1048576*10)/10:null;}
+function dropFrame(){if(FR){try{FR.src='about:blank';}catch(e){}FR.remove();FR=null;}CUR=null;}
+function loadPage(url,label,who){
   dropFrame();
   return new Promise(function(ok,bad){
     var f=document.createElement('iframe');f.id='fr';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
@@ -89,14 +91,70 @@ function loadRoom(){
       if(done)return;
       var w=null;try{w=f.contentWindow;}catch(e){}
       var tour=w&&w.__tour;
-      if(tour&&tour.ok){done=true;tour.start();ok(tour);return;}
-      if(Date.now()-t0>15000){done=true;bad(new Error('房間載入逾時（可能這台瀏覽器不支援 3D）'));return;}
+      if(tour&&tour.ok){done=true;tour.start();CUR=who;ok(tour);return;}
+      if(Date.now()-t0>15000){done=true;bad(new Error(label+'載入逾時（可能這台瀏覽器不支援 3D）'));return;}
       setTimeout(poll,100);
     }
     f.addEventListener('load',function(){setTimeout(poll,300);}); // 等明信片照片等本機資料讀完
-    f.src='room.html?tour=1&tourDate='+DATE;
+    f.src=url+(url.indexOf('?')<0?'?':'&')+'tour=1&tourDate='+DATE;
     document.body.appendChild(f);FR=f;
   });
+}
+function loadRoom(){return loadPage('room.html','房間','room');}
+
+/* ── 小島段（P3）：只繞已解鎖的島（清單由房間導覽依大門同一套 islandOpen 判斷，唯讀）；依小地圖位置順時針繞一圈 ──
+   時段與天氣固定（不讀外部天氣）：山徑日出、露營場上午（雲海）、咖啡聚落午後、沙灘黃昏、劇場（室內）、命理教室傍晚 */
+var ISL_ORDER=['mountain','camp','coffee','beach','theatre','astrology'];
+var ISL_Q={mountain:'hour=6.4&wx=clear',camp:'hour=10&sea=1',coffee:'hour=15&wx=clear',beach:'hour=17.4&wx=clear',theatre:'',astrology:'hour=18&wx=clear'};
+var EXIT=2.5,HOP=1.1,XF=0.4,ISL_MAX=10,ISL_BUDGET=54.5,ENDF=0.7; // 出門雲霧＋飛往第一座島 2.5 秒；島間小地圖飛越 1.1 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
+function islLen(n){return n?Math.min(ISL_MAX,Math.floor((ISL_BUDGET-EXIT-HOP*(n-1))/n*10)/10):0;}
+function plan(room){
+  var open=(typeof room.islands==='function'?room.islands():[])||[],by={},list=[];
+  open.forEach(function(o){by[o.id]=o;});
+  ISL_ORDER.forEach(function(id){if(by[id])list.push(by[id]);});
+  open.forEach(function(o){if(ISL_ORDER.indexOf(o.id)<0)list.push(o);}); // 之後新增的島接在最後
+  var L=islLen(list.length),segs=[{k:'room',t0:0,dur:room.duration}],t=room.duration;
+  if(list.length){
+    segs.push({k:'exit',t0:t,dur:EXIT,to:list[0]});t+=EXIT;
+    list.forEach(function(s,i){
+      segs.push({k:'isl',t0:t,dur:L,isl:s,first:i===0,last:i===list.length-1,prev:list[i-1]||null,next:list[i+1]||null});t+=L;
+      if(i<list.length-1){segs.push({k:'hop',t0:t,dur:HOP,from:s,to:list[i+1]});t+=HOP;}
+    });
+  }
+  return {segs:segs,total:t,len:L,list:list,islands:t-room.duration};
+}
+function segAt(P,t){for(var i=P.segs.length-1;i>0;i--)if(t>=P.segs[i].t0)return P.segs[i];return P.segs[0];}
+function islUrl(s,L){var q=ISL_Q[s.id]||'';return s.url+'?tourLen='+L+(q?'&'+q:'');}
+// 小地圖：房間大門的小地圖原樣（房間導覽輸出 SVG），轉成圖片後在畫布上平移縮放
+var MAP=null;
+async function loadMap(room){
+  if(typeof room.mapSVG!=='function')throw new Error('房間版本太舊，沒有小地圖');
+  async function svgImg(txt){var url=URL.createObjectURL(new Blob([txt],{type:'image/svg+xml'})),img=new Image();try{img.src=url;await img.decode();}finally{URL.revokeObjectURL(url);}return img;}
+  var m=room.mapSVG(),img=await svgImg(m.svg),sea=/<rect[^>]*width="260"[^>]*>(<\/rect>)?/; // 第一個 260×170 的 rect＝海（平塗）
+  var c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;var g=c.getContext('2d');
+  g.fillStyle=m.card;g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0);var px=g.getImageData(Math.round(c.width*0.5),Math.round(c.height*0.03),1,1).data; // 海的底色：整個畫面鋪同色，放大時不露地圖邊框
+  var top=sea.test(m.svg)?await svgImg(m.svg.replace(sea,'')):img; // 島、連線、字（透明底）疊在海色上，淡入淡出時整個畫面一致
+  MAP={img:top,bg:'rgb('+px[0]+','+px[1]+','+px[2]+')',ink:m.ink,bstr:m.bstr,home:m.home};
+  return MAP;
+}
+function mapAt(s){return s?[s.mx,s.my-3]:MAP.home;}
+function drawMap(ctx,cx,cy,S,a,route){ // cx,cy＝畫面中心對到的小地圖座標；S＝每單位幾像素；route＝[起點,終點,進度]
+  if(a<=0)return;
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle=MAP.bg;ctx.fillRect(0,0,W,H);
+  var X=W/2-cx*S,Y=H/2-cy*S;ctx.drawImage(MAP.img,X,Y,260*S,170*S);
+  if(route){var p0=route[0],p1=route[1],u=route[2],ax=X+p0[0]*S,ay=Y+p0[1]*S,bx=X+p1[0]*S,by=Y+p1[1]*S;
+    ctx.strokeStyle=MAP.bstr;ctx.lineWidth=1.8*S;ctx.lineCap='round';ctx.setLineDash([0,4*S]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=MAP.ink;ctx.beginPath();ctx.arc(ax+(bx-ax)*u,ay+(by-ay)*u,2.6*S,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+var ZS=7.2; // 飛越時的放大倍率（每單位 7.2 像素：畫面寬約 150 單位）
+function fly(ctx,p0,p1,u,a){var e=ez(u),S=ZS*(1-0.3*Math.sin(Math.PI*e));drawMap(ctx,p0[0]+(p1[0]-p0[0])*e,p0[1]+(p1[1]-p0[1])*e,S,a,[p0,p1,e]);}
+function mist(ctx,r){ // 出門：門外白光散成雲霧（固定位置，可重現）
+  var a=1-ez(r/1.3);if(a<=0)return;
+  ctx.save();ctx.globalAlpha=Math.min(1,a*1.4);ctx.fillStyle='#fbf8f1';ctx.fillRect(0,0,W,H);ctx.restore();
+  for(var i=0;i<16;i++){var ang=i*2.399963,rr=0.18+0.5*((i*37)%16)/16,sp=1+0.9*r,x=W/2+Math.cos(ang)*W*rr*sp,y=H/2+Math.sin(ang)*H*0.6*rr*sp,R=(320+((i*53)%7)*45)*(1+0.4*r);
+    var g=ctx.createRadialGradient(x,y,0,x,y,R),al=0.85*(1-ez(r/1.6));if(al<=0)continue;
+    g.addColorStop(0,'rgba(251,248,241,'+al+')');g.addColorStop(1,'rgba(251,248,241,0)');ctx.fillStyle=g;ctx.fillRect(x-R,y-R,R*2,R*2);}
 }
 
 /* ── 疊在畫面上的字卡與轉場（導覽頁自己畫，不進 3D） ── */
@@ -222,6 +280,34 @@ function compose(ctx,tour,t){
   ctx.drawImage(cv,0,0,W,H);
   overlay(ctx,t,tour);
 }
+/* ── 整支片的時間軸：房間段 → 出門雲霧＋小地圖飛往第一座島 → 各島（島與島之間小地圖飛越）→ 最後一座島淡到黑 ── */
+var TOUR=null,STATS=null,ENC=0; // ENC＝目前已編碼的影片位元組（也在 JS heap 裡；記 heap 時一併記，才看得出換頁有沒有累積）
+async function ensure(P,seg){ // 依時間段準備 iframe：島段載入該島；出門與飛越段先卸載上一頁（記錄卸載前後的 JS heap）
+  if(seg.k==='room')return;
+  if(seg.k==='isl'&&CUR===seg.isl.id)return;
+  if(CUR){
+    var h={id:CUR,before:heapMB()};TOUR=null;dropFrame();await sleep(60);if(window.gc)window.gc();h.after=heapMB();h.encMB=Math.round(ENC/1048576*10)/10;if(STATS)STATS.heap.push(h);
+  }
+  if(seg.k==='isl'){TOUR=await loadPage(islUrl(seg.isl,P.len),seg.isl.name,seg.isl.id);if(STATS)STATS.heap.push({id:seg.isl.id,loaded:heapMB()});}
+}
+function composeAt(ctx,P,t){
+  var seg=segAt(P,t),r=t-seg.t0;
+  if(seg.k==='room'){compose(ctx,TOUR,t);return;}
+  if(seg.k==='exit'){var hold=0.6;fly(ctx,MAP.home,mapAt(seg.to),cl((r-hold)/(seg.dur-hold),0,1),1);mist(ctx,r);return;}
+  if(seg.k==='hop'){fly(ctx,mapAt(seg.from),mapAt(seg.to),r/seg.dur,1);return;}
+  var cv=TOUR.frame(r),p=mapAt(seg.isl);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.drawImage(cv,0,0,W,H);
+  if(r<XF)drawMap(ctx,p[0],p[1],ZS,1-ez(r/XF),[seg.prev?mapAt(seg.prev):MAP.home,p,1]);          // 小地圖淡出、走進這座島
+  if(seg.next&&r>seg.dur-XF)drawMap(ctx,p[0],p[1],ZS,ez((r-seg.dur+XF)/XF),[p,mapAt(seg.next),0]); // 小地圖淡入、準備飛往下一座
+  if(seg.last){var a=ez((r-seg.dur+ENDF)/ENDF);if(a>0){ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}}
+}
+async function prepare(){ // 載入房間、全球段快照、小地圖，排出時間軸
+  await loadSnap();
+  var room=prepTour(await loadRoom());
+  await loadMap(room);
+  var P=plan(room);TOUR=room;window.__rvPlan={total:P.total,len:P.len,islands:P.islands,list:P.list.map(function(s){return s.id;}),segs:P.segs.map(function(g){return [g.k,+g.t0.toFixed(2),+g.dur.toFixed(2),g.isl?g.isl.id:''];})};
+  return P;
+}
 
 /* ── 狀態 ── */
 var BUSY=null;
@@ -235,22 +321,21 @@ function blank(){pctx.fillStyle='#2c2a26';pctx.fillRect(0,0,pv.width,pv.height);
 async function play(){
   if(BUSY){if(BUSY.kind==='play')BUSY.cancel=true;return;}
   var job={kind:'play',cancel:false};BUSY=job;sync();msg('載入房間中…');
-  var tour;
-  try{await loadSnap();tour=prepTour(await loadRoom());}catch(e){BUSY=null;sync();msg(e.message,true);return;}
+  var P;
+  try{P=await prepare();}catch(e){BUSY=null;sync();dropFrame();msg(e.message,true);return;}
   if(job.cancel){BUSY=null;sync();dropFrame();msg('');return;}
-  msg('預覽中（'+fmt(tour.duration)+'）');
-  var t0=performance.now();
-  await new Promise(function(done){
-    function step(now){
-      if(job.cancel){done();return;}
-      var t=(now-t0)/1000;if(t>tour.duration)t=tour.duration;
-      try{compose(fctx,tour,t);pctx.drawImage(full,0,0,pv.width,pv.height);}catch(e){job.err=e;done();return;}
-      if(t>=tour.duration){done();return;}
-      requestAnimationFrame(step);
+  msg('預覽中（'+fmt(P.total)+'）');
+  var base=performance.now();
+  try{
+    while(!job.cancel){
+      await new Promise(function(ok){requestAnimationFrame(ok);});
+      var t=Math.min(P.total,(performance.now()-base)/1000),seg=segAt(P,t);
+      if(seg.k==='isl'?CUR!==seg.isl.id:(seg.k!=='room'&&CUR)){msg('載入中…');await ensure(P,seg);base=performance.now()-t*1000;msg('預覽中（'+fmt(P.total)+'）');} // 載入時暫停計時
+      composeAt(fctx,P,t);pctx.drawImage(full,0,0,pv.width,pv.height);
+      if(t>=P.total)break;
     }
-    requestAnimationFrame(step);
-  });
-  BUSY=null;sync();dropFrame();
+  }catch(e){job.err=e;}
+  BUSY=null;sync();dropFrame();TOUR=null;
   msg(job.err?'預覽失敗，請重新整理後再試一次':job.cancel?'已停止預覽':'預覽結束',!!job.err);
 }
 
@@ -293,22 +378,24 @@ async function doExport(){
   if(!cfg){msg('這台電腦的瀏覽器不支援 H.264 編碼，無法產生影片',true);return;}
   var job={kind:'exp',cancel:false};BUSY=job;sync();
   $('bar').classList.add('on');$('progT').classList.add('on');progress(0,1);msg('載入房間中…');
-  var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),tour=null,maxMs=0;
+  var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),P=null,maxMs=0;
+  STATS={heap:[],seg:{}};ENC=0;
   try{
-    await loadSnap();
-    tour=prepTour(await loadRoom());
-    var total=Math.round(tour.duration*FPS)+1;
+    P=await prepare();
+    var total=Math.round(P.total*FPS)+1;
     msg('正在產生影片，請不要關閉這個分頁…');
-    enc=new VideoEncoder({output:function(ch,meta){if(meta&&meta.decoderConfig&&meta.decoderConfig.description&&!avcC)avcC=new Uint8Array(meta.decoderConfig.description);var b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({b:b,s:b.length,t:ch.timestamp,k:ch.type==='key'});},error:function(e){err=e;}});
+    enc=new VideoEncoder({output:function(ch,meta){if(meta&&meta.decoderConfig&&meta.decoderConfig.description&&!avcC)avcC=new Uint8Array(meta.decoderConfig.description);var b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({b:b,s:b.length,t:ch.timestamp,k:ch.type==='key'});ENC+=b.length;},error:function(e){err=e;}});
     enc.configure(cfg);
     for(var i=0;i<total;i++){
       if(job.cancel)throw new Error('cancel');
       if(err)throw err;
+      var tt=i/FPS,sg=segAt(P,tt);if(sg.k!=='room')await ensure(P,sg);
       var f0=performance.now();
-      compose(fctx,tour,i/FPS);
+      composeAt(fctx,P,tt);
       var vf=new VideoFrame(full,{timestamp:Math.round(i*1e6/FPS),duration:dur});
       enc.encode(vf,{keyFrame:i%60===0});vf.close();
-      maxMs=Math.max(maxMs,performance.now()-f0);
+      var fm=performance.now()-f0,sk=sg.k==='isl'?sg.isl.id:sg.k,ss=STATS.seg[sk]||(STATS.seg[sk]={n:0,ms:0,max:0});ss.n++;ss.ms+=fm;ss.max=Math.max(ss.max,fm);
+      maxMs=Math.max(maxMs,fm);
       if(i%6===0){pctx.drawImage(full,0,0,pv.width,pv.height);}
       while(enc.encodeQueueSize>6&&!err&&!job.cancel)await sleep(4);  /* 編碼跟不上就等，不略格 */
       if(i%5===0||i===total-1){progress(i+1,total);await sleep(0);}
@@ -320,17 +407,18 @@ async function doExport(){
     S.forEach(function(x){x.d=3000;});  /* 90000 時基下 1/30 秒 */
     var blob=new Blob([mp4Mux(S,avcC,W,H,90000)],{type:'video/mp4'});
     var mem=(performance.memory&&performance.memory.usedJSHeapSize)||0;
-    window.__rvStats={frames:S.length,total:total,mono:mono,codec:cfg.codec,bytes:blob.size,secs:(Date.now()-t0)/1000,maxFrameMs:Math.round(maxMs),heapMB:Math.round(mem/1048576)};
+    for(var k in STATS.seg){var z=STATS.seg[k];z.avg=Math.round(z.ms/z.n*10)/10;z.max=Math.round(z.max);delete z.ms;}
+    window.__rvStats={frames:S.length,total:total,mono:mono,codec:cfg.codec,bytes:blob.size,secs:(Date.now()-t0)/1000,maxFrameMs:Math.round(maxMs),heapMB:Math.round(mem/1048576),film:+P.total.toFixed(2),islands:+P.islands.toFixed(2),list:P.list.map(function(s){return s.id;}),seg:STATS.seg,heap:STATS.heap};
     var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='review-2026-'+ymd()+'.mp4';document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(url);},60000);
-    msg('影片已產生並下載（'+(blob.size/1048576).toFixed(1)+' MB，'+fmt(tour.duration)+'）');
+    msg('影片已產生並下載（'+(blob.size/1048576).toFixed(1)+' MB，'+fmt(P.total)+'）');
   }catch(e){
     if(job.cancel)msg('已取消產生影片');
-    else msg(e&&e.message&&/房間|全球段/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
+    else msg(e&&e.message&&/房間|全球段|載入逾時/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
     window.__rvErr=String(e&&e.message||e);
   }finally{
     try{if(enc&&enc.state!=='closed')enc.close();}catch(e){}
-    BUSY=null;dropFrame();$('bar').classList.remove('on');$('progT').classList.remove('on');sync();
+    BUSY=null;dropFrame();TOUR=null;$('bar').classList.remove('on');$('progT').classList.remove('on');sync();
   }
 }
 $('bPlay').onclick=play;
