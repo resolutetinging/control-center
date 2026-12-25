@@ -649,6 +649,7 @@ async function doExport(){
     S.forEach(function(x){x.d=3000;});  /* 90000 時基下 1/30 秒 */
     var blob=new Blob([mp4Mux(S,avcC,W,H,90000)],{type:'video/mp4'});
     var mem=(performance.memory&&performance.memory.usedJSHeapSize)||0;
+    peak=Math.max(peak,Math.round(mem/1048576*10)/10); // 峰值含封裝後（已編碼片段＋MP4 都在記憶體）
     for(var k in STATS.seg){var z=STATS.seg[k];z.avg=Math.round(z.ms/z.n*10)/10;z.max=Math.round(z.max);delete z.ms;}
     window.__rvStats={frames:S.length,total:total,mono:mono,codec:cfg.codec,bytes:blob.size,secs:(Date.now()-t0)/1000,maxFrameMs:Math.round(maxMs),heapMB:Math.round(mem/1048576),film:+P.total.toFixed(2),islands:+P.islands.toFixed(2),photos:P.photos,per:P.per,peakHeapMB:peak,photoDecodes:PSTAT.decodes,photoMaxLive:PSTAT.maxLive,list:P.list.map(function(s){return s.id;}),seg:STATS.seg,heap:STATS.heap};
     var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='review-2026-'+ymd()+'.mp4';document.body.appendChild(a);a.click();a.remove();
