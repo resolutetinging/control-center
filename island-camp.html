@@ -494,15 +494,20 @@ renderer.shadowMap.needsUpdate=true;
 renderOnce();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第一人稱眼高 1.5 m 繞營地；時段與雲海由導覽頁用 ?hour=／?sea= 固定；寵物照初始休息點、只呼吸不亂跑；不寫任何 key
+// 12-25 使用者定：坐在營火旁的折疊椅上（坐姿眼高 1.15 m，此段例外於 1.5 m 站姿），寵物待在椅子旁；只轉頭環顧、不走動；時段與雲海由導覽頁用 ?hour=／?sea= 固定；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
-  var css=getComputedStyle(document.documentElement);
+  var css=getComputedStyle(document.documentElement), CH=CHAIRS[1], SE=1.15; // 坐右邊那張橘色折疊椅；坐姿眼高＝椅面 0.42＋坐高約 0.73
+  function faceCH(x,z){ return Math.atan2(-(CH.z-z), CH.x-x); } // 寵物面向椅子
+  var PSPOT=[{x:1.35,z:0.7,kind:'lie'},{x:0.55,z:0.6,kind:'sit'},{x:2.0,z:1.3,kind:'lie'}]; // 椅子前方約 1.5 m（右前、左前靠營火、右邊）；固定位置、可重現
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,3.8,5.1,-38,-4],[2.6,1.5,4.2,-42,-5],[5.0,-1.0,3.9,-8,-7],[7.4,-2.6,3.5,-15,-4],[10,-2.8,3.6,-22,-3]],
+    keys:[[0,CH.x,CH.z,0,-16,SE],[2.6,CH.x,CH.z,2,-16,SE],[4.6,CH.x,CH.z,-44,-8,SE],[6.4,CH.x,CH.z,-46,-8,SE],[8.6,CH.x,CH.z,-6,-13,SE],[10,CH.x,CH.z,-4,-13,SE]], // 看寵物 → 轉頭看營火與帳篷 → 回頭看寵物
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
+    start:function(){ PETS.forEach(function(p,i){ var d=PSPOT[i%PSPOT.length], sp=spotFor(p,{id:'tour'+i, name:'', x:d.x, z:d.z, kind:d.kind});
+      if(!sp) return; sp.ry=faceCH(sp.x,sp.z); petPlaceAt(p,sp.x,sp.z); settle(p,sp); p.pose.lie=sp.kind==='lie'?1:0; p.pose.sit=sp.kind==='sit'?1:0; petApply(p); });
+      renderer.shadowMap.needsUpdate=true; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
-    hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });
+    hit:function(x,z){ if(Math.hypot(x-CH.x,z-CH.z)<0.05) return ''; return standable(x,z,0.25) ? '' : 'block'; } }); // 坐在椅子上：只有椅子本身不算碰撞
 })(); }
 })();
 </script>
