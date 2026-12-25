@@ -31,6 +31,21 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 #barIn{height:100%;width:0;background:#a89a88}
 #progT{font-size:12px;color:var(--faint);margin-top:4px;display:none}
 #progT.on{display:block}
+section.ph{grid-column:1/-1}
+.pg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:10px}
+.pg.off{pointer-events:none;opacity:.55}
+.pc{background:var(--card);border:1px dashed var(--bstr);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc.has{border-style:solid}
+.pc.drag{border-color:#a89a88;background:#ece8e0}
+.pm{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:12px}
+.pm b{font-weight:600;color:var(--ink)}
+.pm small{font-size:11px;color:var(--sub);white-space:nowrap}
+.pt{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;padding:0;border:0;border-radius:6px;background:var(--bg2);overflow:hidden;cursor:pointer;font:inherit;font-size:12px;color:var(--faint)}
+.pt img{width:100%;height:100%;object-fit:contain;display:block}
+.pa{display:flex;gap:6px}
+.pa .btn{flex:1;padding:3px 6px}
+.pa .btn[hidden]{display:none}
+@media (max-width:760px){.pg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #fr{position:fixed;left:-20000px;top:0;width:1080px;height:1920px;border:0;pointer-events:none}
 @media (max-width:760px){main{grid-template-columns:1fr}#pv{width:270px;height:480px}}
 </style>
@@ -39,7 +54,7 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 <main>
 <header>
   <h1>2026 回顧導覽</h1>
-  <p class="lead">試作版（房間段＋書桌地球儀全球段＋小島段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
+  <p class="lead">試作版（房間段＋書桌地球儀全球段＋小島段＋暗房照片段）：直式 1080×1920、每秒 30 格、無聲；請用電腦版 Chrome 匯出</p>
 </header>
 <section>
   <h2>導覽路線</h2>
@@ -49,6 +64,8 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
     <li>轉身看書架</li>
     <li>經客廳走到玄關大門，走進門外的雲霧</li>
     <li>小島：沿小地圖飛到已解鎖的島，每座島走一小段（山徑、露營場、咖啡聚落、沙灘、音樂劇場、命理學習教室，只繞已解鎖的）</li>
+    <li>暗房：紅色安全燈下的曬繩，每個月的照片依序從白紙顯影（沒放照片的月份跳過）</li>
+    <li>片尾字卡（文字待定）</li>
   </ul>
   <p class="lead">寵物照固定腳本出現；畫面以第一人稱眼高 1.5 公尺（身高 160 公分）行走</p>
   <div class="row" style="margin-top:12px">
@@ -62,6 +79,13 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 </section>
 <section>
   <canvas id="pv" width="540" height="960"></canvas>
+</section>
+<section class="ph">
+  <h2>每個月的照片</h2>
+  <p class="lead">2025.10～2026.12 每個月放一張；沒放的月份影片會跳過。點格子選照片，或把照片拖進格子。照片只存在這台電腦的瀏覽器裡，不會上傳。</p>
+  <div class="pg" id="pg"></div>
+  <input type="file" id="pf" accept="image/*" hidden>
+  <p class="msg" id="pmsg" role="status" aria-live="polite"></p>
 </section>
 </main>
 <script>
@@ -108,7 +132,7 @@ var ISL_ORDER=['mountain','camp','coffee','beach','theatre','astrology'];
 var ISL_Q={mountain:'hour=6.4&wx=clear',camp:'hour=10&sea=1',coffee:'hour=15&wx=clear',beach:'hour=17.4&wx=clear',theatre:'',astrology:'hour=18&wx=clear'};
 var EXIT=2.5,HOP=1.1,XF=0.4,ISL_MAX=10,ISL_BUDGET=54.5,ENDF=0.7; // 出門雲霧＋飛往第一座島 2.5 秒；島間小地圖飛越 1.1 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
 function islLen(n){return n?Math.min(ISL_MAX,Math.floor((ISL_BUDGET-EXIT-HOP*(n-1))/n*10)/10):0;}
-function plan(room){
+function plan(room,photos){
   var open=(typeof room.islands==='function'?room.islands():[])||[],by={},list=[];
   open.forEach(function(o){by[o.id]=o;});
   ISL_ORDER.forEach(function(id){if(by[id])list.push(by[id]);});
@@ -121,7 +145,10 @@ function plan(room){
       if(i<list.length-1){segs.push({k:'hop',t0:t,dur:HOP,from:s,to:list[i+1]});t+=HOP;}
     });
   }
-  return {segs:segs,total:t,len:L,list:list,islands:t-room.duration};
+  var isl=t-room.duration,lay=layoutPhotos(photos||[]),per=phPer(lay.length,t);
+  if(lay.length){segs.push({k:'dark',t0:t,dur:DK_IN+lay.length*per+DK_OUT,lay:lay,per:per,from:list.length?'#000':'#fbf8f1'});t+=DK_IN+lay.length*per+DK_OUT;} // 0 張：整段跳過
+  segs.push({k:'end',t0:t,dur:END,from:(list.length||lay.length)?'#000':'#fbf8f1'});t+=END;
+  return {segs:segs,total:t,len:L,list:list,islands:isl,photos:lay.length,per:per};
 }
 function segAt(P,t){for(var i=P.segs.length-1;i>0;i--)if(t>=P.segs[i].t0)return P.segs[i];return P.segs[0];}
 function islUrl(s,L){var q=ISL_Q[s.id]||'';return s.url+'?tourLen='+L+(q?'&'+q:'');}
@@ -280,6 +307,112 @@ function compose(ctx,tour,t){
   ctx.drawImage(cv,0,0,W,H);
   overlay(ctx,t,tour);
 }
+/* ── 暗房曬繩段（P4）：紅色安全燈下一條橫拉的繩子，照片用木夾掛著；鏡頭沿繩往右滑，每到一張就從白紙慢慢顯影成照片，下方印月份
+   2D 畫布逐格畫（可重現：沒有亂數，背景的低多邊形用固定雜湊）；只解碼畫面附近的照片（目前與前後各一張），離開就 close() */
+var DK_IN=2.0,DK_OUT=1.2,PH_MAX=4,END=5,LIMIT=180,SAFE=0.5; // 暗房開場 2 秒、收尾 1.2 秒；每張最多 4 秒；片尾字卡 5 秒；全片 ≤ 180 秒（留 0.5 秒餘裕）
+var PBOX_W=700,PBOX_H=880,PB=26,PB_BOT=140,GAP=120,ROPE_Y=470; // 照片最大框（寬 700、高 880，等比例縮進，不裁切）；白邊 26、下緣 140（印月份）；相鄰兩張間隔 120
+function phPer(n,before){return n?Math.min(PH_MAX,Math.floor((LIMIT-SAFE-before-END-DK_IN-DK_OUT)/n*10)/10):0;}
+async function loadPhotoList(){ // 只讀 key 與長寬（不留住照片位元組）
+  var out=[];
+  try{var ks=await pKeys();for(var i=0;i<ks.length;i++){var v=await pGet(ks[i]);if(recOk(v))out.push({key:ks[i],w:v.w,h:v.h});}}catch(e){out=[];}
+  return out;
+}
+function layoutPhotos(list){ // 每張紙的大小與在繩上的位置（世界座標 x，第一張在 0）
+  var x=0;
+  return list.map(function(p,i){
+    var s=Math.min(PBOX_W/p.w,PBOX_H/p.h),iw=Math.max(1,Math.round(p.w*s)),ih=Math.max(1,Math.round(p.h*s)),pw=iw+PB*2,ph=ih+PB+PB_BOT;
+    if(i>0)x+=GAP+pw/2;var o={key:p.key,label:mLabel(p.key),iw:iw,ih:ih,pw:pw,ph:ph,cx:x};x+=pw/2;return o;
+  });
+}
+function dkCam(seg,r){ // 鏡頭在繩上的位置（世界 x）：每張的前 40% 時間從上一張滑到這一張，其餘停留
+  var L=seg.lay,n=L.length,s=r-DK_IN,pre=L[0].cx-760;
+  if(s<0)return pre;
+  if(s>=n*seg.per)return L[n-1].cx+520*ez((s-n*seg.per)/DK_OUT);
+  var k=Math.floor(s/seg.per),f=s/seg.per-k,a=k?L[k-1].cx:pre;
+  return a+(L[k].cx-a)*ez(f/0.4);
+}
+function dkDev(seg,i,r){var f=(r-DK_IN-i*seg.per)/seg.per;return ez((f-0.12)/0.5);} // 顯影進度：抵達前是白紙，停留期間約 2 秒顯影完成
+function dkNeed(seg,r){var cam=dkCam(seg,r),o=[];seg.lay.forEach(function(p,i){if(Math.abs(p.cx-cam)<1300)o.push(i);});return o;}
+var PHC={},PSTAT={decodes:0,maxLive:0};
+function liveN(){return Object.keys(PHC).length;}
+async function ensurePhotos(seg,r){
+  var need=dkNeed(seg,r),want={};
+  need.forEach(function(i){want[seg.lay[i].key]=seg.lay[i];});
+  for(var k in PHC)if(!want[k]){try{PHC[k].close();}catch(e){}delete PHC[k];}
+  for(k in want){if(PHC[k])continue;var p=want[k],v=null;
+    try{v=await pGet(k);}catch(e){}
+    var bm=null;if(recOk(v)){try{bm=await createImageBitmap(new Blob([v.buf],{type:'image/jpeg'}),{resizeWidth:p.iw,resizeHeight:p.ih,resizeQuality:'high'});}catch(e){bm=null;}}
+    v=null;PHC[k]=bm||{close:function(){},bad:true};PSTAT.decodes++;}
+  PSTAT.maxLive=Math.max(PSTAT.maxLive,liveN());
+}
+function dropPhotos(){for(var k in PHC){try{PHC[k].close();}catch(e){}delete PHC[k];}}
+function hsh(a,b){var x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x);}
+function dkWall(ctx,cam){ // 背景牆：低多邊形三角面（暗紅褐），視差 0.35
+  var CW=260,CH=300,off=-cam*0.35,i0=Math.floor(-off/CW)-1,i1=i0+Math.ceil(W/CW)+2,j1=Math.ceil(H/CH)+1;
+  function V(i,j){return [i*CW+off+(hsh(i,j)-0.5)*CW*0.7,j*CH-CH*0.5+(hsh(j+7,i)-0.5)*CH*0.7];}
+  for(var i=i0;i<i1;i++)for(var j=0;j<=j1;j++){
+    var a=V(i,j),b=V(i+1,j),c=V(i,j+1),d=V(i+1,j+1);
+    [[a,b,d],[a,d,c]].forEach(function(t,q){
+      var cy=(t[0][1]+t[1][1]+t[2][1])/3,lit=0.55+0.45*Math.max(0,1-Math.abs(cy-ROPE_Y-260)/1300),L=(0.7+0.3*hsh(i*2+q,j))*lit;
+      ctx.fillStyle='rgb('+Math.round(70*L)+','+Math.round(34*L)+','+Math.round(28*L)+')';
+      ctx.beginPath();ctx.moveTo(t[0][0],t[0][1]);ctx.lineTo(t[1][0],t[1][1]);ctx.lineTo(t[2][0],t[2][1]);ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1;ctx.stroke();
+    });
+  }
+}
+function ropeY(xw){return ROPE_Y+10*Math.cos(xw/420);} // 繩子微微起伏（世界座標決定，跟著鏡頭走）
+function dkBench(ctx,cam){ // 下方工作檯與顯影盤（低多邊形平塗）
+  var y=1690;ctx.fillStyle='#3a1c16';ctx.fillRect(0,y,W,H-y);ctx.fillStyle='#55291f';ctx.fillRect(0,y,W,16);
+  for(var k=Math.floor((cam-W)/900);k<=Math.floor((cam+W)/900)+1;k++){
+    var x=W/2+k*900-cam+160;
+    [[0,'#6b3a2e'],[300,'#5f342a']].forEach(function(t,q){var tx=x+t[0];ctx.fillStyle=t[1];ctx.beginPath();ctx.moveTo(tx,y+40);ctx.lineTo(tx+250,y+40);ctx.lineTo(tx+230,y+110);ctx.lineTo(tx+20,y+110);ctx.closePath();ctx.fill();
+      ctx.fillStyle=q?'#8a4a3a':'#9a5443';ctx.fillRect(tx+18,y+50,214,14);});
+  }
+}
+function dkLamp(ctx,x,on){ // 紅色安全燈（吊在天花板，跟著世界座標）
+  ctx.strokeStyle='#1a0d0b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,170);ctx.stroke();
+  ctx.fillStyle='#2b201d';ctx.beginPath();ctx.moveTo(x-70,170);ctx.lineTo(x+70,170);ctx.lineTo(x+110,300);ctx.lineTo(x-110,300);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgb('+Math.round(60+195*on)+','+Math.round(20+40*on)+','+Math.round(18+20*on)+')';ctx.fillRect(x-100,286,200,26);
+  if(on>0){var g=ctx.createRadialGradient(x,310,0,x,310,700);g.addColorStop(0,'rgba(255,70,45,'+(0.55*on)+')');g.addColorStop(1,'rgba(255,70,45,0)');ctx.fillStyle=g;ctx.fillRect(x-700,0,1400,1010);}
+}
+function dkClip(ctx,x,y){ctx.fillStyle='#c79a72';ctx.fillRect(x-11,y-30,22,64);ctx.fillStyle='#a87c58';ctx.fillRect(x-11,y-2,22,5);ctx.fillStyle='#8c8c86';ctx.fillRect(x-12,y+6,24,4);}
+function dkPaper(ctx,p,x,y,d,bm,sw){
+  ctx.save();ctx.translate(x,y);ctx.rotate(sw);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-p.pw/2+10,14,p.pw,p.ph); // 紙後面的影子
+  ctx.fillStyle='#f6f1e7';ctx.fillRect(-p.pw/2,0,p.pw,p.ph);
+  var ix=-p.pw/2+PB,iy=PB;
+  if(bm&&!bm.bad&&d>0){ctx.drawImage(bm,ix,iy,p.iw,p.ih);var a=Math.pow(1-d,1.2);if(a>0.001){ctx.globalAlpha=a;ctx.fillStyle='#f6f1e7';ctx.fillRect(ix,iy,p.iw,p.ih);ctx.globalAlpha=1;}}
+  ctx.globalAlpha=0.35+0.65*d;ctx.fillStyle='#3b2a25';ctx.font='600 64px Verdana,'+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.label,0,p.ph-PB_BOT/2-4);ctx.globalAlpha=1;
+  ctx.restore();
+  var cx=p.pw>560?[x-p.pw/2+90,x+p.pw/2-90]:[x];cx.forEach(function(c){dkClip(ctx,c,y+6);});
+}
+function darkroom(ctx,seg,r){
+  var cam=dkCam(seg,r),n=seg.lay.length,s=r-DK_IN,on=ez((r-0.5)/0.6);if(r>0.62&&r<0.72)on*=0.55; // 開燈時閃一下
+  dkWall(ctx,cam);dkBench(ctx,cam);
+  ctx.save();var g=ctx.createRadialGradient(W/2,260,0,W/2,260,1500);g.addColorStop(0,'rgba(255,80,55,'+(0.2*on)+')');g.addColorStop(1,'rgba(255,80,55,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();
+  dkLamp(ctx,W/2+(seg.lay[0].cx-760+40)-cam,on);
+  ctx.strokeStyle='#cdb59b';ctx.lineWidth=5;ctx.beginPath(); // 繩子
+  for(var x=-20;x<=W+20;x+=20){var y=ropeY(x+cam-W/2);if(x===-20)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+  seg.lay.forEach(function(p,i){
+    var x=W/2+p.cx-cam;if(x+p.pw/2<-40||x-p.pw/2>W+40)return;
+    var d=dkDev(seg,i,r),sw=0.014*Math.sin(r*2.6+i)*(1-d); // 抵達時紙微微晃，顯影完成就靜止
+    dkPaper(ctx,p,x,ropeY(p.cx)+8,d,PHC[p.key],sw);
+  });
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='#ffd6ca';ctx.fillRect(0,0,W,H);ctx.restore(); // 安全燈的紅色調（照片仍看得出原色）
+  ctx.save();var v=ctx.createRadialGradient(W/2,H*0.42,H*0.32,W/2,H*0.42,H*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.restore();
+  var blk=Math.max(1-on,n?ez((s-n*seg.per)/DK_OUT):0);
+  if(blk>0){ctx.save();ctx.globalAlpha=blk;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}
+  if(seg.from!=='#000'){var fa=1-ez(r/0.6);if(fa>0){ctx.save();ctx.globalAlpha=fa;ctx.fillStyle=seg.from;ctx.fillRect(0,0,W,H);ctx.restore();}}
+}
+/* ── 片尾字卡（佔位：文字等使用者提供） ── */
+var END_TXT=['2026','片尾文字待補'];
+function endCard(ctx,seg,r){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  var a=Math.min(ez((r-0.4)/0.8),ez((seg.dur-0.3-r)/0.8));
+  if(a>0){ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#f4f1ec';ctx.font='600 132px Verdana,'+FONT;ctx.fillText(END_TXT[0],W/2,H*0.45);
+    ctx.fillStyle='#bdb6ac';ctx.font='44px '+FONT;ctx.fillText(END_TXT[1],W/2,H*0.45+130);ctx.restore();}
+  if(seg.from!=='#000'){var fa=1-ez(r/0.6);if(fa>0){ctx.save();ctx.globalAlpha=fa;ctx.fillStyle=seg.from;ctx.fillRect(0,0,W,H);ctx.restore();}}
+}
 /* ── 整支片的時間軸：房間段 → 出門雲霧＋小地圖飛往第一座島 → 各島（島與島之間小地圖飛越）→ 最後一座島淡到黑 ── */
 var TOUR=null,STATS=null,ENC=0; // ENC＝目前已編碼的影片位元組（也在 JS heap 裡；記 heap 時一併記，才看得出換頁有沒有累積）
 async function ensure(P,seg){ // 依時間段準備 iframe：島段載入該島；出門與飛越段先卸載上一頁（記錄卸載前後的 JS heap）
@@ -295,23 +428,129 @@ function composeAt(ctx,P,t){
   if(seg.k==='room'){compose(ctx,TOUR,t);return;}
   if(seg.k==='exit'){var hold=0.6;fly(ctx,MAP.home,mapAt(seg.to),cl((r-hold)/(seg.dur-hold),0,1),1);mist(ctx,r);return;}
   if(seg.k==='hop'){fly(ctx,mapAt(seg.from),mapAt(seg.to),r/seg.dur,1);return;}
+  if(seg.k==='dark'){darkroom(ctx,seg,r);return;}
+  if(seg.k==='end'){endCard(ctx,seg,r);return;}
   var cv=TOUR.frame(r),p=mapAt(seg.isl);
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.drawImage(cv,0,0,W,H);
   if(r<XF)drawMap(ctx,p[0],p[1],ZS,1-ez(r/XF),[seg.prev?mapAt(seg.prev):MAP.home,p,1]);          // 小地圖淡出、走進這座島
   if(seg.next&&r>seg.dur-XF)drawMap(ctx,p[0],p[1],ZS,ez((r-seg.dur+XF)/XF),[p,mapAt(seg.next),0]); // 小地圖淡入、準備飛往下一座
   if(seg.last){var a=ez((r-seg.dur+ENDF)/ENDF);if(a>0){ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}}
 }
-async function prepare(){ // 載入房間、全球段快照、小地圖，排出時間軸
+async function prepare(){ // 載入房間、全球段快照、小地圖、照片清單，排出時間軸
   await loadSnap();
   var room=prepTour(await loadRoom());
+  if(typeof room.frameReady==='function'){try{await room.frameReady();}catch(e){}} // 房間相框讀完再開拍（每次畫面一致）
   await loadMap(room);
-  var P=plan(room);TOUR=room;window.__rvPlan={total:P.total,len:P.len,islands:P.islands,list:P.list.map(function(s){return s.id;}),segs:P.segs.map(function(g){return [g.k,+g.t0.toFixed(2),+g.dur.toFixed(2),g.isl?g.isl.id:''];})};
+  var photos=await loadPhotoList();dropPhotos();PSTAT={decodes:0,maxLive:0};
+  var P=plan(room,photos);TOUR=room;
+  if(P.total>LIMIT)throw new Error('影片會超過 3 分鐘，請少放幾張照片');
+  window.__rvPlan={total:P.total,len:P.len,islands:P.islands,photos:P.photos,per:P.per,list:P.list.map(function(s){return s.id;}),segs:P.segs.map(function(g){return [g.k,+g.t0.toFixed(2),+g.dur.toFixed(2),g.isl?g.isl.id:''];})};
   return P;
+}
+
+/* ── 每個月的照片（P4）：IndexedDB「cc_review_photos」（只在這台電腦；不經 Gist、不進同步白名單、不寫 localStorage）
+   每月一筆，key＝'2026-01'；值 {v:1, buf:JPEG ArrayBuffer（最長邊 1600、品質 0.85）, type, w, h, thumb:縮圖 ArrayBuffer（最長邊 360）, at:存檔時間}
+   存 ArrayBuffer 不存 Blob（WebKit 的 IndexedDB 存 Blob 會失敗，沿用房間明信片照片的做法） ── */
+var RVP_DB='cc_review_photos', RVP_EDGE=1600, RVP_Q=0.85, RVP_TH=360, RVP_MAXF=40*1048576, RVP_MAXB=20*1048576;
+var MONTHS=(function(){var a=[],y=2025,m=10;while(y<2026||(y===2026&&m<=12)){a.push(y+'-'+pad(m));m++;if(m>12){m=1;y++;}}return a;})(); // 2025-10～2026-12，共 15 個月
+function mLabel(k){return k.replace('-','.');}
+var rdbP=null;
+function rdb(){
+  if(!rdbP)rdbP=new Promise(function(ok,bad){
+    if(!window.indexedDB){bad(new Error('noidb'));return;}
+    var r=indexedDB.open(RVP_DB,1);
+    r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos');};
+    r.onsuccess=function(){var d=r.result;d.onversionchange=function(){d.close();rdbP=null;};ok(d);};
+    r.onerror=function(){rdbP=null;bad(r.error||new Error('idb'));};
+  });
+  return rdbP;
+}
+function rtx(mode,fn){return rdb().then(function(d){return new Promise(function(ok,bad){var t=d.transaction('photos',mode),q=fn(t.objectStore('photos'));t.oncomplete=function(){ok(q?q.result:undefined);};t.onerror=t.onabort=function(){bad(t.error||new Error('tx'));};});});}
+function pGet(k){return rtx('readonly',function(s){return s.get(k);});}
+function pPut(k,v){return rtx('readwrite',function(s){return s.put(v,k);});}
+function pDel(k){return rtx('readwrite',function(s){return s.delete(k);});}
+function pKeys(){return rtx('readonly',function(s){return s.getAllKeys();}).then(function(ks){return (ks||[]).filter(function(k){return MONTHS.indexOf(k)>=0;}).sort();});}
+function recOk(v){return !!(v&&typeof v==='object'&&v.buf instanceof ArrayBuffer&&v.buf.byteLength>0&&v.buf.byteLength<=RVP_MAXB&&v.w>0&&v.h>0&&v.w<=4096&&v.h<=4096);}
+async function shrinkTo(src,edge,q){ // 縮到最長邊 edge 的 JPEG（白底：透明 PNG 不會變黑）
+  var s=Math.min(1,edge/Math.max(src.width,src.height)),w=Math.max(1,Math.round(src.width*s)),h=Math.max(1,Math.round(src.height*s));
+  var c=new OffscreenCanvas(w,h),g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.imageSmoothingQuality='high';g.drawImage(src,0,0,w,h);
+  var b=await c.convertToBlob({type:'image/jpeg',quality:q});return {buf:await b.arrayBuffer(),w:w,h:h};
+}
+function pmsg(s,bad){var e=$('pmsg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
+var PCELL={},PBUSY={},PICK=null,PDEL=null;
+function cellSet(k,url,note){
+  var c=PCELL[k];if(!c)return;
+  if(c.url){URL.revokeObjectURL(c.url);c.url=null;}
+  c.box.textContent='';c.el.classList.toggle('has',!!url);
+  if(url){var im=document.createElement('img');im.alt=mLabel(k)+' 的照片';im.src=url;c.box.appendChild(im);c.url=url;}
+  else c.box.textContent='＋ 放照片';
+  c.chg.hidden=!url;c.del.hidden=!url;c.del.textContent='刪除';
+  c.note.textContent=note||'';
+}
+function thumbUrl(v){return URL.createObjectURL(new Blob([v.thumb instanceof ArrayBuffer?v.thumb:v.buf],{type:'image/jpeg'}));}
+async function pLoadAll(){
+  try{
+    var ks=await pKeys();
+    for(var i=0;i<ks.length;i++){var v=await pGet(ks[i]);if(recOk(v))cellSet(ks[i],thumbUrl(v));}
+    pmsg(ks.length?'已放 '+ks.length+' 個月的照片':'');
+  }catch(e){pmsg('這個瀏覽器讀不到照片儲存區（可能是無痕視窗），照片段會略過',true);}
+}
+async function pSave(k,file){
+  if(BUSY||PBUSY[k])return;
+  if(!file)return;
+  if(!/^image\//.test(file.type||'')){pmsg(mLabel(k)+'：只能放圖片檔（JPG、PNG 等），這個檔案不是圖片',true);return;}
+  if(file.size>RVP_MAXF){pmsg(mLabel(k)+'：照片太大（超過 40 MB），請換一張',true);return;}
+  PBUSY[k]=1;var c=PCELL[k];c.note.textContent='處理中…';
+  var bm=null;
+  try{
+    try{bm=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){bm=null;}
+    if(!bm||!bm.width||!bm.height){c.note.textContent='';pmsg(mLabel(k)+'：這張照片讀不出來（可能是 HEIC 或檔案損毀），請換成 JPG 或 PNG',true);return;}
+    var big=await shrinkTo(bm,RVP_EDGE,RVP_Q),th=await shrinkTo(bm,RVP_TH,0.8);
+    bm.close();bm=null;
+    var rec={v:1,buf:big.buf,type:'image/jpeg',w:big.w,h:big.h,thumb:th.buf,at:Date.now()};
+    await pPut(k,rec);
+    var back=await pGet(k);if(!recOk(back)||back.at!==rec.at)throw new Error('verify');
+    cellSet(k,thumbUrl(back),'已儲存');pmsg(mLabel(k)+' 的照片已儲存');
+    setTimeout(function(){if(PCELL[k].note.textContent==='已儲存')PCELL[k].note.textContent='';},3000);
+  }catch(e){c.note.textContent='';pmsg(mLabel(k)+'：儲存失敗，請再試一次',true);}
+  finally{if(bm)bm.close();delete PBUSY[k];}
+}
+async function pRemove(k){
+  if(BUSY||PBUSY[k])return;
+  var c=PCELL[k];
+  if(PDEL!==k){PDEL=k;c.del.textContent='確定刪除？';setTimeout(function(){if(PDEL===k){PDEL=null;if(c.el.classList.contains('has'))c.del.textContent='刪除';}},3000);return;} // 按兩次才刪，避免誤觸
+  PDEL=null;PBUSY[k]=1;
+  try{await pDel(k);cellSet(k,null,'已刪除');pmsg(mLabel(k)+' 的照片已刪除');setTimeout(function(){if(PCELL[k].note.textContent==='已刪除')PCELL[k].note.textContent='';},3000);}
+  catch(e){pmsg(mLabel(k)+'：刪除失敗，請再試一次',true);}
+  finally{delete PBUSY[k];}
+}
+function buildGrid(){
+  var g=$('pg');g.textContent='';
+  MONTHS.forEach(function(k){
+    var el=document.createElement('div');el.className='pc';el.dataset.k=k;
+    var hd=document.createElement('div');hd.className='pm';var b=document.createElement('b');b.textContent=mLabel(k);var note=document.createElement('small');hd.appendChild(b);hd.appendChild(note);
+    var box=document.createElement('button');box.type='button';box.className='pt';box.setAttribute('aria-label',mLabel(k)+'：選一張照片');
+    var act=document.createElement('div');act.className='pa';
+    var chg=document.createElement('button');chg.type='button';chg.className='btn';chg.textContent='換';chg.setAttribute('aria-label','換 '+mLabel(k)+' 的照片');
+    var del=document.createElement('button');del.type='button';del.className='btn';del.textContent='刪除';del.setAttribute('aria-label','刪除 '+mLabel(k)+' 的照片');
+    act.appendChild(chg);act.appendChild(del);el.appendChild(hd);el.appendChild(box);el.appendChild(act);g.appendChild(el);
+    PCELL[k]={el:el,box:box,chg:chg,del:del,note:note,url:null};
+    function pick(){if(BUSY||PBUSY[k])return;PICK=k;$('pf').value='';$('pf').click();}
+    box.addEventListener('click',pick);chg.addEventListener('click',pick);
+    del.addEventListener('click',function(){pRemove(k);});
+    el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drag');});
+    el.addEventListener('dragleave',function(){el.classList.remove('drag');});
+    el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drag');var f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)pSave(k,f[0]);});
+    cellSet(k,null);
+  });
+  $('pf').addEventListener('change',function(){var f=this.files&&this.files[0],k=PICK;PICK=null;if(k&&f)pSave(k,f);});
+  window.addEventListener('dragover',function(e){e.preventDefault();}); // 拖到格子外不要讓瀏覽器直接開啟照片
+  window.addEventListener('drop',function(e){e.preventDefault();});
 }
 
 /* ── 狀態 ── */
 var BUSY=null;
-function sync(){$('bPlay').textContent=BUSY&&BUSY.kind==='play'?'停止':'預覽播放';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp');$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
+function sync(){$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=BUSY&&BUSY.kind==='play'?'停止':'預覽播放';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp');$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
 var pv=$('pv'),pctx=pv.getContext('2d');
 var full=(typeof OffscreenCanvas!=='undefined')?new OffscreenCanvas(W,H):(function(){var c=document.createElement('canvas');c.width=W;c.height=H;return c;})();
 var fctx=full.getContext('2d');
@@ -331,11 +570,12 @@ async function play(){
       await new Promise(function(ok){requestAnimationFrame(ok);});
       var t=Math.min(P.total,(performance.now()-base)/1000),seg=segAt(P,t);
       if(seg.k==='isl'?CUR!==seg.isl.id:(seg.k!=='room'&&CUR)){msg('載入中…');await ensure(P,seg);base=performance.now()-t*1000;msg('預覽中（'+fmt(P.total)+'）');} // 載入時暫停計時
+      if(seg.k==='dark'){var w0=performance.now();await ensurePhotos(seg,t-seg.t0);base+=performance.now()-w0;} // 解碼照片時暫停計時
       composeAt(fctx,P,t);pctx.drawImage(full,0,0,pv.width,pv.height);
       if(t>=P.total)break;
     }
   }catch(e){job.err=e;}
-  BUSY=null;sync();dropFrame();TOUR=null;
+  BUSY=null;sync();dropFrame();TOUR=null;dropPhotos();
   msg(job.err?'預覽失敗，請重新整理後再試一次':job.cancel?'已停止預覽':'預覽結束',!!job.err);
 }
 
@@ -378,7 +618,7 @@ async function doExport(){
   if(!cfg){msg('這台電腦的瀏覽器不支援 H.264 編碼，無法產生影片',true);return;}
   var job={kind:'exp',cancel:false};BUSY=job;sync();
   $('bar').classList.add('on');$('progT').classList.add('on');progress(0,1);msg('載入房間中…');
-  var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),P=null,maxMs=0;
+  var S=[],avcC=null,err=null,enc=null,dur=Math.round(1e6/FPS),t0=Date.now(),P=null,maxMs=0,peak=0;
   STATS={heap:[],seg:{}};ENC=0;
   try{
     P=await prepare();
@@ -390,6 +630,8 @@ async function doExport(){
       if(job.cancel)throw new Error('cancel');
       if(err)throw err;
       var tt=i/FPS,sg=segAt(P,tt);if(sg.k!=='room')await ensure(P,sg);
+      if(sg.k==='dark')await ensurePhotos(sg,tt-sg.t0);
+      if(i%15===0){var hm=heapMB();if(hm!=null&&hm>peak)peak=hm;}
       var f0=performance.now();
       composeAt(fctx,P,tt);
       var vf=new VideoFrame(full,{timestamp:Math.round(i*1e6/FPS),duration:dur});
@@ -408,22 +650,23 @@ async function doExport(){
     var blob=new Blob([mp4Mux(S,avcC,W,H,90000)],{type:'video/mp4'});
     var mem=(performance.memory&&performance.memory.usedJSHeapSize)||0;
     for(var k in STATS.seg){var z=STATS.seg[k];z.avg=Math.round(z.ms/z.n*10)/10;z.max=Math.round(z.max);delete z.ms;}
-    window.__rvStats={frames:S.length,total:total,mono:mono,codec:cfg.codec,bytes:blob.size,secs:(Date.now()-t0)/1000,maxFrameMs:Math.round(maxMs),heapMB:Math.round(mem/1048576),film:+P.total.toFixed(2),islands:+P.islands.toFixed(2),list:P.list.map(function(s){return s.id;}),seg:STATS.seg,heap:STATS.heap};
+    window.__rvStats={frames:S.length,total:total,mono:mono,codec:cfg.codec,bytes:blob.size,secs:(Date.now()-t0)/1000,maxFrameMs:Math.round(maxMs),heapMB:Math.round(mem/1048576),film:+P.total.toFixed(2),islands:+P.islands.toFixed(2),photos:P.photos,per:P.per,peakHeapMB:peak,photoDecodes:PSTAT.decodes,photoMaxLive:PSTAT.maxLive,list:P.list.map(function(s){return s.id;}),seg:STATS.seg,heap:STATS.heap};
     var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='review-2026-'+ymd()+'.mp4';document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(url);},60000);
     msg('影片已產生並下載（'+(blob.size/1048576).toFixed(1)+' MB，'+fmt(P.total)+'）');
   }catch(e){
     if(job.cancel)msg('已取消產生影片');
-    else msg(e&&e.message&&/房間|全球段|載入逾時/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
+    else msg(e&&e.message&&/房間|全球段|載入逾時|3 分鐘/.test(e.message)?e.message:'產生影片失敗，請重新整理後再試一次',true);
     window.__rvErr=String(e&&e.message||e);
   }finally{
     try{if(enc&&enc.state!=='closed')enc.close();}catch(e){}
-    BUSY=null;dropFrame();TOUR=null;$('bar').classList.remove('on');$('progT').classList.remove('on');sync();
+    BUSY=null;dropFrame();TOUR=null;dropPhotos();$('bar').classList.remove('on');$('progT').classList.remove('on');sync();
   }
 }
 $('bPlay').onclick=play;
 $('bExp').onclick=doExport;
 $('bCancel').onclick=function(){if(BUSY&&BUSY.kind==='exp')BUSY.cancel=true;};
+buildGrid();pLoadAll();
 blank();sync();
 })();
 </script>
