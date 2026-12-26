@@ -3929,8 +3929,10 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   // 光點（導覽頁 globe() 設定位置與亮起時間）
   var gDots=[], gDotGeo=new T.SphereGeometry(0.009,8,6), gHaloGeo=new T.CircleGeometry(0.017,14), gZ=new T.Vector3(0,0,1);
   // 發電結構環：面向鏡頭的圓環，各類依占比切弧（未列出的其他類別留白）
-  var gRing=new T.Group(); gRing.rotation.y=-Math.PI/2; gRoot.add(gRing); var gArcs=[];
-  var GSPEC=null, GE=8; // GE：鏡頭比球心高約 8 度，旋轉時讓目標地點略朝上對著鏡頭
+  var gRing=new T.Group(); gRoot.add(gRing); var gArcs=[]; // 每格轉成正對鏡頭（只繞垂直軸＋俯仰，不側滾），見 globeUpdate
+  var GSPEC=null, GE=8, GTMAX=22, gUp=new T.Vector3(0,1,0), gAx=new T.Vector3(), gCam=new T.Vector3(); // GE：目標地點略朝上；GTMAX：北極朝鏡頭前傾的上限（度）
+  // 12-26 第六輪（使用者：把地球儀轉正）：舊做法固定繞世界 z 軸傾斜，但鏡頭是從斜前方看，畫面上整顆球側躺。
+  // 改成：自轉軸保持鉛直，只繞自轉軸把目標經度轉到「正對鏡頭」的方向；緯度只靠北極朝鏡頭前傾一個小角度（0～22 度，畫面上軸仍是直的）
   function globeSetup(sp){ GSPEC=sp;
     gDots.forEach(function(d){ gSph.remove(d.dot); gSph.remove(d.halo); }); gDots=[];
     (sp.dots||[]).forEach(function(d){ var n=gdir(d.lat,d.lon);
@@ -3947,7 +3949,9 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     if(t<=K2[0][0]) return {lon:K2[0][1], lat:K2[0][2]}; if(t>=K2[K2.length-1][0]) return {lon:K2[K2.length-1][1], lat:K2[K2.length-1][2]};
     var i=0; while(K2[i+1][0]<=t) i++; var u=gSm((t-K2[i][0])/(K2[i+1][0]-K2[i][0]));
     return {lon:K2[i][1]+(K2[i+1][1]-K2[i][1])*u, lat:K2[i][2]+(K2[i+1][2]-K2[i][2])*u}; }
-  function globeUpdate(t){ var g=globeAt(t); gSph.rotation.y=(180-g.lon)*D2R; gTilt.rotation.z=(g.lat-GE)*D2R;
+  function globeUpdate(t){ var g=globeAt(t); gRoot.getWorldPosition(gC); gCam.copy(tcam.position).sub(gC); var Lc=Math.atan2(-gCam.z,gCam.x)/D2R; // 鏡頭所在的「經度方向」
+    gSph.rotation.y=(Lc-g.lon)*D2R; gAx.set(gCam.x,0,gCam.z).normalize(); gAx.crossVectors(gUp,gAx).normalize(); gTilt.quaternion.setFromAxisAngle(gAx, Math.max(0,Math.min(GTMAX,g.lat-GE))*D2R);
+    gRing.lookAt(tcam.position);
     gDots.forEach(function(d){ var a=gSm((t-d.on)/0.35), act=t<d.off; d.dot.visible=a>0; d.halo.visible=a>0&&act;
       var s=act?(1.25+0.15*Math.sin((t-d.on)*Math.PI*2/1.2)):0.8; d.dot.scale.setScalar(Math.max(0.01,a*s));
       d.halo.material.opacity=0.5*a*(act?(0.6+0.4*Math.sin((t-d.on)*Math.PI*2/1.2)):0); d.halo.scale.setScalar(0.7+0.5*a); });
