@@ -505,7 +505,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var MOVE=[[CHAIRS[1],CH],[CHAIRS[0],CH2]];
   var PSPOT=[{x:-0.95,z:1.95,kind:'lie',ry:FACE_FIRE(-0.95,1.95)},{x:0.15,z:2.0,kind:'lie',ry:0.1},{x:-1.8,z:2.05,kind:'lie',ry:2.4}]; // 左前（看營火）、右前（側躺、朝右邊）、空椅前（朝左後）；固定位置、可重現
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,CH.x,CH.z,-6,-16,SE],[2.6,CH.x,CH.z,-3,-14,SE],[4.6,CH.x,CH.z,-48,-17,SE],[6.0,CH.x,CH.z,-50,-15,SE],[7.9,CH.x,CH.z,18,-14,SE],[10,CH.x,CH.z,-4,-9,SE]], // 看營火與兩旁寵物 → 轉頭看左手邊的空椅與左前寵物 → 看右前寵物 → 回到營火、抬眼看遠方
+    keys:[[0,CH.x,CH.z,-54,-15,SE],[1.0,CH.x,CH.z,-54,-15,SE],[4.4,CH.x,CH.z,-17,-15,SE],[7.0,CH.x,CH.z,21,-14,SE],[7.7,CH.x,CH.z,21,-14,SE],[10,CH.x,CH.z,-4,-9,SE]], // 12-26 第六輪（使用者：從左邊一路帶到右邊，最後回到中間的營火，不要來來回回）：左手邊空椅 → 單向一路搖過左前寵物、營火到右前寵物 → 回到營火（唯一一次反向）、抬眼看遠方
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     start:function(){ world.children.forEach(function(g){ if(!g.isGroup) return; MOVE.forEach(function(m){ if(Math.abs(g.position.x-m[0].x)<1e-6 && Math.abs(g.position.z-m[0].z)<1e-6 && !g.userData.tourMoved){ g.position.set(m[1].x,gy(m[1].x,m[1].z),m[1].z); g.rotation.y=m[1].ry; g.userData.tourMoved=1; } }); }); // 兩張椅子搬到導覽位置
       PETS.forEach(function(p,i){ var d=PSPOT[i%PSPOT.length], sp=spotFor(p,{id:'tour'+i, name:'', x:d.x, z:d.z, kind:d.kind});
