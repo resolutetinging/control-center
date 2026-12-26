@@ -854,16 +854,34 @@ kick();
 sndUI();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第一人稱眼高 1.5 m 沿沙灘走、看海；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開海浪聲（影片無聲）；寵物照初始休息點、只呼吸不亂跑；不寫任何 key
+// 第一人稱眼高 1.5 m 沿沙灘走到躺椅、坐下半躺（眼高 1.0 m），雙手拿一本打開的書，視線越過書看海與夕陽（12-26 使用者第四輪）；
+// 時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開海浪聲（影片無聲）；寵物照初始休息點、只呼吸不亂跑；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
+  var SEAT_Z=CHAIR.z+0.75, SEAT_E=1.0; // 半躺：頭靠在躺椅靠背前（靠背在眼高處約 z 5.5），眼高 1.0 m＝椅面 0.34＋半躺時頭高約 0.66（Claude 自訂）
+  // 手上的書（只在導覽模式）：低多邊形平塗（不用貼圖）；跟著身體朝向（只轉水平、不跟著低頭），所以抬頭時書落到畫面下方、低頭時書回到畫面中下
+  var HB=new T.Group(), HBin=new T.Group(); HB.add(HBin); HB.visible=false;
+  var BK=new T.Group(); BK.rotation.x=0.95; BK.scale.setScalar(0.85); HBin.add(BK); // 書面朝上、往眼睛方向立起約 35 度
+  var skin=new T.MeshLambertMaterial({color:'#e2b48e', emissive:'#4a3424'}), sleeve=new T.MeshLambertMaterial({color:'#e9e4d8', emissive:'#3a3732'}), paper=new T.MeshLambertMaterial({color:C.bookP, emissive:'#6a645a'}); // 書與手背光（夕陽在前方），補一點自發光讓書頁不發灰
+  [-1,1].forEach(function(sx){ var pg=box(0.135,0.012,0.2,paper,sx*0.07,0.012,0,BK,{cast:false,recv:false}); pg.rotation.z=-sx*0.1; }); // 左右兩頁（微微 V 形）
+  box(0.29,0.008,0.212,C.bookC,0,0,0,BK,{cast:false,recv:false}); box(0.012,0.02,0.212,C.bookC,0,0.004,0,BK,{cast:false,recv:false}); // 封面與書背
+  for(var li=0;li<5;li++) [-1,1].forEach(function(sx){ box(0.1,0.002,0.006,'#b9b2a4',sx*0.075,0.021,-0.07+li*0.035,BK,{cast:false,recv:false}); }); // 幾行字的灰條（不寫字）
+  [-1,1].forEach(function(sx){ var h=new T.Group(); h.position.set(sx*0.15,-0.006,0.06); BK.add(h);
+    mesh(new T.BoxGeometry(0.04,0.026,0.08),skin,-sx*0.004,-0.02,0,h,{cast:false,recv:false}); // 手掌（托在書的外緣下面）
+    var th=mesh(new T.BoxGeometry(0.02,0.016,0.05),skin,-sx*0.02,0.022,-0.005,h,{cast:false,recv:false}); th.rotation.y=sx*0.5; // 大拇指壓在書頁上
+    var arm=mesh(new T.CylinderGeometry(0.026,0.034,0.34,6),sleeve,sx*0.03,-0.17,0.1,h,{cast:false,recv:false}); arm.rotation.x=0.55; }); // 手臂往身體方向延伸到畫面外
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,3.2,4.4,-108,-4],[4.5,2.5,2.7,-72,-3],[8.0,1.9,1.5,0,-2],[10,1.8,1.3,18,-2]],
+    keys:[[0,3.0,3.5,-96,-4],[3.6,0.2,3.95,-92,-7],[4.6,-0.35,4.0,-70,-16],[6.0,CHAIR.x,SEAT_Z,6,-17,SEAT_E],[7.6,CHAIR.x,SEAT_Z,9,-13,SEAT_E],[10,CHAIR.x,SEAT_Z,16,-3,SEAT_E]], // 從右邊沿沙灘走到躺椅旁 → 轉身面海坐下半躺 → 低頭看書 → 抬眼越過書看海與夕陽
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
-    post:function(){ var c=window.__tour.camera; if(disc.visible){ disc.lookAt(c.position); discHalo.lookAt(c.position); } },
-    hit:function(x,z){ return STAND.standable(x,z,0.25) ? '' : 'block'; } });
+    post:function(t,p){ var c=window.__tour.camera; if(disc.visible){ disc.lookAt(c.position); discHalo.lookAt(c.position); }
+      var u=t/window.__tour.duration*10, k=Math.max(0,Math.min(1,(u-5.0)/1.4)); k=k*k*(3-2*k); // 腳本秒數（以 10 秒為底）；5.0～6.4 把書拿起來
+      if(bookOpen) bookOpen.visible=bookOpen.userData.tourVis && u<5.2; // 坐下時把躺椅上的書拿起來（沒有在讀的書時躺椅上本來就沒有）
+      HB.visible=k>0.001; if(HB.visible){ var yw=p.yaw*Math.PI/180; HB.position.set(p.x,p.y,p.z); HB.rotation.set(0,-yw,0,'YXZ'); HBin.position.set(0,-0.33-0.3*(1-k),-0.56); } },
+    start:function(){ if(bookOpen) bookOpen.userData.tourVis=bookOpen.visible; },
+    hit:function(x,z){ if(Math.abs(x-CHAIR.x)<CHAIR.w/2+0.05 && Math.abs(z-CHAIR.z)<CHAIR.l/2+0.05) return ''; return STAND.standable(x,z,0.25) ? '' : 'block'; } }); // 坐在躺椅上：躺椅本身不算碰撞
+  scene.add(HB);
 })(); }
 })();
 </script>
