@@ -1,7 +1,7 @@
 {
  "schema": "review2026_global v1",
  "snapshot_date": "2026-12-26",
- "about": "2026 回顧導覽影片「了解全球」段的年度快照。數字原樣複製自 AI Tracker 與再生能源追蹤器的公開 JSON，不另算、不排名；orig 為「欄位路徑：原字串值」，quotes 為原字串中的原句。",
+ "about": "2026 回顧導覽影片地球儀全球段的年度快照。數字原樣複製自 AI Tracker（全球趨勢、硬體缺口分頁）與再生能源追蹤器的公開 JSON，不另算、不排名；orig 為「欄位路徑：原字串值」，quotes 為原字串中的原句。",
  "files": {
   "ai": {
    "url": "https://resolutetinging.github.io/aitracker/data/global_indicators.json",
@@ -12,6 +12,12 @@
    "url": "https://resolutetinging.github.io/renewable-tracker/data/renewable_status.json",
    "repo_path": "renewable-tracker/data/renewable_status.json",
    "updated": "2026-08-31"
+  },
+  "hw": {
+   "url": "https://resolutetinging.github.io/aitracker/data/hw_corp_reference.json",
+   "repo_path": "aitracker/data/hw_corp_reference.json",
+   "updated": "2026-11-05",
+   "last_updated": "2026 Q3財報"
   }
  },
  "ai_adoption": {
@@ -209,26 +215,203 @@
    }
   ]
  },
- "tsmc": {
-  "id": "TW",
-  "file": "ai",
-  "tab": "全球趨勢",
-  "orig": {
-   "tsmc_monthly.series[61].month": "2026-11",
-   "tsmc_monthly.series[61].revenue": "5619.1",
-   "tsmc_monthly.series[61].yoy": "63.5",
-   "tsmc_monthly.unit": "新台幣億元",
-   "tsmc_monthly.src": "https://mopsov.twse.com.tw/nas/t21/sii/"
+ "hw_bottleneck": {
+  "title": "供應鏈瓶頸",
+  "tab": "硬體缺口",
+  "caveat": "晶片 → 製程 → 整機 → 資料中心",
+  "items": [
+   {
+    "id": "HBM",
+    "file": "hw",
+    "orig": {
+     "hw.bottleneck_cards[0].label": "HBM 供需",
+     "hw.bottleneck_cards[0].value": "2027年幾乎售罄",
+     "hw.bottleneck_cards[0].sub": "Samsung稱2027年HBM已售罄；Micron簽妥2027年絕大部分；SK hynix長約已占2027–28產能逾半（2026 Q3財報）"
+    },
+    "src_name": "2026 Q3財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "HBM 供需",
+     "value": "2027年幾乎售罄",
+     "sub": "Samsung稱2027年HBM已售罄"
+    }
+   },
+   {
+    "id": "COWOS",
+    "file": "hw",
+    "orig": {
+     "hw.bottleneck_cards[1].label": "CoWoS 月產能（2026底）",
+     "hw.bottleneck_cards[1].value": "13–14 萬片 / 月",
+     "hw.bottleneck_cards[1].sub": "TrendForce 2026/08估計 · 2026全年供需缺口仍約20%"
+    },
+    "src_name": "TrendForce 2026/08",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "CoWoS 月產能（2026底）",
+     "value": "13–14 萬片 / 月",
+     "sub": "TrendForce 2026/08估計"
+    }
+   },
+   {
+    "id": "AISERVER",
+    "file": "hw",
+    "orig": {
+     "hw.bottleneck_cards[2].label": "AI伺服器需求",
+     "hw.bottleneck_cards[2].value": "出貨年增近31%",
+     "hw.bottleneck_cards[2].sub": "TrendForce 2026/08上修全年出貨；Dell 9/1財報AI伺服器積壓訂單達950億美元"
+    },
+    "src_name": "TrendForce 2026/08、Dell 9/1財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "AI伺服器需求",
+     "value": "出貨年增近31%",
+     "sub": "TrendForce 2026/08上修全年出貨"
+    }
+   },
+   {
+    "id": "DCPOWER",
+    "file": "hw",
+    "orig": {
+     "hw.bottleneck_cards[3].label": "資料中心電力瓶頸",
+     "hw.bottleneck_cards[3].value": "2027年用電再增17GW",
+     "hw.bottleneck_cards[3].sub": "Goldman Sachs 2026/10估（Reuters轉述）：美國資料中心容量2026底64GW、2027底90GW"
+    },
+    "src_name": "Goldman Sachs 2026/10（Reuters轉述）",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "資料中心電力瓶頸",
+     "value": "2027年用電再增17GW",
+     "sub": "Goldman Sachs 2026/10估（Reuters轉述）"
+    }
+   }
+  ]
+ },
+ "hw_vendor": {
+  "title": "重點廠商營收 YoY",
+  "tab": "硬體缺口",
+  "caveat": "各公司最新一季財報，只並列、不比高低",
+  "geo_names": {
+   "TW": "台灣",
+   "KR": "韓國",
+   "US": "美國",
+   "NL": "荷蘭"
   },
-  "src_url": "https://mopsov.twse.com.tw/nas/t21/sii/",
-  "title": "台積電月營收",
-  "show": {
-   "name": "台灣",
-   "big": "5619.1 億元",
-   "unit": "新台幣億元",
-   "when": "2026-11",
-   "yoy": "年增 63.5%"
-  }
+  "geo_order": [
+   [
+    "TW",
+    "KR"
+   ],
+   [
+    "NL"
+   ],
+   [
+    "US"
+   ]
+  ],
+  "items": [
+   {
+    "id": "TSMC",
+    "file": "hw",
+    "geo": "TW",
+    "orig": {
+     "hw.vendor_cards[0].label": "TSMC 營收YoY",
+     "hw.vendor_cards[0].value": "+41% YoY",
+     "hw.vendor_cards[0].sub": "2026 Q3財報 · $467億美元（美元計，新台幣計+51%）· 晶圓代工市占72.3%（TrendForce）"
+    },
+    "src_name": "TSMC 2026 Q3財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "TSMC",
+     "value": "+41% YoY",
+     "when": "2026 Q3財報"
+    }
+   },
+   {
+    "id": "SKHYNIX",
+    "file": "hw",
+    "geo": "KR",
+    "orig": {
+     "hw.vendor_cards[1].label": "SK Hynix 營收YoY",
+     "hw.vendor_cards[1].value": "+328% YoY",
+     "hw.vendor_cards[1].sub": "2026 Q3財報（官方初步數字）· 104.6兆韓元 · QoQ +32% · HBM市占約50–62%（來源估計不一）"
+    },
+    "src_name": "SK Hynix 2026 Q3財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "SK Hynix",
+     "value": "+328% YoY",
+     "when": "2026 Q3財報"
+    }
+   },
+   {
+    "id": "AMD",
+    "file": "hw",
+    "geo": "US",
+    "orig": {
+     "hw.vendor_cards[2].label": "AMD 營收YoY",
+     "hw.vendor_cards[2].value": "+45% YoY",
+     "hw.vendor_cards[2].sub": "2026 Q3財報 · $134億美元（總營收）· 資料中心$85億、+97% · AI GPU市占約5–7%（NVIDIA占75–81%）"
+    },
+    "src_name": "AMD 2026 Q3財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "AMD",
+     "value": "+45% YoY",
+     "when": "2026 Q3財報"
+    }
+   },
+   {
+    "id": "ASML",
+    "file": "hw",
+    "geo": "NL",
+    "orig": {
+     "hw.vendor_cards[3].label": "ASML 營收YoY",
+     "hw.vendor_cards[3].value": "+55% YoY",
+     "hw.vendor_cards[3].sub": "2026 Q3財報 · 116.6億歐元（YoY依官方去年同季75.2億歐元自算）· EUV微影機100%獨家供應"
+    },
+    "src_name": "ASML 2026 Q3財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "ASML",
+     "value": "+55% YoY",
+     "when": "2026 Q3財報"
+    }
+   },
+   {
+    "id": "BROADCOM",
+    "file": "hw",
+    "geo": "US",
+    "orig": {
+     "hw.vendor_cards[4].label": "Broadcom 營收YoY",
+     "hw.vendor_cards[4].value": "+127% YoY",
+     "hw.vendor_cards[4].sub": "FY2026 Q3財報 · $208億美元（半導體部門，不含VMware軟體）· AI半導體$167億、+221% · 客製AI ASIC市占70%+"
+    },
+    "src_name": "Broadcom FY2026 Q3財報",
+    "period": "FY2026 Q3財報",
+    "show": {
+     "name": "Broadcom",
+     "value": "+127% YoY",
+     "when": "FY2026 Q3財報"
+    }
+   },
+   {
+    "id": "SAMSUNG",
+    "file": "hw",
+    "geo": "KR",
+    "orig": {
+     "hw.vendor_cards[5].label": "Samsung DS部門營收",
+     "hw.vendor_cards[5].value": "+344% YoY",
+     "hw.vendor_cards[5].sub": "2026 Q3財報 · 147.1兆韓元 · QoQ +15%（YoY依官方去年同季33.1兆韓元自算）· HBM市占約21%（2026全年估上看30%+）"
+    },
+    "src_name": "Samsung 2026 Q3財報",
+    "period": "2026 Q3財報",
+    "show": {
+     "name": "Samsung DS部門",
+     "value": "+344% YoY",
+     "when": "2026 Q3財報"
+    }
+   }
+  ]
  },
  "csp_capex": {
   "id": "CSP",
