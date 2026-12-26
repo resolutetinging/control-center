@@ -494,21 +494,22 @@ renderer.shadowMap.needsUpdate=true;
 renderOnce();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 12-25 使用者定：坐在折疊椅上（坐姿眼高 1.15 m，此段例外於 1.5 m 站姿）；12-26 第四輪：椅子（只在導覽模式）搬到與「營火—帳篷」呈直角的位置（帳篷右後方、營火與帳篷各在視線左右約 42 度），
-// 先看營火與後方雪山、轉頭看帳篷，再轉回營火；寵物趴在視線左右與前方；只轉頭、不走動；時段與雲海由導覽頁用 ?hour=／?sea= 固定；不寫任何 key
+// 12-25 使用者定：坐在折疊椅上（坐姿眼高 1.15 m，此段例外於 1.5 m 站姿）；12-26 第五輪：放棄第四輪直角做法，座位正對營火、左手邊另一張空椅（兩張都只在導覽模式搬位），
+// 寵物趴在視線左前、右前，朝向各自不同；只轉頭、不走動；時段與雲海由導覽頁用 ?hour=／?sea= 固定；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
-  var css=getComputedStyle(document.documentElement), CH0=CHAIRS[1], SE=1.15; // 坐右邊那張折疊椅；坐姿眼高＝椅面 0.42＋坐高約 0.73
-  var CH={x:-0.5, z:-2.9}; // 導覽座位：到營火約 3.8 m、到帳篷中心約 3.7 m，兩者夾角約 84 度（直角頂點）；一般模式椅子位置不變
-  CH.ry=Math.atan2((FIRE.x-CH.x)/Math.hypot(FIRE.x-CH.x,FIRE.z-CH.z)+(TENT.x-CH.x)/Math.hypot(TENT.x-CH.x,TENT.z-CH.z), (FIRE.z-CH.z)/Math.hypot(FIRE.x-CH.x,FIRE.z-CH.z)+(TENT.z-CH.z)/Math.hypot(TENT.x-CH.x,TENT.z-CH.z)); // 椅面朝營火與帳篷的中間
-  function faceCH(x,z){ return Math.atan2(-(CH.z-z), CH.x-x); } // 寵物面向椅子
-  var PSPOT=[{x:-0.85,z:-1.35,kind:'lie'},{x:-2.05,z:-2.5,kind:'lie'},{x:-1.65,z:-1.75,kind:'lie'}]; // 12-26 第四輪：都趴著、離椅子約 1.6 m——看營火時的右前、看帳篷時的左前、兩者中間的正前方；固定位置、可重現
+  var css=getComputedStyle(document.documentElement), SE=1.15; // 坐姿眼高＝椅面 0.42＋坐高約 0.73
+  // 12-26 第五輪（使用者：營火在我坐的位子前方、旁邊有另一張椅子、寵物靠在左右前方，不一定面向我）：兩張折疊椅並排面向營火，坐右邊那張；一般模式椅子位置不變
+  function faceFire(c){ c.ry=Math.atan2(FIRE.x-c.x, FIRE.z-c.z); return c; }
+  var CH=faceFire({x:-0.4, z:3.3}), CH2=faceFire({x:-1.45, z:2.75}); // 導覽座位（營火正前方約 2.4 m）與身旁另一張空椅（左前方約 1.2 m）
+  var MOVE=[[CHAIRS[1],CH],[CHAIRS[0],CH2]];
+  var PSPOT=[{x:-0.95,z:1.95,kind:'lie',ry:FACE_FIRE(-0.95,1.95)},{x:0.15,z:2.0,kind:'lie',ry:0.1},{x:-1.8,z:2.05,kind:'lie',ry:2.4}]; // 左前（看營火）、右前（側躺、朝右邊）、空椅前（朝左後）；固定位置、可重現
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,CH.x,CH.z,-171,-13,SE],[2.3,CH.x,CH.z,-175,-11,SE],[4.4,CH.x,CH.z,-132,-12,SE],[6.3,CH.x,CH.z,-99,-5,SE],[7.6,CH.x,CH.z,-101,-5,SE],[10,CH.x,CH.z,-163,-5,SE]], // 12-26 第四輪：看營火（約 -178 度）與後方雪山、左前寵物 → 轉頭經過前方寵物與營燈柱 → 看帳篷（約 -94 度）→ 轉回營火
+    keys:[[0,CH.x,CH.z,-6,-16,SE],[2.6,CH.x,CH.z,-3,-14,SE],[4.6,CH.x,CH.z,-48,-17,SE],[6.0,CH.x,CH.z,-50,-15,SE],[7.9,CH.x,CH.z,18,-14,SE],[10,CH.x,CH.z,-4,-9,SE]], // 看營火與兩旁寵物 → 轉頭看左手邊的空椅與左前寵物 → 看右前寵物 → 回到營火、抬眼看遠方
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
-    start:function(){ world.children.forEach(function(g){ if(g.isGroup && Math.abs(g.position.x-CH0.x)<1e-6 && Math.abs(g.position.z-CH0.z)<1e-6){ g.position.set(CH.x,gy(CH.x,CH.z),CH.z); g.rotation.y=CH.ry; } }); // 把右邊那張椅子搬到導覽座位
+    start:function(){ world.children.forEach(function(g){ if(!g.isGroup) return; MOVE.forEach(function(m){ if(Math.abs(g.position.x-m[0].x)<1e-6 && Math.abs(g.position.z-m[0].z)<1e-6 && !g.userData.tourMoved){ g.position.set(m[1].x,gy(m[1].x,m[1].z),m[1].z); g.rotation.y=m[1].ry; g.userData.tourMoved=1; } }); }); // 兩張椅子搬到導覽位置
       PETS.forEach(function(p,i){ var d=PSPOT[i%PSPOT.length], sp=spotFor(p,{id:'tour'+i, name:'', x:d.x, z:d.z, kind:d.kind});
-      if(!sp) return; sp.ry=faceCH(sp.x,sp.z); petPlaceAt(p,sp.x,sp.z); settle(p,sp); p.pose.lie=sp.kind==='lie'?1:0; p.pose.sit=sp.kind==='sit'?1:0; petApply(p); });
+      if(!sp) return; sp.ry=d.ry; petPlaceAt(p,sp.x,sp.z); settle(p,sp); p.pose.lie=sp.kind==='lie'?1:0; p.pose.sit=sp.kind==='sit'?1:0; petApply(p); });
       renderer.shadowMap.needsUpdate=true; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     hit:function(x,z){ if(Math.hypot(x-CH.x,z-CH.z)<0.05) return ''; return standable(x,z,0.25) ? '' : 'block'; } }); // 坐在椅子上：只有椅子本身不算碰撞
