@@ -1666,7 +1666,17 @@ function buildApartment(){
   [-1,1].forEach(function(k){ box(0.03,0.3,0.03,C.woodD,shx+k*0.08,1.3,SHOE.z0-0.02,decor,{cast:false}); box(0.03,0.2,0.03,C.woodD,shx+k*0.08,2.3,SHOE.z0-0.02,decor,{cast:false}); }); // 把手
   // v1.7 掛鉤＋風衣：明信片串正下方（右牆）
   box(0.04,0.05,0.6,C.metalD,W/2-0.03,1.95,HOOK.z,decor,{cast:false}); [-0.15,0.15].forEach(function(o){ box(0.1,0.03,0.03,C.metalD,W/2-0.07,1.92,HOOK.z+o,decor,{cast:false}); });
-  box(0.14,1.15,0.5,C.tan,W/2-0.14,1.33,HOOK.z-0.15,decor,{rx:0.03}); box(0.16,0.05,0.52,C.woodD,W/2-0.14,1.2,HOOK.z-0.15,decor,{cast:false}); box(0.16,0.14,0.3,C.tan,W/2-0.12,1.88,HOOK.z-0.15,decor,{cast:false}); // 風衣（腰帶、領口）
+  (function(){ var cx=W/2-0.14, cz=HOOK.z-0.15, fx=cx-0.075, nc={cast:false}; // 12-26 第五輪：風衣重畫成英式長版風衣（trench coat）：長及膝下、雙排扣、腰帶、翻領、肩章、肩部擋雨片；只用房間既有顏色（卡其 tan 布料、木色 wood 腰帶／肩章／袖口帶、深木色 woodD 釦子），同色合併不加 draw call
+    box(0.14,0.5,0.5,C.tan,cx,1.6,cz,decor); box(0.14,0.58,0.3,C.tan,cx,0.99,cz-0.13,decor,{rx:0.07}); box(0.14,0.58,0.3,C.tan,cx,0.99,cz+0.13,decor,{rx:-0.07}); // 上身＋下襬（左右兩片微微外擴）
+    box(0.18,0.11,0.56,C.tan,cx+0.005,1.8,cz,decor); box(0.15,0.1,0.2,C.tan,cx+0.01,1.89,cz,decor,nc); // 肩部擋雨片（比上身寬）、立領
+    [-1,1].forEach(function(k){ box(0.03,0.34,0.1,C.tan,fx-0.015,1.69,cz+k*0.08,decor,{cast:false,rx:k*0.32}); // 翻領（V 形）
+      box(0.19,0.025,0.06,C.wood,cx+0.005,1.865,cz+k*0.23,decor,nc); box(0.025,0.025,0.025,C.woodD,fx-0.02,1.875,cz+k*0.23,decor,nc); // 肩章＋釦
+      box(0.11,0.78,0.11,C.tan,cx,1.37,cz+k*0.29,decor,{rx:-k*0.04}); box(0.12,0.04,0.12,C.wood,cx-0.003,1.06,cz+k*0.292,decor,nc); // 袖子＋袖口帶
+      [1.66,1.54,1.42].forEach(function(y){ box(0.02,0.032,0.032,C.woodD,fx-0.008,y,cz+k*0.085,decor,nc); }); // 雙排扣
+      box(0.02,0.04,0.12,C.tan,fx-0.008,1.1,cz+k*0.17,decor,{cast:false,rx:k*0.35}); }); // 斜口袋蓋
+    box(0.03,0.17,0.17,C.tan,fx-0.01,1.67,cz-0.13,decor,nc); // 胸前擋雨片（單側）
+    box(0.165,0.06,0.53,C.wood,cx,1.3,cz,decor,nc); box(0.02,0.08,0.07,C.woodD,fx-0.012,1.3,cz+0.06,decor,nc); box(0.02,0.2,0.05,C.wood,fx-0.014,1.19,cz+0.1,decor,nc); // 腰帶、釦環、垂下的帶尾
+    box(0.01,0.56,0.012,C.woodD,fx-0.006,0.99,cz+0.06,decor,nc); })(); // 前襟（下襬開口線）
   // v1.6 玄關地板：深灰石材磁磚（與客廳淺色木地板、走廊淺色磁磚明顯不同），v1.7 鋪滿機能核東牆右側到大門
   var stoneTex=canvasTex(256,256,function(g,w,h){ var n=4, cs=['#77736d','#6a6661','#817c75','#706b65']; for(var i=0;i<n;i++) for(var j=0;j<n;j++){ g.fillStyle=cs[(i*3+j*5)%4]; g.fillRect(i*w/n,j*h/n,w/n,h/n);
       g.fillStyle='rgba(255,255,255,.05)'; for(var k=0;k<14;k++) g.fillRect(i*w/n+((k*37+j*11)%(w/n)),j*h/n+((k*53+i*7)%(h/n)),3,2); }
