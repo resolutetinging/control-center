@@ -1326,15 +1326,17 @@ kick();
 sndUI();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第一人稱眼高 1.5 m 沿主街走、先經過 Coffee Intro 再到 Aśoka，最後升高拉遠看整個聚落；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
+// 第一人稱眼高 1.5 m 沿主街人行道走、先經過 Coffee Intro 再到 Aśoka 店前（全程步行視角），最後才升高拉遠看整個聚落；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:260,
-    keys:[[0,-7.6,8.1,-48,-2,1.5],[2.2,-7.55,8.05,-42,-2,1.5],[4.3,-5.6,6.1,60,-4,1.5],[4.7,-5.6,6.1,64,-6,1.5],[5.6,-1.6,9.4,52,-20,4.4],[6.8,-1.3,9.7,50,-22,4.9],[9.1,-3.5,21.7,-3,-37,23.6],[10,-3.5,22,-3,-38,24]], // 12-26 使用者第三輪：先看 Single room by Coffee Intro → 沿人行道往東 → 鏡頭升高到約 4.5 m、在主街上空看 Aśoka 店面（人行道停著機車、走過去會撞到，所以從空中看）→ 最後拉遠升到約 24 m 看整個咖啡聚落（後兩段離開第一人稱眼高）；12-26 第四輪：咖啡段比其他島長 4.2 秒（導覽頁 ISL_PLUS），Coffee Intro 多看一會、拉遠加長到約 2.7 秒
+    keys:[[0,-7.6,8.1,-48,-2,1.5],[1.6,-7.55,8.05,-42,-2,1.5],[2.77,-6,9,45,-1,1.5],[4.71,-2.4,9,60,0,1.5],[5.46,-1.2,8.7,46,3,1.5],[7.14,-1.2,8.7,45,3,1.5],[8.15,-1.7,10.8,35,-16,6],[9.58,-3.5,21.7,-3,-37,23.6],[10,-3.5,22,-3,-38,24]], // 12-26 第六輪（使用者：咖啡聚落到 Aśoka 店前都要是正常走路視角，最後才拉高）：先看 Single room by Coffee Intro → 走到馬路上、從停放機車的外側往東走（避開人行道上的路人；眼高 1.5 m 平視，Aśoka 一路在左前方）→ 停在 Aśoka 斜對面看店面、圓形立牌與燈箱 → 之後才升高拉遠到約 24 m 看整個咖啡聚落（雨遮上方的店名招牌在步行眼高被雨遮擋住，升高時才看得到）
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
-    hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });
+    hit:function(x,z){ if(standable(x,z,0.25)) return ''; // 12-26 第六輪：寵物可走範圍只到 z 8.8，但馬路（z 6.25～14）本身沒有障礙物；鏡頭走在馬路上時只檢查障礙物（機車、路燈等），不算出界
+      if(z>WALK.z1-0.6 && z<11.5 && x>WALK.x0 && x<WALK.x1 && !OBST.some(function(o){ return o.k==='c' ? Math.hypot(x-o.x,z-o.z)<o.r+0.25 : (o.x0!=null && x>o.x0-0.25 && x<o.x1+0.25 && z>o.z0-0.25 && z<o.z1+0.25); })) return '';
+      return 'block'; } });
 })(); }
 })();
 </script>
