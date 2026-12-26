@@ -872,15 +872,15 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     var th=mesh(new T.BoxGeometry(0.02,0.016,0.05),skin,-sx*0.02,0.022,-0.005,h,{cast:false,recv:false}); th.rotation.y=sx*0.5; // 大拇指壓在書頁上
     var arm=mesh(new T.CylinderGeometry(0.026,0.034,0.34,6),sleeve,sx*0.03,-0.17,0.1,h,{cast:false,recv:false}); arm.rotation.x=0.55; }); // 手臂往身體方向延伸到畫面外
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,3.0,3.5,-96,-4],[3.6,0.2,3.95,-92,-7],[4.6,-0.35,4.0,-70,-16],[6.0,CHAIR.x,SEAT_Z,6,-17,SEAT_E],[7.6,CHAIR.x,SEAT_Z,9,-13,SEAT_E],[10,CHAIR.x,SEAT_Z,16,-3,SEAT_E]], // 從右邊沿沙灘走到躺椅旁 → 轉身面海坐下半躺 → 低頭看書 → 抬眼越過書看海與夕陽
+    keys:[[0,3.0,3.5,-96,-4,1.5],[3.6,0.2,3.8,-92,-7,1.5],[4.6,-0.4,3.72,-70,-16,1.5],[5.4,-1.05,4.25,-20,-18,1.3],[6.3,CHAIR.x,SEAT_Z,6,-17,SEAT_E],[7.6,CHAIR.x,SEAT_Z,9,-13,SEAT_E],[10,CHAIR.x,SEAT_Z,16,-3,SEAT_E]], // 從右邊沿沙灘走到躺椅前端（避開木箱）→ 轉身面海坐下半躺（每格都寫眼高，避免坐下時眼高跳變） → 低頭看書 → 抬眼越過書看海與夕陽
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     post:function(t,p){ var c=window.__tour.camera; if(disc.visible){ disc.lookAt(c.position); discHalo.lookAt(c.position); }
-      var u=t/window.__tour.duration*10, k=Math.max(0,Math.min(1,(u-5.0)/1.4)); k=k*k*(3-2*k); // 腳本秒數（以 10 秒為底）；5.0～6.4 把書拿起來
-      if(bookOpen) bookOpen.visible=bookOpen.userData.tourVis && u<5.2; // 坐下時把躺椅上的書拿起來（沒有在讀的書時躺椅上本來就沒有）
+      var u=t/window.__tour.duration*10, k=Math.max(0,Math.min(1,(u-5.7)/1.1)); k=k*k*(3-2*k); // 腳本秒數（以 10 秒為底）；5.7～6.8 坐下時把書拿起來
+      if(bookOpen) bookOpen.visible=bookOpen.userData.tourVis && u<5.8; // 坐下時把躺椅上的書拿起來（沒有在讀的書時躺椅上本來就沒有）
       HB.visible=k>0.001; if(HB.visible){ var yw=p.yaw*Math.PI/180; HB.position.set(p.x,p.y,p.z); HB.rotation.set(0,-yw,0,'YXZ'); HBin.position.set(0,-0.33-0.3*(1-k),-0.56); } },
     start:function(){ if(bookOpen) bookOpen.userData.tourVis=bookOpen.visible; },
-    hit:function(x,z){ if(Math.abs(x-CHAIR.x)<CHAIR.w/2+0.05 && Math.abs(z-CHAIR.z)<CHAIR.l/2+0.05) return ''; return STAND.standable(x,z,0.25) ? '' : 'block'; } }); // 坐在躺椅上：躺椅本身不算碰撞
+    hit:function(x,z){ if(Math.abs(x-CHAIR.x)<CHAIR.w/2+0.3 && Math.abs(z-CHAIR.z)<CHAIR.l/2+0.3) return ''; return STAND.standable(x,z,0.25) ? '' : 'block'; } }); // 坐上躺椅：躺椅本身與貼近躺椅坐下的那一步（外擴 0.3 m）不算碰撞
   scene.add(HB);
 })(); }
 })();
