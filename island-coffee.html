@@ -1331,7 +1331,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:260,
-    keys:[[0,-7.6,8.1,-48,-2,1.5],[1.8,-7.55,8.05,-42,-2,1.5],[4.6,-5.6,6.1,60,-4,1.5],[5.1,-5.6,6.1,64,-6,1.5],[6.6,-1.6,9.4,52,-20,4.4],[7.8,-1.3,9.7,50,-22,4.9],[9.0,-3.5,24,-3,-40,20],[10,-3.5,24.4,-3,-41,20.3]], // 12-26 使用者第三輪：先看 Single room by Coffee Intro → 沿人行道往東 → 鏡頭升高到約 4.5 m、在主街上空看 Aśoka 店面（人行道停著機車、走過去會撞到，所以從空中看）→ 最後拉遠升到 20 m 看整個咖啡聚落（後兩段離開第一人稱眼高）
+    keys:[[0,-7.6,8.1,-48,-2,1.5],[2.2,-7.55,8.05,-42,-2,1.5],[4.3,-5.6,6.1,60,-4,1.5],[4.7,-5.6,6.1,64,-6,1.5],[5.6,-1.6,9.4,52,-20,4.4],[6.8,-1.3,9.7,50,-22,4.9],[9.1,-3.5,21.7,-3,-37,23.6],[10,-3.5,22,-3,-38,24]], // 12-26 使用者第三輪：先看 Single room by Coffee Intro → 沿人行道往東 → 鏡頭升高到約 4.5 m、在主街上空看 Aśoka 店面（人行道停著機車、走過去會撞到，所以從空中看）→ 最後拉遠升到約 24 m 看整個咖啡聚落（後兩段離開第一人稱眼高）；12-26 第四輪：咖啡段比其他島長 4.2 秒（導覽頁 ISL_PLUS），Coffee Intro 多看一會、拉遠加長到約 2.7 秒
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     hit:function(x,z){ return standable(x,z,0.25) ? '' : 'block'; } });
