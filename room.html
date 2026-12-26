@@ -3851,7 +3851,7 @@ if(!TEST_STATE) dataSig=dataSigOf(DATA); // v1.5 自動更新的比對基準
 // 導覽頁（review2026.html）把本頁載進隱藏 iframe，逐格呼叫 __tour.frame(t)：推進假時鐘 → 照腳本放第一人稱鏡頭與寵物 → 畫一格回傳畫布
 // 只在導覽模式補：天花板、臥室走廊前緣的牆、落地窗上方的牆、戶外地面（剖面模型第一人稱會看穿的地方）；牆面不淡出；不寫任何 key（cc_tour_clock 已擋）
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
-  var TC=window.__tourClock, TWd=1080, THd=1920, EYE=1.5;
+  var TC=window.__tourClock, TWd=1080, THd=1920, EYE=1.5, SEAT=1.36; // SEAT：書桌椅坐姿眼高（椅面 0.66＋坐高約 0.7，Claude 自訂）
   reduceMotion=false;
   var realRender=renderer.render.bind(renderer); renderer.render=function(){}; // 頁面自己的重繪全部略過，只畫導覽鏡頭
   var tcam=new T.PerspectiveCamera(72, TWd/THd, 0.05, 160);
@@ -3862,14 +3862,15 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     [3.3, -4.7, -3.95, -180, -6, 1.42], [4.0, -4.05, -3.4, -172, -2, EYE],                                // 坐起到床右側邊緣（坐姿眼高 1.42）→ 站起（1.5）
     [6.0, -4.45, -0.9, -174, 0, EYE], [7.8, -4.78, 2.0, -180, 0, EYE], [8.95, -4.55, 3.75, -245, 0, EYE], // 走出臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)）
     [9.9, -3.4, 4.35, -305, -2, EYE], [11.05, -1.6, 4.3, -333, -4, EYE], [12.0, -0.15, 3.95, -348, -5, EYE], // 走廊往東：一進走廊就把視線轉向右前方的書房（越過矮牆看到書桌），弧線靠向書房門口
-    [12.8, 0.62, 3.05, -358, -6, EYE], [13.9, 0.25, 1.35, -354, -8, EYE], [14.9, -0.4, 0.05, -308, -10, EYE], // 從書房門口弧進書房，視線一路對著書桌上的地球儀
-    [15.65, -0.45, -0.55, -270, -12, EYE], [22.5, -0.42, -0.58, -269, -12, EYE], [30.2, -0.5, -0.6, -268, -12, EYE], [31.0, -0.5, -0.6, -268, -12, EYE], // 書桌：站著看地球儀（全球段 14.2～31.0 秒，眼高 1.5；12-26 第四輪 AI 字卡縮短 4.2 秒，移給咖啡聚落）
-    [32.7, -0.6, 0.9, -412, 3, EYE], [34.1, -0.6, 0.9, -432, 3, EYE], [35.5, -0.6, 0.9, -398, 3, EYE], [36.5, -0.6, 0.9, -400, 3, EYE], // 退後到書房中央、轉身看整面書架（左右看）
-    [38.1, -0.1, 2.0, -560, 0, EYE], [39.3, 0.7, 3.8, -610, 0, EYE], [40.4, 2.2, 3.95, -640, 0, EYE],  // 出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）；第四輪走快一點，把時間讓給衣帽架與開門
-    [41.45, 3.3, 2.9, -680, 0, EYE], [42.4, 4.3, 2.0, -690, 0, EYE], [43.7, 6.5, 1.95, -700, 0, EYE], // 客廳沿機能核北側往東（看廚房、窗、樹）
-    [44.8, 7.2, 2.2, -663, -6, EYE], [45.9, 7.2, 2.2, -659, -4, EYE],                                  // 12-26 第四輪：出門前停下來看右牆掛鉤上的風衣
-    [46.8, 7.15, 3.3, -632, 0, EYE], [47.35, 7.1, 3.75, -630, 1, EYE], [48.5, 7.1, 3.75, -630, 1, EYE],  // 轉向大門、走到門前停下，門打開（DOPEN）
-    [50.0, 7.95, 4.05, -630, 1, EYE]                                                                     // 往門外的白光走出去（接出門雲霧）
+    [12.8, 0.62, 3.05, -358, -6, EYE], [13.9, 0.1, 1.25, -352, -9, EYE], [15.0, -0.6, -0.3, -318, -12, EYE],  // 從書房門口弧進書房，走到書桌椅旁
+    [15.9, -0.4, -1.05, -281, -11, 1.43], [16.7, -0.27, -1.3, -270, -9, SEAT], [17.1, -0.27, -1.3, -270, -9, SEAT], [18.3, -0.27, -1.3, -270, -9, SEAT], // 12-26 第五輪：轉身坐進書桌椅（眼高平順降到坐姿），坐定停一拍；筆電螢幕亮起（SCR）
+    [19.0, -0.27, -1.3, -228, -5, SEAT], [25.9, -0.27, -1.3, -227, -5, SEAT], [34.3, -0.27, -1.3, -226, -5, SEAT], [35.1, -0.27, -1.3, -226, -5, SEAT], // 坐著轉頭看右前方的地球儀（全球段 18.3～35.1 秒，字卡 18.8 起）
+    [36.0, -0.55, -0.85, -330, -2, 1.45], [36.9, -0.75, 0.15, -408, 3, EYE], [38.2, -0.75, 0.15, -445, 3, EYE], // 站起來、往左轉身看整面書架，視線一路往左掃（第五輪：不再往右滑回來）
+    [39.6, -0.1, 2.0, -560, 0, EYE], [40.75, 0.7, 3.8, -610, 0, EYE], [41.8, 2.2, 3.95, -640, 0, EYE],  // 繼續往左轉、出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）
+    [42.8, 3.3, 2.9, -680, 0, EYE], [43.7, 4.3, 2.0, -690, 0, EYE], [45.0, 6.5, 1.95, -700, 0, EYE], // 客廳沿機能核北側往東（看廚房、窗、樹）
+    [46.1, 7.2, 2.2, -663, -6, EYE], [47.2, 7.2, 2.2, -659, -4, EYE],                                  // 出門前停下來看右牆掛鉤上的風衣
+    [48.1, 7.15, 3.3, -632, 0, EYE], [48.65, 7.1, 3.75, -630, 1, EYE], [49.2, 7.1, 3.75, -630, 1, EYE],  // 轉向大門、走到門前，門邊走近邊打開（DOPEN）
+    [50.0, 7.95, 4.05, -630, 1, EYE]                                                                     // 往門外的白光走出去（接出門雲霧；第五輪縮短近白畫面）
   ];
   var DUR=K[K.length-1][0];
   function hermite(i,c,u){ // 第 i 段、欄位 c、段內比例 u：時間不等距的 Catmull-Rom（停留點切線為 0）
@@ -3958,7 +3959,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     return out; }
   var NOFADE=function(){ return false; };
   // ── 大門開門（12-26 第四輪，只在導覽模式）：把原本的大門藏起來，換成同尺寸、同顏色、門片可轉的複製門；門外是白光平面（接出門雲霧）；一般模式大門完全不變 ──
-  var DOPEN=[47.2,48.4], DMAX=76; // 開門時間（秒）與最大角度（度）：門片往屋內、往鞋櫃那一側打開（鞋櫃本來就避開門片掃過範圍）
+  var DOPEN=[48.35,49.2], DMAX=76; // 開門時間（秒）與最大角度（度）：門片往屋內、往鞋櫃那一側打開（鞋櫃本來就避開門片掃過範圍）
   var dG=new T.Group(); dG.position.set(W/2-0.02,0,4.1); tg.add(dG);
   box(0.08,2.85,0.1,C.cream,0,1.425,-0.7,dG,{cast:false}); box(0.08,2.85,0.1,C.cream,0,1.425,0.7,dG,{cast:false}); box(0.08,0.2,1.5,C.cream,0,2.75,0,dG,{cast:false}); // 門框
   mesh(new T.PlaneGeometry(1.3,2.65), new T.MeshBasicMaterial({color:'#fbf8f1'}), 0.01, 1.325, 0, dG, {cast:false, recv:false, ry:-Math.PI/2}); // 門外白光
@@ -3967,21 +3968,35 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   mesh(new T.SphereGeometry(0.06,8,6),C.gold,-0.12,1.3,-1.1,dLeaf,{cast:false}); box(0.08,0.16,0.14,C.gold,-0.12,1.12,-1.1,dLeaf,{cast:false}); // 門把在另一側（開門那一邊）
   box(0.02,0.36,0.66,C.woodD,-0.08,2.25,-0.65,dLeaf,{cast:false}); box(0.01,0.3,0.6,C.paperW,-0.095,2.25,-0.65,dLeaf,{cast:false}); // 門牌（空白，同導覽模式門牌不寫字）
   function doorUpdate(t){ if(groups.door) groups.door.visible=false; var u=Math.max(0,Math.min(1,(t-DOPEN[0])/(DOPEN[1]-DOPEN[0]))); dLeaf.rotation.y=DMAX*Math.PI/180*u*u*(3-2*u); }
+  // ── 筆電螢幕亮起（12-26 第五輪，只在導覽模式）：坐定後主桌筆電由暗轉亮，顯示簡單桌面（平塗色塊：底色、幾個圖示、一個視窗、工作列；不放任何真實介面）再開始地球儀字卡 ──
+  var SCR=[17.1,17.7]; // 亮起時間（秒）
+  var sG=new T.Group(); sG.position.set(DESK.x+0.198,1.2,DESK.z-0.3); sG.rotation.z=0.22; tg.add(sG); // 貼在原本筆電螢幕前方（同傾角）
+  var sF=new T.Group(); sF.rotation.y=-Math.PI/2; sG.add(sF); // 平面朝 -x（坐的人）；本地 x＝畫面右（世界 +z）
+  var sBg=new T.MeshBasicMaterial({color:C.scrBg}), sOff=new T.Color(C.scrBg), sOn=new T.Color('#8fb0c4'), sParts=[];
+  mesh(new T.PlaneGeometry(0.39,0.25),sBg,0,0,0,sF,{cast:false,recv:false});
+  function sRect(w,h,x,y,c){ var m=new T.MeshBasicMaterial({color:c,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(w,h),m,x,y,0.001,sF,{cast:false,recv:false}); sParts.push(m); }
+  sRect(0.39,0.022,0,-0.114,'#e9e4da'); // 工作列
+  [['#f1d38a',-0.03],['#c98f7a',0.0],['#a9c79a',0.03]].forEach(function(b){ sRect(0.016,0.012,b[1],-0.114,b[0]); }); // 工作列圖示
+  [['#f4f1ec',0.075],['#e6c37a',0.035],['#9fbf97',-0.005],['#d99a83',-0.045]].forEach(function(b){ sRect(0.026,0.026,-0.16,b[1],b[0]); }); // 桌面左側圖示
+  sRect(0.2,0.13,0.04,0.015,'#f4f1ec'); sRect(0.2,0.02,0.04,0.07,'#d8d2c6'); // 一個開著的視窗（標題列）
+  [0.035,0.012,-0.011].forEach(function(y,i){ sRect(0.15-i*0.03,0.008,0.015-i*0.015,y,'#c9c2b5'); }); // 視窗裡幾行灰條（不寫字）
+  function screenUpdate(t){ var u=Math.max(0,Math.min(1,(t-SCR[0])/(SCR[1]-SCR[0]))); u=u*u*(3-2*u); sBg.color.copy(sOff).lerp(sOn,u);
+    var v=Math.max(0,Math.min(1,(t-SCR[1]+0.2)/0.4)); sParts.forEach(function(m){ m.opacity=v; m.visible=v>0.001; }); }
   // 寵物固定腳本：開場在臥室（第一隻趴在床上身旁、第二隻床尾、第三隻坐墊）；第一隻在鏡頭起身離開後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
-  var PEV=[{t:7.0, i:0, x:-2.0, z:0.0}, {t:33.3, i:0, x:8.0, z:4.75}], pe=0;
+  var PEV=[{t:7.0, i:0, x:-2.0, z:0.0}, {t:38.0, i:0, x:8.0, z:4.75}], pe=0;
   var BESIDE={id:'tourbed',name:'',x:BEDR.x-0.7,y:0.8,z:-3.3,ry:0.9,area:REST.bedfoot.area,drop:'all'}; // 床上、躺著的人左手邊（床左半）
   function petsInit(){ var S=[BESIDE, REST.bedfoot, REST.cushion];
     PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
       rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
   var started=false, lastT=0;
-  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[14.2,31.0], shelf:[32.7,36.5], door:[48.9,50.0]},
+  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[18.3,35.1], shelf:[36.7,38.3], door:[49.4,50.0]},
     start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
     frame:function(t,dry){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t; // dry＝只推進時間與狀態、不畫（導覽頁拖進度列時快轉用）
       while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
       lastInteract=performance.now()-PET_AUTO_MS-500; // 寵物保持呼吸與照腳本走路，但不自己亂跑（不發起隨機走動／玩耍）
       TC.advanceTo(t*1000);
       lastInteract=performance.now()-PET_AUTO_MS-500;
-      place(t); globeUpdate(t); doorUpdate(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
+      place(t); globeUpdate(t); doorUpdate(t); screenUpdate(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
       if(!dry) realRender(scene,tcam); return canvas; },
     islands:function(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, short:s.short||s.name, url:s.url, mx:s.mx, my:s.my}; }); }, // 小島段（P3）：已解鎖的島（同大門 islandOpen／GROW，唯讀）
     mapSVG:function(){ imapBuild(); var g=IMAP.svg.cloneNode(true), cs=getComputedStyle(document.documentElement), F='"PingFang TC","Microsoft JhengHei",sans-serif'; // 小島段轉場用：大門小地圖原樣輸出成獨立 SVG（CSS 變數換成實際色）
