@@ -3995,26 +3995,34 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var phBody=new T.MeshLambertMaterial({color:'#2b2e32'}), PW=0.074, PHh=0.152, PR=0.011, PD=0.009; // 低多邊形圓角黑框（中間兩塊方塊＋四角圓柱）
   box(PW,PHh-2*PR,PD,phBody,0,0,0,PHB,{cast:false,recv:false}); box(PW-2*PR,PHh,PD,phBody,0,0,0,PHB,{cast:false,recv:false});
   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(c){ cyl(PR,PR,PD,8,phBody,c[0]*(PW/2-PR),c[1]*(PHh/2-PR),0,PHB,{cast:false,recv:false,rx:Math.PI/2}); });
-  var phTex=canvasTex(320,672,function(g,w,h){ // 手機畫面：平塗色塊（不用漸層），只有 Sleep／Combat 兩個標題字，無任何數值
+  var phTex=canvasTex(640,1344,function(g,w,h){ // 手機畫面（12-27 第八輪：使用者要「直接代入數字，假的也無妨，但不要只有方塊」）：仿 Sleep Dashboard 版面，數字全部是寫死的假值（不讀任何資料）；平塗不用漸層；畫布 640×1344，以 320×672 邏輯座標繪製
+    g.scale(2,2); w=320; h=672; var F=function(wt,px){ return wt+' '+px+'px '+FONT; };
     g.fillStyle='#2b2e32'; g.fillRect(0,0,w,h);
     function rr(x,y,ww,hh,r,c){ g.fillStyle=c; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath(); g.fill(); }
+    function tx(s,x,y,f,c,al){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; g.fillText(s,x,y); }
     rr(0,0,w,h,34,'#ede9e3'); rr(118,14,84,22,11,'#2b2e32'); // 底色（CC 暖米）＋上方鏡頭膠囊
-    rr(16,58,288,286,20,'#f4f1ec'); rr(16,360,288,296,20,'#f4f1ec'); // 兩張卡片
-    g.fillStyle='#28261f'; g.font='600 30px '+FONT; g.textBaseline='alphabetic'; g.fillText('Sleep',34,100); g.fillText('Combat',34,404);
-    // 睡眠分期圖（仿 Sleep Dashboard：清醒／REM／核心／深睡四列，色同 sleep_dashboard_v3_live.html）
-    var SC={awake:'#b08d62', rem:'#8b7898', core:'#5e8f7e', deep:'#5c7a96'}, ROW={awake:0, rem:1, core:2, deep:3}, x0=34, x1=286, y0=122, rh=36;
-    g.fillStyle='#e4dfd6'; for(var r=0;r<4;r++) g.fillRect(x0,y0+r*rh+rh/2-1,x1-x0,2); // 四列底線
-    var SEQ=[['core',5],['deep',8],['core',6],['rem',4],['core',7],['deep',5],['core',5],['awake',1],['core',6],['rem',6],['core',7],['deep',2],['core',5],['rem',8],['awake',1],['core',5],['rem',7],['awake',2]], tot=0, xx=x0;
-    SEQ.forEach(function(s){ tot+=s[1]; });
-    SEQ.forEach(function(s){ var ww=(x1-x0)*s[1]/tot; g.fillStyle=SC[s[0]]; g.fillRect(xx,y0+ROW[s[0]]*rh+4,Math.max(2,ww),rh-8); xx+=ww; });
-    xx=x0; [['deep',20],['core',46],['rem',25],['awake',9]].forEach(function(s){ var ww=(x1-x0)*s[1]/100; g.fillStyle=SC[s[0]]; g.fillRect(xx,286,ww-3,22); xx+=ww; }); // 下方比例橫條（示意比例）
-    // 戰力：一週折線＋右上分數圓環（都不寫數字）
-    var cx=246, cy=394, cr=26; g.lineWidth=9; g.strokeStyle='#ddd7ce'; g.beginPath(); g.arc(cx,cy,cr,0,Math.PI*2); g.stroke();
-    g.strokeStyle='#5e8f7e'; g.beginPath(); g.arc(cx,cy,cr,-Math.PI/2,-Math.PI/2+Math.PI*2*0.72); g.stroke();
-    g.fillStyle='#e4dfd6'; for(r=0;r<4;r++) g.fillRect(x0,452+r*52,x1-x0,2); // 格線
-    var PT=[0.42,0.55,0.48,0.66,0.6,0.78,0.72], px=function(i){ return x0+8+(x1-x0-16)*i/(PT.length-1); }, py=function(v){ return 610-v*150; };
-    g.strokeStyle='#5c7a96'; g.lineWidth=6; g.lineJoin='round'; g.beginPath(); PT.forEach(function(v,i){ if(i) g.lineTo(px(i),py(v)); else g.moveTo(px(i),py(v)); }); g.stroke();
-    g.fillStyle='#5c7a96'; PT.forEach(function(v,i){ g.beginPath(); g.arc(px(i),py(v),i===PT.length-1?9:6,0,Math.PI*2); g.fill(); });
+    rr(12,48,296,338,18,'#f4f1ec'); rr(12,396,296,264,18,'#f4f1ec'); // 兩張卡片
+    g.textBaseline='alphabetic';
+    // ── Sleep 卡：總時數、入睡／起床、分期時間軸（有時間刻度）、各階段分鐘數（假值：各階段加總＝總時數 432 分）
+    tx('Sleep',26,82,F(700,24),'#28261f'); tx('昨晚',294,82,F(600,16),'#7a7570','right');
+    tx('7h 12m',26,134,F(700,44),'#28261f'); tx('23:48 入睡',294,114,F(600,16),'#55514a','right'); tx('07:00 起床',294,136,F(600,16),'#55514a','right');
+    var SC={awake:'#b08d62', rem:'#8b7898', core:'#5e8f7e', deep:'#5c7a96'}, ROW={awake:0, rem:1, core:2, deep:3}, NM={deep:'深睡',rem:'REM',core:'核心',awake:'清醒'}, x0=26, x1=294, y0=152, rh=24, T0=23*60+48;
+    var SEQ=[['core',15],['deep',30],['core',25],['rem',12],['core',30],['deep',20],['core',25],['awake',5],['core',30],['rem',22],['core',35],['deep',15],['core',30],['rem',28],['awake',6],['core',32],['rem',32],['awake',10],['core',30]], tot=0, sum={deep:0,rem:0,core:0,awake:0}, xx=x0;
+    SEQ.forEach(function(s){ tot+=s[1]; sum[s[0]]+=s[1]; }); // tot＝432（7h 12m）
+    g.fillStyle='#e4dfd6'; for(var r=0;r<4;r++) g.fillRect(x0,y0+r*rh+rh/2-1,x1-x0,2); // 四列底線（上到下：清醒／REM／核心／深睡）
+    SEQ.forEach(function(s){ var ww=(x1-x0)*s[1]/tot; g.fillStyle=SC[s[0]]; g.fillRect(xx,y0+ROW[s[0]]*rh+3,Math.max(2,ww),rh-6); xx+=ww; });
+    g.fillStyle='#b9b2a6'; [0,2,4,6].forEach(function(hh){ var m=(hh*60+24*60-T0)%(24*60), x=x0+(x1-x0)*m/tot; g.fillRect(x-0.75,y0+4*rh+2,1.5,6); tx(('0'+hh).slice(-2)+':00',x,y0+4*rh+24,F(600,13),'#7a7570','center'); }); // 時間刻度
+    [['deep',0,0],['rem',1,0],['core',0,1],['awake',1,1]].forEach(function(a){ var cx=26+a[1]*138, cy=300+a[2]*36, m=sum[a[0]], s=(m>=60?Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+'m':m+'m');
+      rr(cx,cy-13,14,14,3,SC[a[0]]); tx(NM[a[0]],cx+20,cy,F(600,15),'#55514a'); tx(s,cx+128,cy,F(700,16),'#28261f','right'); });
+    tx('效率 95%',26,372,F(600,14),'#7a7570'); tx('深睡占比 15%',294,372,F(600,14),'#7a7570','right'); // 睡眠 411／432 分、深睡 65／432 分
+    // ── Combat 卡：戰力分數圓環（中心數字）、一週折線（星期標籤＋各日分數）
+    tx('Combat',26,430,F(700,24),'#28261f'); tx('今日戰力',26,454,F(600,15),'#7a7570');
+    var cx=254, cy=440, cr=30; g.lineWidth=8; g.strokeStyle='#ddd7ce'; g.beginPath(); g.arc(cx,cy,cr,0,Math.PI*2); g.stroke();
+    g.strokeStyle='#5e8f7e'; g.beginPath(); g.arc(cx,cy,cr,-Math.PI/2,-Math.PI/2+Math.PI*2*0.82); g.stroke(); tx('82',cx,cy+9,F(700,26),'#28261f','center');
+    var PT=[68,74,71,79,76,85,82], DAY=['六','日','一','二','三','四','五'], px=function(i){ return 70+180*i/(PT.length-1); }, py=function(v){ return 616-(v-60)*4.2; };
+    g.fillStyle='#e4dfd6'; [60,70,80,90].forEach(function(v){ g.fillRect(x0,py(v),x1-x0,1.5); });
+    g.strokeStyle='#5c7a96'; g.lineWidth=4; g.lineJoin='round'; g.beginPath(); PT.forEach(function(v,i){ if(i) g.lineTo(px(i),py(v)); else g.moveTo(px(i),py(v)); }); g.stroke();
+    PT.forEach(function(v,i){ g.fillStyle='#5c7a96'; g.beginPath(); g.arc(px(i),py(v),i===PT.length-1?7:5,0,Math.PI*2); g.fill(); tx(String(v),px(i),py(v)-12,F(700,14),i===PT.length-1?'#28261f':'#55514a','center'); tx(DAY[i],px(i),642,F(600,14),'#7a7570','center'); });
   });
   mesh(new T.PlaneGeometry(PW-0.006,PHh-0.006), new T.MeshBasicMaterial({map:phTex}), 0, 0, PD/2+0.0005, PHB, {cast:false,recv:false}); // 螢幕（自發光，不受房間光影響）
   PHB.children.forEach(function(m){ m.userData.ph='P'; }); // 測試標記（phoneMask 用）：手機本體＋螢幕
@@ -4023,7 +4031,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   // 手機與雙手、前臂整組綁在一起，以眼睛為圓心往下轉出／轉入畫面（像低頭看膝上的手機再抬起），形狀角度全程不變；食指尖在手機上緣之上，所以手一定比手機先入鏡、後出鏡
   [-1,1].forEach(function(sx){ var h=new T.Group(); h.position.set(sx*(PW/2+0.002),-0.024,0); PHB.add(h); // 雙手握住手機中下段兩側
     var pm=box(0.02,0.07,0.02,phSkin,sx*0.006,0,-0.014,h,{cast:false,recv:false}); pm.rotation.z=sx*0.36; // 手掌（大半在手機背後，下緣往外斜、接前臂）
-    var th=box(0.011,0.032,0.008,phSkin,-sx*0.009,-0.014,PD/2+0.0045,h,{cast:false,recv:false}); th.rotation.z=sx*0.55; // 大拇指斜放在螢幕外緣
+    var th=box(0.011,0.032,0.008,phSkin,-sx*0.006,-0.046,PD/2+0.0045,h,{cast:false,recv:false}); th.rotation.z=sx*0.5; // 大拇指斜放在螢幕下角外緣（第八輪往下移，不擋螢幕上的數字）
     box(0.011,0.074,0.012,phSkin,-sx*0.0035,0.066,-0.008,h,{cast:false,recv:false}); // 食指沿手機側邊往上（在手機背後，只露出側緣約 4 mm）
     box(0.016,0.011,0.014,phSkin,-sx*0.003,PHh/2+0.024+0.004,-0.003,h,{cast:false,recv:false}); // 食指尖勾在手機上角
     h.traverse(function(m){ m.userData.ph=sx<0?'L':'R'; });
