@@ -3864,14 +3864,15 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     [7.8, -4.45, -0.9, -174, 0, EYE], [9.4, -4.78, 2.0, -180, 0, EYE], [10.4, -4.55, 3.75, -245, 0, EYE], // 走出臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)）
     [11.15, -3.4, 4.35, -305, -2, EYE], [12.15, -1.6, 4.3, -333, -4, EYE], [13.0, -0.15, 3.95, -348, -5, EYE], // 走廊往東：一進走廊就把視線轉向右前方的書房（越過矮牆看到書桌），弧線靠向書房門口
     [13.7, 0.62, 3.05, -358, -6, EYE], [14.8, 0.1, 1.25, -352, -9, EYE], [15.8, -0.6, -0.3, -318, -12, EYE],  // 從書房門口弧進書房，走到書桌椅旁（第七輪：走廊這段步速拉到峰值約 1.85 m/s，挪出手機的時間）
-    [16.7, -0.4, -1.05, -281, -11, 1.43], [17.5, -0.27, -1.3, -270, -9, SEAT], [17.9, -0.27, -1.3, -270, -9, SEAT], [19.1, -0.27, -1.3, -270, -9, SEAT], // 12-26 第五輪：轉身坐進書桌椅（眼高平順降到坐姿），坐定停一拍；筆電螢幕亮起（SCR）
-    [19.8, -0.27, -1.3, -228, -5, SEAT], [26.7, -0.27, -1.3, -227, -5, SEAT], [35.1, -0.27, -1.3, -226, -5, SEAT], [35.9, -0.27, -1.3, -226, -5, SEAT], // 坐著轉頭看右前方的地球儀（全球段 19.1～35.9 秒，字卡 19.6 起）
-    [36.8, -0.55, -0.85, -330, -2, 1.45], [37.7, -0.75, 0.15, -408, 3, EYE], [38.9, -0.75, 0.15, -445, 3, EYE], // 站起來、往左轉身看整面書架，視線一路往左掃（第五輪：不再往右滑回來）
-    [40.3, -0.1, 2.0, -560, 0, EYE], [41.45, 0.7, 3.8, -610, 0, EYE], [42.35, 2.2, 3.95, -640, 0, EYE],  // 繼續往左轉、出書房門口到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）
-    [43.25, 3.3, 2.9, -680, 0, EYE], [44.05, 4.3, 2.0, -690, 0, EYE], [45.35, 6.5, 1.95, -700, 0, EYE], // 客廳沿機能核北側往東（看廚房、窗、樹；第七輪：步速峰值約 1.85 m/s）
-    [46.25, 7.2, 2.2, -663, -6, EYE], [47.35, 7.2, 2.2, -659, -4, EYE],                                  // 出門前停下來看右牆掛鉤上的風衣
-    [48.2, 7.15, 3.3, -632, 0, EYE], [48.75, 7.1, 3.75, -630, 1, EYE], [49.25, 7.1, 3.75, -630, 1, EYE],  // 轉向大門、走到門前，門邊走近邊打開（DOPEN）
-    [50.0, 7.95, 4.05, -630, 1, EYE]                                                                     // 往門外的白光走出去（接出門雲霧；第五輪縮短近白畫面）
+    [16.7, -0.4, -1.05, -281, -11, 1.43], [17.5, -0.27, -1.3, -270, -9, SEAT], [17.9, -0.27, -1.3, -270, -9, SEAT], [19.5, -0.27, -1.3, -270, -9, SEAT], // 12-26 第五輪：轉身坐進書桌椅（眼高平順降到坐姿），坐定停一拍；筆電螢幕亮起（SCR）；第八輪：螢幕改成 Optimizer 畫面，亮著停留延長到約 1.5 秒
+    [20.2, -0.27, -1.3, -228, -5, SEAT], [27.1, -0.27, -1.3, -227, -5, SEAT], [35.5, -0.27, -1.3, -226, -5, SEAT], [36.3, -0.27, -1.3, -226, -5, SEAT], // 坐著轉頭看右前方的地球儀（全球段 19.5～36.3 秒，字卡 20.0 起）
+    [37.05, -0.5, -0.7, -200, -2, 1.45], [37.8, -0.58, 0.3, -122, 2, EYE], [38.45, -0.45, 0.85, -128, 2, EYE], // 12-27 第八輪（使用者：站起身不要繞一圈，起來往右看一眼書櫃就往外走）：站起朝書房門口，邊走邊往右看一眼高牆那面書櫃
+    [39.3, -0.1, 2.0, -185, 0, EYE], [40.55, 0.7, 3.8, -250, 0, EYE], [41.45, 2.2, 3.95, -280, 0, EYE],     // 轉回門口方向直接走出書房到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）；朝向角度從這裡起比第七輪少一整圈（360 度）
+    [42.35, 3.3, 2.9, -320, 0, EYE], [43.15, 4.3, 2.0, -330, 0, EYE], [44.45, 6.5, 1.95, -340, 0, EYE],    // 客廳沿機能核北側往東（看廚房、窗、樹）
+    [45.35, 7.2, 2.2, -303, -6, EYE], [45.85, 7.2, 2.2, -299, -4, EYE],                                  // 出門前停下來看右牆掛鉤上的風衣
+    [46.55, 7.72, 2.12, -277, -17, EYE], [47.55, 7.72, 2.12, -277, -17, EYE],                           // 第八輪：往前一步看風衣旁的斜背包，伸手拿起來往身側背上（BAG）
+    [48.55, 7.2, 3.3, -262, 0, EYE], [49.0, 7.1, 3.75, -270, 1, EYE], [49.25, 7.1, 3.75, -270, 1, EYE],   // 轉向大門、走到門前，門邊走近邊打開（DOPEN）
+    [50.0, 7.95, 4.05, -270, 1, EYE]                                                                     // 往門外走出去（第八輪：門外改成黑色、淡到黑，接出門轉場）
   ];
   var DUR=K[K.length-1][0];
   function hermite(i,c,u){ // 第 i 段、欄位 c、段內比例 u：時間不等距的 Catmull-Rom（停留點切線為 0）
@@ -3973,18 +3974,32 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   mesh(new T.SphereGeometry(0.06,8,6),C.gold,-0.12,1.3,-1.1,dLeaf,{cast:false}); box(0.08,0.16,0.14,C.gold,-0.12,1.12,-1.1,dLeaf,{cast:false}); // 門把在另一側（開門那一邊）
   box(0.02,0.36,0.66,C.woodD,-0.08,2.25,-0.65,dLeaf,{cast:false}); box(0.01,0.3,0.6,C.paperW,-0.095,2.25,-0.65,dLeaf,{cast:false}); // 門牌（空白，同導覽模式門牌不寫字）
   function doorUpdate(t){ if(groups.door) groups.door.visible=false; var u=Math.max(0,Math.min(1,(t-DOPEN[0])/(DOPEN[1]-DOPEN[0]))); dLeaf.rotation.y=DMAX*Math.PI/180*u*u*(3-2*u); }
-  // ── 筆電螢幕亮起（12-26 第五輪，只在導覽模式）：坐定後主桌筆電由暗轉亮，顯示簡單桌面（平塗色塊：底色、幾個圖示、一個視窗、工作列；不放任何真實介面）再開始地球儀字卡 ──
+  // ── 筆電螢幕亮起（12-26 第五輪，只在導覽模式）：坐定後主桌筆電由暗轉亮，顯示仿 Daily Optimizer 的畫面（第八輪改為代入假數字）再開始地球儀字卡 ──
   var SCR=[17.9,18.5]; // 亮起時間（秒）
   var sG=new T.Group(); sG.position.set(DESK.x+0.198,1.2,DESK.z-0.3); sG.rotation.z=0.22; tg.add(sG); // 貼在原本筆電螢幕前方（同傾角）
   var sF=new T.Group(); sF.rotation.y=-Math.PI/2; sG.add(sF); // 平面朝 -x（坐的人）；本地 x＝畫面右（世界 +z）
   var sBg=new T.MeshBasicMaterial({color:C.scrBg}), sOff=new T.Color(C.scrBg), sOn=new T.Color('#8fb0c4'), sParts=[];
   mesh(new T.PlaneGeometry(0.39,0.25),sBg,0,0,0,sF,{cast:false,recv:false});
-  function sRect(w,h,x,y,c){ var m=new T.MeshBasicMaterial({color:c,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(w,h),m,x,y,0.001,sF,{cast:false,recv:false}); sParts.push(m); }
-  sRect(0.39,0.022,0,-0.114,'#e9e4da'); // 工作列
-  [['#f1d38a',-0.03],['#c98f7a',0.0],['#a9c79a',0.03]].forEach(function(b){ sRect(0.016,0.012,b[1],-0.114,b[0]); }); // 工作列圖示
-  [['#f4f1ec',0.075],['#e6c37a',0.035],['#9fbf97',-0.005],['#d99a83',-0.045]].forEach(function(b){ sRect(0.026,0.026,-0.16,b[1],b[0]); }); // 桌面左側圖示
-  sRect(0.2,0.13,0.04,0.015,'#f4f1ec'); sRect(0.2,0.02,0.04,0.07,'#d8d2c6'); // 一個開著的視窗（標題列）
-  [0.035,0.012,-0.011].forEach(function(y,i){ sRect(0.15-i*0.03,0.008,0.015-i*0.015,y,'#c9c2b5'); }); // 視窗裡幾行灰條（不寫字）
+  // 12-27 第八輪（使用者：書房的 optimizer 意思一樣，代入數字，假的也無妨）：亮起後顯示仿 Daily Optimizer 的畫面（昨晚戰力、生理安全預算、戰術水管行程、完成率），數字全部是寫死的假值、不讀任何資料；平塗不用漸層
+  var optTex=canvasTex(1024,656,function(g){ g.scale(2,2); var w=512, h=328, F=function(wt,px){ return wt+' '+px+'px '+FONT; };
+    function rr(x,y,ww,hh,r,c){ g.fillStyle=c; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath(); g.fill(); }
+    function tx(s,x,y,f,c,al){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; g.fillText(s,x,y); }
+    g.textBaseline='alphabetic'; g.fillStyle='#ede9e3'; g.fillRect(0,0,w,h);
+    g.fillStyle='#f4f1ec'; g.fillRect(0,0,w,34); g.fillStyle='#ddd7ce'; g.fillRect(0,34,w,1.5);
+    tx('Daily Optimizer',14,24,F(700,19),'#28261f'); tx('今日模式  全力衝刺',498,23,F(600,14),'#55514a','right');
+    rr(10,44,166,116,10,'#f4f1ec'); tx('昨晚戰力',22,66,F(600,14),'#7a7570'); tx('82',22,134,F(700,62),'#28261f'); tx('/ 100',104,134,F(600,15),'#7a7570'); // 與起床手機畫面同一個假值
+    rr(10,168,166,150,10,'#f4f1ec'); tx('生理安全預算',22,190,F(600,14),'#7a7570'); tx('6.5 CP',22,224,F(700,28),'#28261f');
+    rr(22,238,142,12,6,'#ddd7ce'); rr(22,238,142*4.0/6.5,12,6,'#5e8f7e'); tx('已排 4.0',22,270,F(600,13),'#55514a'); tx('剩 2.5',164,270,F(600,13),'#55514a','right');
+    tx('今日體感',22,302,F(600,13),'#7a7570'); tx('狀態不錯',164,302,F(700,14),'#28261f','right');
+    rr(186,44,316,274,10,'#f4f1ec'); tx('戰術水管',198,68,F(700,16),'#28261f'); tx('5 項',490,68,F(600,13),'#7a7570','right');
+    [['09:00','深度工作','2.0 CP','#5c7a96',1],['11:00','週會','0.5 CP','#b08d62',1],['13:30','英文練習','0.8 CP','#8b7898',1],['15:30','求職整理','1.2 CP','#5e8f7e',0],['17:30','運動','－','#c98f7a',0]].forEach(function(a,i){ var y=80+i*38;
+      rr(196,y,296,32,7,'#ebe6de'); g.fillStyle=a[3]; g.fillRect(196,y,6,32);
+      tx(a[0],212,y+21,F(600,13),'#7a7570'); tx(a[1],260,y+22,F(700,15),'#28261f'); tx(a[2],412,y+21,F(600,13),'#55514a','right');
+      rr(420,y+7,62,18,9,a[4]?'#5e8f7e':'#ddd7ce'); tx(a[4]?'完成':'待辦',451,y+20,F(700,12),a[4]?'#f4f1ec':'#55514a','center'); });
+    tx('完成率',198,290,F(600,13),'#7a7570'); tx('3 / 5　60%',490,290,F(700,14),'#28261f','right');
+    rr(198,298,292,10,5,'#ddd7ce'); rr(198,298,292*0.6,10,5,'#5e8f7e');
+  });
+  var optM=new T.MeshBasicMaterial({map:optTex,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(0.39,0.25),optM,0,0,0.001,sF,{cast:false,recv:false}); sParts.push(optM);
   function screenUpdate(t){ var u=Math.max(0,Math.min(1,(t-SCR[0])/(SCR[1]-SCR[0]))); u=u*u*(3-2*u); sBg.color.copy(sOff).lerp(sOn,u);
     var v=Math.max(0,Math.min(1,(t-SCR[1]+0.2)/0.4)); sParts.forEach(function(m){ m.opacity=v; m.visible=v>0.001; }); }
   // ── 起床看手機（12-27 第七輪，只在導覽模式）：坐到床緣後雙手拿起手機、低頭看一下睡眠／戰力示意圖再放下 ──
@@ -4044,13 +4059,13 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     PH.visible=k>0.001; if(!PH.visible) return; PH.position.copy(tcam.position); PH.quaternion.copy(tcam.quaternion);
     PHin.rotation.x=-PHDN*(1-k); PHW.rotation.x=-PHTL*(1-k); } // 以眼睛為圓心整組轉入／轉出畫面下緣
   // 寵物固定腳本：開場在臥室（第一隻趴在床上身旁、第二隻床尾、第三隻坐墊）；第一隻在鏡頭起身離開後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
-  var PEV=[{t:8.6, i:0, x:-2.0, z:0.0}, {t:38.7, i:0, x:8.0, z:4.75}], pe=0; // 第七輪隨鏡頭時間軸順延（原 7.0、38.0）
+  var PEV=[{t:8.6, i:0, x:-2.0, z:0.0}, {t:37.9, i:0, x:8.0, z:4.75}], pe=0; // 第七輪隨鏡頭時間軸順延（原 7.0、38.0）；第八輪出書房不繞圈、第二筆提早到 37.9
   var BESIDE={id:'tourbed',name:'',x:BEDR.x-0.7,y:0.8,z:-3.3,ry:0.9,area:REST.bedfoot.area,drop:'all'}; // 床上、躺著的人左手邊（床左半）
   function petsInit(){ var S=[BESIDE, REST.bedfoot, REST.cushion];
     PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
       rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
   var started=false, lastT=0;
-  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[19.1,35.9], shelf:[37.5,39.0], door:[49.45,50.0]},
+  window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{globe:[19.5,36.3], shelf:[37.05,38.45], door:[49.45,50.0]},
     start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
     frame:function(t,dry){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t; // dry＝只推進時間與狀態、不畫（導覽頁拖進度列時快轉用）
       while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
