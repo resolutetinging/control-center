@@ -4145,7 +4145,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   place(CUP[1]); tcam.updateMatrixWorld(true); // 握住那一格的鏡頭（此時鏡頭靜止）→ 杯子在鏡頭座標系裡的位置
   var cpG0=tcam.worldToLocal(new T.Vector3(CUPW.x,CUPW.y,CUPW.z)), cpQ0=tcam.quaternion.clone().invert(); // 握住時（＝放回時）的鏡頭座標姿勢
   var CPM={x:0.0, y:-0.19, z:-0.23, tilt:0.62}, cpG1=new T.Vector3(CPM.x,CPM.y,CPM.z), cpQ1=new tcam.quaternion.constructor().setFromEuler(new tcam.rotation.constructor(CPM.tilt,0,0)); // 嘴邊：杯子在下巴前方、杯口朝臉傾斜約 34 度，只露出上半（杯緣與咖啡）在畫面下方
-  var cpSkin=new T.MeshLambertMaterial({color:SKIN.c, emissive:SKIN.e}), cpSleeve=new T.MeshLambertMaterial({color:C.blue, emissive:'#22282e'}), cpUp=new T.Vector3(0,1,0), cpArms=[];
+  var SKINC={c:'#c8a387', e:'#8c7258'}, cpSkin=new T.MeshLambertMaterial({color:SKINC.c, emissive:SKINC.e}), cpSleeve=new T.MeshLambertMaterial({color:C.blue, emissive:'#22282e'}), cpUp=new T.Vector3(0,1,0), cpArms=[]; // SKINC：喝咖啡段手掌朝上受光較多，底色比 SKIN 暗一點，畫面上與手機段、背包段同色（平均約 RGB 222,180,145）
   [-1,1].forEach(function(sx){ var h=new T.Group(); CPgrip.add(h);
     if(sx>0){ box(0.024,0.075,0.06,cpSkin,0.092,0.05,0.004,h,{cast:false,recv:false}); // 右手：手掌在杯把外側
       box(0.05,0.022,0.05,cpSkin,0.068,0.03,0.0,h,{cast:false,recv:false}); // 食指與中指穿過杯把
