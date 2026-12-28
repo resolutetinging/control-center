@@ -367,16 +367,29 @@ function globeOverlay(ctx,t,tour){
     ctx.fillStyle='#55514a';fitText(ctx,c.sub,x+w/2,PY+290+dy,w-104,36);
   });
 }
+// ── 開場睜眼（12-28 第十輪；使用者：影片一開頭做成比較像張開眼的感覺）：黑畫面中上下兩片眼皮從中間往上下打開，半開、眨一下、再完全睜開；
+// 眼皮是平塗弧形（二次曲線），邊緣用多層半透明同形狀疊出柔邊（不用漸層）；同時畫面由模糊轉清楚、由暗轉亮。時間與數值為 Claude 自訂
+var EYE={end:1.7, K:[[0,0],[0.15,0],[0.5,0.42],[0.62,0.42],[0.78,0.05],[0.86,0.05],[1.6,1]], BLUR:[[0,16],[0.6,11],[1.7,0]], DIM:[[0,0.6],[1.6,0]]};
+function eyeKey(K,t){if(t<=K[0][0])return K[0][1];for(var i=0;i<K.length-1;i++)if(t<K[i+1][0]){var u=ez((t-K[i][0])/(K[i+1][0]-K[i][0]));return K[i][1]+(K[i+1][1]-K[i][1])*u;}return K[K.length-1][1];}
+function eyeLid(ctx,hc,up){ // hc＝眼睛中央離畫面中線的距離；up＝上眼皮（否則下眼皮，上下對稱）
+  var yc=H/2-hc,ys=H/2-hc*0.55,s=up?1:-1,y0=up?0:H,i,d;
+  function path(off){var a=H/2-s*(H/2-ys)+s*off,c=H/2-s*(H/2-(2*yc-ys))+s*off;ctx.beginPath();ctx.moveTo(-10,y0);ctx.lineTo(W+10,y0);ctx.lineTo(W+10,a);ctx.quadraticCurveTo(W/2,c,-10,a);ctx.closePath();ctx.fill();}
+  ctx.fillStyle='#000';ctx.globalAlpha=1;path(-36);for(i=1;i<=9;i++){d=-36+i*8;ctx.globalAlpha=0.24;path(d);}ctx.globalAlpha=1;}
+function eyeLids(ctx,t){
+  var dm=eyeKey(EYE.DIM,t),o=eyeKey(EYE.K,t);
+  ctx.save();if(dm>0){ctx.globalAlpha=dm;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);}
+  if(o<1){var hc=2100*Math.pow(Math.max(0,o),1.7)-40;/* 閉眼時上下眼皮重疊，柔邊不在中線留一條縫 */eyeLid(ctx,hc,true);eyeLid(ctx,hc*0.92,false);}
+  ctx.restore();}
 function overlay(ctx,t,tour){
   var dr=tour.marks.door,a;
   globeOverlay(ctx,t,tour);
-  if(t<0.8){ctx.save();ctx.globalAlpha=1-ez(t/0.8);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}            // 開場由黑淡入
+  if(t<EYE.end)eyeLids(ctx,t);                                                                                               // 開場睜眼（12-28 第十輪取代原本 0.8 秒黑淡入）
   a=ez((t-dr[0])/(dr[1]-dr[0]));if(a>0){ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();} // 走出大門淡到黑（12-27 第八輪由白光改黑）
 }
 function compose(ctx,tour,t){
-  var cv=tour.frame(t);
-  ctx.fillStyle='#cfe2ee';ctx.fillRect(0,0,W,H);
-  ctx.drawImage(cv,0,0,W,H);
+  var cv=tour.frame(t),bl=t<EYE.end?eyeKey(EYE.BLUR,t):0;
+  ctx.fillStyle=bl>0?'#000':'#cfe2ee';ctx.fillRect(0,0,W,H);
+  if(bl>0.05){ctx.save();ctx.filter='blur('+bl.toFixed(2)+'px)';ctx.drawImage(cv,0,0,W,H);ctx.restore();}else ctx.drawImage(cv,0,0,W,H); // 剛睜眼的模糊（canvas filter，逐格固定值，可重現）
   overlay(ctx,t,tour);
 }
 /* ── 暗房曬繩段（P4）：紅色安全燈下一條橫拉的繩子，照片用木夾掛著；鏡頭沿繩往右滑，每到一張就從白紙慢慢顯影成照片，下方印月份
