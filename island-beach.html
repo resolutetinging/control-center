@@ -862,14 +862,17 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   // 12-28 第十一輪（使用者：書從躺椅移到旁邊小桌子上）：導覽中躺椅上一律沒有書、也沒有收書的動作；書從頭到尾闔著平放在躺椅旁的木箱上（同一般模式沒有在讀的書時的擺法，只放這一本、不和杯子重疊）；
   // 一般模式不變（有在讀的書時仍攤開在躺椅上、點書看書名）
   function tourBook(){ if(bookOpen) bookOpen.visible=false; if(bookClosed) bookClosed.visible=true; }
+  // 12-28 第十二輪（使用者：多看幾秒沙灘海浪的來回）：段長 7.7→11.7 秒（導覽頁 ISL_PLUS），多出的 4 秒全部給坐著看海；
+  // 一般模式浪一個來回 9 秒，坐著約 6.7 秒只看得到半個來回，導覽中改成每 TWAVE.P 秒一個來回（上沖 TWAVE.R、退回 TWAVE.F，幅度不變），並把浪的時鐘起點對齊成坐定時剛好開始上沖，坐著看得到兩次拍上岸又退回。數值為 Claude 自訂
+  var TWAVE={P:3.3, R:1.4, F:1.9, t0:1.5}; WAVE.P=TWAVE.P; WAVE.R=TWAVE.R; WAVE.F=TWAVE.F;
   var SEAT_Z=CHAIR.z+0.75, SEAT_E=1.0; // 半躺：頭靠在躺椅靠背前（靠背在眼高處約 z 5.5），眼高 1.0 m＝椅面 0.34＋半躺時頭高約 0.66（Claude 自訂）
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
-    keys:[[0,3.0,3.5,-96,-4,1.5],[3.6,0.2,3.8,-92,-7,1.5],[4.6,-0.4,3.72,-70,-16,1.5],[5.4,-1.05,4.25,-20,-18,1.3],[6.3,CHAIR.x,SEAT_Z,9,-7,SEAT_E],[7.3,CHAIR.x,SEAT_Z,13,-3,SEAT_E],[10,CHAIR.x,SEAT_Z,19,-2,SEAT_E]], // 從右邊沿沙灘走到躺椅前端（避開木箱）→ 轉身面海坐下半躺（每格都寫眼高，避免坐下時眼高跳變） → 平視海平線與夕陽（太陽約在朝向 18 度、仰角 2 度），最後緩慢往右微搖
+    keys:[[0,3.0,3.5,-96,-4,1.5],[2.77,0.2,3.8,-92,-7,1.5],[3.54,-0.4,3.72,-70,-16,1.5],[4.16,-1.05,4.25,-20,-18,1.3],[4.85,CHAIR.x,SEAT_Z,9,-7,SEAT_E],[5.62,CHAIR.x,SEAT_Z,12,-3,SEAT_E],[8.7,CHAIR.x,SEAT_Z,15,-2.6,SEAT_E],[11.7,CHAIR.x,SEAT_Z,18,-2.2,SEAT_E]], // 從右邊沿沙灘走到躺椅前端（避開木箱）→ 轉身面海坐下半躺（每格都寫眼高，避免坐下時眼高跳變） → 平視海平線與夕陽（太陽約在朝向 18 度、仰角 2 度），看海浪來回，緩慢往右微搖；第十二輪：秒數改以 11.7 秒為底（走路與坐下時間同第十一輪的 7.7 秒版，坐著由約 2.9 秒加長到約 6.9 秒）
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     post:function(t,p){ var c=window.__tour.camera; if(disc.visible){ disc.lookAt(c.position); discHalo.lookAt(c.position); }
       tourBook(); },
-    start:function(){ tourBook(); },
+    start:function(){ tourBook(); SIMT=TWAVE.t0; PETS.forEach(function(p){ p.homeTries=99; }); }, // 第十二輪：寵物待在開場位置（不走回各自的家；原本約 6 秒時柴犬會走到躺椅正前方擋住海浪）
     hit:function(x,z){ if(Math.abs(x-CHAIR.x)<CHAIR.w/2+0.3 && Math.abs(z-CHAIR.z)<CHAIR.l/2+0.3) return ''; return STAND.standable(x,z,0.25) ? '' : 'block'; } }); // 坐上躺椅：躺椅本身與貼近躺椅坐下的那一步（外擴 0.3 m）不算碰撞
 })(); }
 })();
