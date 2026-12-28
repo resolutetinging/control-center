@@ -1372,7 +1372,7 @@ var ENTRY={x0:6.73, z0:3.05}; // v1.7 玄關：左緣＝機能核東牆（實牆
 var CORE={x0:4.8, x1:6.73, z0:2.6, zm:3.6, z1:D/2, wcDoor:[3.65,4.45], stDoor:[2.65,3.55]}; // v1.7 機能核：後段儲藏室（z0～zm）、前段客化妝室（zm～z1，含淋浴）；四面牆全高（v1.7.1，同 TW.h，擋視線時各自淡出）；化妝室口袋拉門在西側、儲藏室隱藏門在東側（玄關）
 var SHOE={x0:6.85, x1:7.95, z0:4.95, z1:D/2, h:3.0}; // v1.7 玄關高鞋櫃：進門右手邊、貼前方落地窗；中下層放鞋、上層放包；避開大門門片掃過範圍
 var HOOK={z:1.6}; // v1.7 掛鉤＋風衣：明信片串正下方（右牆）
-var BAGP={x:W/2-0.07, y:1.32, z:HOOK.z+0.42}; // 12-27 斜背包（包身中心）：掛在風衣右邊多加的一支掛鉤上（右牆，靠大門那一側）
+var BAGP={x:W/2-0.1, y:1.42, z:HOOK.z+0.42}; // 12-27 背包（包身中心）：掛在風衣右邊多加的一支掛鉤上（右牆，靠大門那一側）；12-28 第九輪斜背包改後背包（提把掛在掛鉤上）
 var WARD={x0:-W/2, x1:-7.64, z0:-D/2, z1:-2.85, h:3.0}; // v1.7 臥室高衣櫃：左牆後段（深 0.6 m、長 1.86 m、高 2.1 m，內掛長大衣）；跟著左牆一起淡出
 var DRESS={x0:-W/2, x1:-7.95, z0:-2.82, z1:-1.57}; // v1.7 梳妝台：緊接衣櫃前方（長 1.25≈0.88 m，左牆扣掉衣櫃與沙發後放得下的長度）；鏡子掛在左牆
 var BWIN={x:-5.5, y:WIN.y, w:3.1, h:WIN.h}; // v1.7.1 臥室對外窗：高度、離地同客廳窗（WIN.h／WIN.y）；寬度取後牆在衣櫃與高牆之間放得下的最大值（加窗簾），窗景與客廳共用同一張貼圖（裁切中段，不變形）
@@ -1583,10 +1583,13 @@ function clockUpdate(){ if(!clockCv) return; var d=new Date(), m=d.getHours()*60
   c.fillStyle='#9fe0b8'; c.font='bold 76px Menlo, Consolas, "Courier New", monospace'; c.textAlign='center'; c.textBaseline='middle';
   c.fillText((hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm, w/2, h/2+4);
   if(clockTex) clockTex.needsUpdate=true; }
-// 12-27 斜背包（低多邊形：包身、蓋口、釦、背帶）：本地座標以包身中心為原點，x＝離牆方向的反向（正面朝 -x、朝屋內），z 沿牆；只用房間既有顏色（rust 包身、woodD 蓋口與背帶、metalD 釦），一般模式攤平進 decor 跟同色零件合併，不加 draw call
+// 12-28 第九輪（使用者：包包改後背包）後背包（低多邊形：包身、頂蓋、前袋、拉鍊頭、兩條肩帶、頂部提把）：本地座標以包身中心為原點，正面朝 -x（朝屋內）、背面（肩帶）貼牆，z 沿牆；
+// 只用房間既有顏色（rust 包身、woodD 頂蓋／前袋／肩帶／提把、metalD 拉鍊頭），一般模式攤平進 decor 跟同色零件合併，不加 draw call
 function bagParts(g){ var nc={cast:false};
-  box(0.07,0.2,0.26,C.rust,0,0,0,g); box(0.012,0.13,0.272,C.woodD,-0.04,0.04,0,g,nc); box(0.008,0.035,0.04,C.metalD,-0.047,-0.02,0,g,nc); // 包身、蓋口、釦
-  [-1,1].forEach(function(k){ var dz=k*0.12, L=Math.hypot(0.6-0.1,dz); box(0.012,L,0.026,C.woodD,0,0.1+(0.6-0.1)/2,dz/2,g,{cast:false,rx:-k*Math.atan2(0.12,0.5)}); }); } // 背帶：從包身上緣兩端往上收到掛鉤（倒 V）
+  box(0.15,0.42,0.3,C.rust,0,0,0,g); box(0.16,0.05,0.31,C.woodD,-0.003,0.2,0,g,nc); // 包身、頂蓋
+  box(0.045,0.19,0.23,C.woodD,-0.095,-0.08,0,g,nc); box(0.01,0.03,0.02,C.metalD,-0.12,0.02,0.06,g,nc); box(0.01,0.03,0.02,C.metalD,-0.088,0.16,-0.08,g,nc); // 前袋、拉鍊頭
+  [-1,1].forEach(function(k){ box(0.022,0.36,0.055,C.woodD,0.086,0.0,k*0.085,g,{cast:false,rx:k*0.06}); box(0.03,0.05,0.06,C.woodD,0.09,-0.2,k*0.1,g,nc); // 兩條肩帶（貼牆的背面）＋下端扣座
+    box(0.02,0.075,0.016,C.woodD,0,0.255,k*0.045,g,nc); }); box(0.02,0.016,0.106,C.woodD,0,0.293,0,g,nc); } // 頂部提把（掛在掛鉤上）
 function buildApartment(){
   // L 型廚房：後牆檯面（左端冰箱＝Renewable、檯面上手沖用具＝Refueler、氣炸鍋）＋右端往前伸的中島（吧台椅在外側）
   box(2.9,0.88,0.7,C.base,3.95,0.44,-5.15,decor); box(2.95,0.05,0.74,C.woodL,3.95,0.9,-5.15,decor);
@@ -1682,8 +1685,8 @@ function buildApartment(){
     box(0.03,0.17,0.17,C.tan,fx-0.01,1.67,cz-0.13,decor,nc); // 胸前擋雨片（單側）
     box(0.165,0.06,0.53,C.wood,cx,1.3,cz,decor,nc); box(0.02,0.08,0.07,C.woodD,fx-0.012,1.3,cz+0.06,decor,nc); box(0.02,0.2,0.05,C.wood,fx-0.014,1.19,cz+0.1,decor,nc); // 腰帶、釦環、垂下的帶尾
     box(0.01,0.56,0.012,C.woodD,fx-0.006,0.99,cz+0.06,decor,nc); })(); // 前襟（下襬開口線）
-  box(0.04,0.05,0.1,C.metalD,W/2-0.03,1.95,BAGP.z,decor,{cast:false}); box(0.1,0.03,0.03,C.metalD,W/2-0.07,1.92,BAGP.z,decor,{cast:false}); // 12-27 斜背包的掛鉤（風衣右邊）
-  if(!(q.get('tour')==='1' && window.__tourClock)){ var bg0=new T.Group(); bg0.position.set(BAGP.x,BAGP.y,BAGP.z); bagParts(bg0); flatInto(bg0,decor); } // 斜背包；回顧導覽模式改由導覽區塊建立（拿起來後要能消失）
+  box(0.04,0.05,0.1,C.metalD,W/2-0.03,1.75,BAGP.z,decor,{cast:false}); box(0.1,0.03,0.03,C.metalD,W/2-0.07,1.72,BAGP.z,decor,{cast:false}); // 12-27 背包的掛鉤（風衣右邊）；12-28 第九輪改掛後背包，掛鉤降到後背包提把的高度
+  if(!(q.get('tour')==='1' && window.__tourClock)){ var bg0=new T.Group(); bg0.position.set(BAGP.x,BAGP.y,BAGP.z); bagParts(bg0); flatInto(bg0,decor); } // 後背包；回顧導覽模式改由導覽區塊建立（拿起來後要能消失）
   // v1.6 玄關地板：深灰石材磁磚（與客廳淺色木地板、走廊淺色磁磚明顯不同），v1.7 鋪滿機能核東牆右側到大門
   var stoneTex=canvasTex(256,256,function(g,w,h){ var n=4, cs=['#77736d','#6a6661','#817c75','#706b65']; for(var i=0;i<n;i++) for(var j=0;j<n;j++){ g.fillStyle=cs[(i*3+j*5)%4]; g.fillRect(i*w/n,j*h/n,w/n,h/n);
       g.fillStyle='rgba(255,255,255,.05)'; for(var k=0;k<14;k++) g.fillRect(i*w/n+((k*37+j*11)%(w/n)),j*h/n+((k*53+i*7)%(h/n)),3,2); }
@@ -3878,8 +3881,9 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     [39.3, -0.1, 2.0, -185, 0, EYE], [40.55, 0.7, 3.8, -250, 0, EYE], [41.45, 2.2, 3.95, -280, 0, EYE],     // 轉回門口方向直接走出書房到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）；朝向角度從這裡起比第七輪少一整圈（360 度）
     [42.35, 3.3, 2.9, -320, 0, EYE], [43.15, 4.3, 2.0, -330, 0, EYE], [44.45, 6.5, 1.95, -340, 0, EYE],    // 客廳沿機能核北側往東（看廚房、窗、樹）
     [45.35, 7.2, 2.2, -303, -6, EYE], [45.85, 7.2, 2.2, -299, -4, EYE],                                  // 出門前停下來看右牆掛鉤上的風衣
-    [46.55, 7.72, 2.12, -277, -17, EYE], [47.4, 7.72, 2.12, -277, -17, EYE],                           // 第八輪：往前一步看風衣旁的斜背包，伸手拿起來往身側背上（BAG）
-    [48.55, 7.2, 3.3, -230, 0, EYE], [49.0, 7.1, 3.75, -262, 1, EYE], [49.25, 7.1, 3.75, -270, 1, EYE],   // 轉向大門、走到門前，門邊走近邊打開（DOPEN）
+    [46.55, 7.72, 2.12, -277, -9, EYE], [47.0, 7.72, 2.12, -277, -9, EYE],                              // 第八輪：往前一步看風衣旁的包，伸手拿下來（BAG）；第九輪改後背包：拿下後往右後方甩到背上
+    [47.65, 7.42, 2.7, -236, -4, EYE],                                                                   // 第九輪：包一甩上背就邊退一步邊右轉，視線直接帶到大門（不停在空牆）
+    [48.55, 7.2, 3.3, -232, 0, EYE], [49.0, 7.1, 3.75, -262, 1, EYE], [49.25, 7.1, 3.75, -270, 1, EYE],   // 轉向大門、走到門前，門邊走近邊打開（DOPEN）
     [50.0, 7.95, 4.05, -270, 1, EYE]                                                                     // 往門外走出去（第八輪：門外改成黑色、淡到黑，接出門轉場）
   ];
   var DUR=K[K.length-1][0];
@@ -4076,30 +4080,30 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   function phoneUpdate(t){ var a=Math.max(0,Math.min(1,(t-PHN[0])/(PHN[1]-PHN[0]))), b=Math.max(0,Math.min(1,(t-PHN[2])/(PHN[3]-PHN[2]))), k=a*a*(3-2*a)-b*b*(3-2*b);
     PH.visible=k>0.001; if(!PH.visible) return; PH.position.copy(tcam.position); PH.quaternion.copy(tcam.quaternion);
     PHin.rotation.x=-PHDN*(1-k); PHW.rotation.x=-PHTL*(1-k); } // 以眼睛為圓心整組轉入／轉出畫面下緣
-  // ── 玄關拿斜背包（12-27 第八輪，只在導覽模式）：看完風衣往前一步，雙手從畫面下緣伸上來抓住掛鉤上的斜背包兩側，拿下來往身側背上（整組往右下轉出畫面），之後掛鉤上就沒有包 ──
-  // 包與雙手在抓住那一刻起固定在鏡頭座標系（比照手機）；手臂一路延伸到畫面下緣外，任何一格都不會看到懸空的包或斷手
-  var BAG=[46.45,46.9,47.0,47.5]; // 手開始伸上來、抓住（包從掛鉤換到手上）、開始拿起、背上完成（秒）
+  // ── 玄關拿後背包（12-27 第八輪斜背包；12-28 第九輪改後背包，只在導覽模式）：看完風衣往前一步，雙手從畫面下緣伸上來抓住掛鉤上後背包的兩側，取下後往右後方一甩背到背上（整組往右下轉出畫面），之後掛鉤上就沒有包 ──
+  // 包與雙手在抓住那一刻起固定在鏡頭座標系（比照手機）；手臂一路延伸到畫面下緣外，任何一格都不會看到懸空的包或斷手；後背包只有提把掛在掛鉤上，拿下時沒有往上連到畫面外的背帶
+  var BAG=[46.45,46.9,47.0,47.5]; // 手開始伸上來、抓住（包從掛鉤換到手上）、開始往後甩、背上完成（秒）
   var bagHang=new T.Group(); bagHang.position.set(BAGP.x,BAGP.y,BAGP.z); bagParts(bagHang); tg.add(bagHang);
-  var bgStrap=[]; bagHang.children.slice().forEach(function(m){ if(m.geometry.parameters.height>0.4){ var pv=new T.Group(), dz=m.position.z*2; pv.position.set(0,0.1,dz); bagHang.add(pv); pv.add(m); m.position.set(0,m.position.y-0.1,m.position.z-dz); bgStrap.push(pv); } }); // 背帶以包身上緣為軸：拿起來時往下收（像背帶垂下、背上肩），畫面裡不會留下沒有手的背帶
+  var bgHdl=new T.Group(); bgHdl.position.set(0,0.225,0); bagHang.add(bgHdl); bagHang.children.slice().forEach(function(m){ if(m!==bgHdl && m.position.y>0.24){ bgHdl.add(m); m.position.y-=0.225; } }); // 頂部提把以頂蓋為軸：拿下來後提把往前倒平（貼在頂蓋上），畫面裡不會留下高出手指的提把
   var BGP=new T.Group(), BGin=new T.Group(), BGgrip=new T.Group(); BGP.add(BGin); BGin.add(BGgrip); BGP.visible=false; scene.add(BGP);
   place(BAG[1]); tcam.updateMatrixWorld(true); // 抓住那一格的鏡頭（此時鏡頭靜止）→ 包在鏡頭座標系裡的位置
   BGgrip.position.copy(tcam.worldToLocal(new T.Vector3(BAGP.x,BAGP.y,BAGP.z))); BGgrip.quaternion.copy(tcam.quaternion).invert(); // 打包檔沒有 Matrix4：用鏡頭的 worldToLocal 與反向旋轉換算
   var bgSkin=new T.MeshLambertMaterial({color:'#e2b48e', emissive:'#3a2a1e'}), bgSleeve=new T.MeshLambertMaterial({color:C.blue, emissive:'#22282e'}), bgUp=new T.Vector3(0,1,0);
-  [-1,1].forEach(function(sx){ var h=new T.Group(); h.position.set(0,0.045,-sx*0.147); BGgrip.add(h); // 包本地 z＝沿牆；畫面左手在包的 +z 端（鏡頭朝 +x 時畫面左邊是 -z？以鏡頭座標換算後再接前臂，左右以實際畫面為準）
-    box(0.06,0.085,0.026,bgSkin,0,0,0,h,{cast:false,recv:false}); // 手掌貼住包側面
-    box(0.022,0.05,0.03,bgSkin,-0.042,-0.005,sx*0.012,h,{cast:false,recv:false}); // 大拇指扣在包正面
-    box(0.05,0.026,0.05,bgSkin,0.005,0.055,sx*0.012,h,{cast:false,recv:false}); // 四指勾住包上緣
+  [-1,1].forEach(function(sx){ var h=new T.Group(); h.position.set(-0.01,0.16,-sx*0.168); BGgrip.add(h); // 雙手抓住包身兩側上緣（包本地 z＝沿牆），四指勾過頂蓋
+    box(0.07,0.09,0.026,bgSkin,0,0,0,h,{cast:false,recv:false}); // 手掌貼住包側面
+    box(0.022,0.05,0.03,bgSkin,-0.05,-0.005,sx*0.012,h,{cast:false,recv:false}); // 大拇指扣在包正面
+    box(0.055,0.026,0.05,bgSkin,0.005,0.075,sx*0.012,h,{cast:false,recv:false}); // 四指勾住包側上緣（比頂蓋略高：手指最後才出框）
     h.updateMatrixWorld(true); });
-  BGgrip.updateMatrix(); BGgrip.children.forEach(function(h){ h.updateMatrix(); var wr=new T.Vector3(0,-0.035,0).applyMatrix4(h.matrix).applyMatrix4(BGgrip.matrix), side=wr.x<0?-1:1, dir=new T.Vector3(side*0.05,-0.72,0.69).normalize(); // 手腕（手掌下緣、鏡頭座標）＋前臂方向：往下、往身體
+  BGgrip.updateMatrix(); BGgrip.children.forEach(function(h){ h.updateMatrix(); var wr=new T.Vector3(0,-0.04,0).applyMatrix4(h.matrix).applyMatrix4(BGgrip.matrix), side=wr.x<0?-1:1, dir=new T.Vector3(side*0.05-wr.x*0.9,-0.72,0.69).normalize(); // 手腕（手掌下緣、鏡頭座標）＋前臂方向：往下、往身體，並往畫面中間收（前臂從畫面下緣進來，不從左右邊）
     h.traverse(function(m){ m.userData.bg=side<0?'L':'R'; });
     [[0.022,0.028,0.2,bgSkin,0.09],[0.036,0.046,0.9,bgSleeve,0.62]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,BGin,{cast:false,recv:false}); m.quaternion.setFromUnitVectors(bgUp,dir.clone().negate()); m.position.copy(wr).addScaledVector(dir,a[4]); m.userData.bg=side<0?'L':'R'; }); });
-  var BGDN=0.95, BGSD=0.12; // 伸上來前／背上後整組往下轉的角度（弧度）；背上時往右（身側）轉的角度
-  function bagUpdate(t){ var a=Math.max(0,Math.min(1,(t-BAG[0])/(BAG[1]-BAG[0]))), b=Math.max(0,Math.min(1,(t-BAG[2])/(BAG[3]-BAG[2]))), ka=a*a*(3-2*a), kb=b*b*(3-2*b), held=t>=BAG[1];
+  var BGDN=0.95; // 伸上來前／甩上背後整組往下轉的角度（弧度）；甩上背時鏡頭同時往右轉向大門（K 47.0～47.65），包整組往畫面下緣離開，雙手一定比包晚出框
+  function bagUpdate(t){ var a=Math.max(0,Math.min(1,(t-BAG[0])/(BAG[1]-BAG[0]))), b=Math.max(0,Math.min(1,(t-BAG[2])/(BAG[3]-BAG[2]))), ka=a*a*(3-2*a), kb=b*b, held=t>=BAG[1]; // kb＝甩出去先慢後快（ease-in）
     if(held && bagHang.parent!==BGgrip){ BGgrip.add(bagHang); bagHang.position.set(0,0,0); bagHang.traverse(function(m){ if(m.isMesh) m.userData.bg='P'; }); }
     if(!held && bagHang.parent!==tg){ tg.add(bagHang); bagHang.position.set(BAGP.x,BAGP.y,BAGP.z); }
-    bgStrap.forEach(function(pv){ pv.scale.y=Math.max(0.001,1-Math.min(1,kb*2.5)); });
+    var hf=Math.max(0,Math.min(1,(t-BAG[1])/0.12)); bgHdl.rotation.z=1.45*hf*hf*(3-2*hf); // 提把往前（朝 -x）倒平
     BGP.visible=ka>0.001 && kb<0.999; if(!BGP.visible) return; BGP.position.copy(tcam.position); BGP.quaternion.copy(tcam.quaternion);
-    BGin.rotation.set(-BGDN*(1-ka)-BGDN*kb, -BGSD*kb, 0); }
+    BGin.rotation.set(-BGDN*(1-ka)-1.25*BGDN*kb, 0, 0); }
   function maskOf(root,tag){ var out={P:0,L:0,R:0,Lb:0,Rb:0}; if(!root.visible) return out; // 測試用（只在 ?tour=1）：把 root 單獨畫成純色（P 紅、L 綠、R 藍），計可見像素與左右手最下一列像素
     var w=270, h=480, sc=new T.Scene(), keep=[], col={P:'#ff0000',L:'#00ff00',R:'#0000ff'}, cv=document.createElement('canvas'), cx=cv.getContext('2d'), px, par=root.parent; cv.width=w; cv.height=h; cx.imageSmoothingEnabled=false;
     par.remove(root); sc.add(root); root.traverse(function(m){ if(m.isMesh){ keep.push([m,m.material]); m.material=new T.MeshBasicMaterial({color:col[m.userData[tag]]||'#ffffff'}); } });
@@ -4133,7 +4137,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     globe:globeSetup, globeMarks:globeMarks, sleepWeekday:phSet, // sleepWeekday：起床手機畫面的 2026 平日平均（快照 sleep_weekday） // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
     phoneMask:function(){ return maskOf(PH,'ph'); }, // 測試用（只在 ?tour=1）：手機段當格的手機／左手／右手可見像素數，及左右手是否連到畫面下緣（Lb／Rb＝最下一列像素數）
-    bagMask:function(){ return bagHang.parent===BGgrip ? maskOf(BGP,'bg') : {P:0,L:0,R:0,Lb:0,Rb:0}; }, // 測試用：拿在手上的斜背包（P）與左右手，同 phoneMask
+    bagMask:function(){ return bagHang.parent===BGgrip ? maskOf(BGP,'bg') : {P:0,L:0,R:0,Lb:0,Rb:0}; }, bagOnHook:function(){ return bagHang.parent===tg; }, // 測試用：拿在手上的後背包（P）與左右手，同 phoneMask；bagOnHook＝包是否還掛在掛鉤上
     peek:function(x,z,yaw,pitch,eye){ if(!started) this.start(); var yw=yaw*Math.PI/180, pt=pitch*Math.PI/180, y=eye||EYE; tcam.position.set(x,y,z); tcam.lookAt(x+Math.sin(yw)*Math.cos(pt), y+Math.sin(pt), z-Math.cos(yw)*Math.cos(pt)); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1); realRender(scene,tcam); return canvas; }, // 測試用：任意站位看一格（排鏡頭路線用，同小島 peek）
     pets:function(){ return PETS.map(function(p){ return {x:p.pos.x, y:p.pos.y, z:p.pos.z, st:p.st}; }); },
     hit:function(x,z,r){ r=r||0.15; var L=PET_OBST.concat(PET_WALLS); if(x<-W/2+r||x>W/2-r||z<-D/2+r||z>BAL.z1-r) return 'outer'; // 測試用：鏡頭（半徑 r）是否碰到家具或牆（用寵物導航的障礙框）
