@@ -156,11 +156,12 @@ function loadRoom(){return loadPage('room.html','房間','room');}
    時段與天氣固定（不讀外部天氣）：山徑日出、露營場上午（雲海）、咖啡聚落午後、沙灘黃昏、劇場（室內）、命理教室傍晚 */
 var ISL_ORDER=['mountain','camp','coffee','beach','theatre','astrology'];
 var ISL_Q={mountain:'hour=6.4&wx=clear',camp:'hour=10&sea=1',coffee:'hour=15&wx=clear',beach:'hour=17.4&wx=clear',theatre:'',astrology:'hour=18&wx=clear'};
-var EXIT=2.5,HOP=1.1,XF=0.4,ISL_MAX=10,ISL_BUDGET=54.5,ENDF=0.7; // 出門雲霧＋飛往第一座島 2.5 秒；島間小地圖飛越 1.1 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
+var EXIT=1.3,HOP=0.75,XF=0.4,ISL_MAX=10,ISL_BUDGET=54.5,ENDF=0.7; // 出門雲霧＋飛往第一座島 1.3 秒；島間小地圖飛越 0.75 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
+var EXIT0=2.5,HOP0=1.1; // 12-28 第十四輪（使用者：小地圖移動到下一站停留有點久，尤其第一站山徑）：出門 2.5→1.3、島間 1.1→0.75 秒（Claude 自訂）；每座島的長度仍照原本 2.5／1.1 秒的預算算（島長不變，省下的時間直接讓全片變短）
 var ISL_PLUS={coffee:4.2, beach:4.0}; // 12-26 第四輪：咖啡聚落比其他島多 4.2 秒（時間來自地球儀段 AI 字卡縮短 4.2 秒，房間段 54.2→50.0，全片總長不變）
 // 12-28 第十二輪（使用者：AI Tracker 段精簡 2 張卡片；多看幾秒沙灘海浪的來回）：拿掉「AI 導入第 2 頁」與「雲端資本支出」，地球儀段縮短 4.0 秒（房間 50.0→46.0），省下的 4.0 秒給沙灘坐著看海，全片總長不變
 function islDur(s,L){return Math.round((L+(ISL_PLUS[s.id]||0))*10)/10;}
-function islLen(n){return n?Math.min(ISL_MAX,Math.floor((ISL_BUDGET-EXIT-HOP*(n-1))/n*10)/10):0;}
+function islLen(n){return n?Math.min(ISL_MAX,Math.floor((ISL_BUDGET-EXIT0-HOP0*(n-1))/n*10)/10):0;}
 function plan(room,photos){
   var open=(typeof room.islands==='function'?room.islands():[])||[],by={},list=[];
   open.forEach(function(o){by[o.id]=o;});
@@ -504,7 +505,7 @@ async function ensure(P,seg){ // 依時間段準備 iframe：島段載入該島�
 function composeAt(ctx,P,t){
   var seg=segAt(P,t),r=t-seg.t0;
   if(seg.k==='room'){compose(ctx,TOUR,t);return;}
-  if(seg.k==='exit'){var hold=0.6;fly(ctx,MAP.home,mapAt(seg.to),cl((r-hold)/(seg.dur-hold),0,1),1);mist(ctx,r);return;}
+  if(seg.k==='exit'){var rr=r*EXIT0/seg.dur,hold=0.6;fly(ctx,MAP.home,mapAt(seg.to),cl((rr-hold)/(EXIT0-hold),0,1),1);mist(ctx,rr);return;} // 第十四輪縮短：暗霧與飛越照原本 2.5 秒的節奏等比例壓縮
   if(seg.k==='hop'){fly(ctx,mapAt(seg.from),mapAt(seg.to),r/seg.dur,1);return;}
   if(seg.k==='dark'){darkroom(ctx,seg,r);return;}
   if(seg.k==='end'){endCard(ctx,seg,r);return;}
