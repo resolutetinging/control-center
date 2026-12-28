@@ -4038,7 +4038,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     rr(0,0,w,h,34,'#ede9e3'); rr(118,14,84,22,11,'#2b2e32'); // 底色（CC 暖米）＋上方鏡頭膠囊
     rr(12,48,296,338,18,'#f4f1ec'); rr(12,396,296,264,18,'#f4f1ec'); // 兩張卡片
     g.textBaseline='alphabetic';
-    // ── Sleep 卡：平均總時數、平均入睡／起床、分期分布（從入睡起每 10 分鐘各階段的夜數比例）、各階段平均分鐘（四段加總＝總時數）
+    // ── Sleep 卡：平均總睡眠（深睡＋REM＋核心，不含清醒）、平均入睡／起床、分期分布（從入睡起每 10 分鐘各階段的夜數比例）、各階段平均分鐘（深睡＋REM＋核心＝總睡眠，清醒另列）
     var tot=swNum(S.total&&S.total.min,60,900), bed=swHM(S.bedtime&&S.bedtime.hm), wk=swHM(S.wake&&S.wake.hm), pd=Array.isArray(S.period)?S.period:[], pm=function(d){ return typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)?+d.slice(5,7):0; }, lab=(pm(pd[0])&&pm(pd[1]))?(pm(pd[0])===pm(pd[1])?pm(pd[0])+' 月平日平均':pm(pd[0])+'–'+pm(pd[1])+' 月平日平均'):(SWD?'平日平均':''); // 標示依快照實際起訖月份產生（只放核實資訊：資料只有 8 月底起，不寫「2026」）
     tx('Sleep',26,82,F(700,24),'#28261f'); tx(lab,294,81,F(600,14),'#7a7570','right');
     tx(dur(tot),26,134,F(700,44),'#28261f'); tx((bed||NA)+' 入睡',294,114,F(600,16),'#55514a','right'); tx((wk||NA)+' 起床',294,136,F(600,16),'#55514a','right');
@@ -4046,8 +4046,9 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     g.fillStyle='#e4dfd6'; for(var r=0;r<4;r++) g.fillRect(x0,y0+r*rh+rh-3,x1-x0,1.5); // 四列底線（上到下：清醒／REM／核心／深睡）
     var P=S.profile, bins=P&&Array.isArray(P.bins)?P.bins.slice(0,120):[], bm=swNum(P&&P.bin_min,1,60)||10, ord=(P&&P.order)||['deep','rem','core','awake'];
     var rmax={}; ROW.forEach(function(k){ rmax[k]=0.01; bins.forEach(function(b){ rmax[k]=Math.max(rmax[k], swNum(b&&b[ord.indexOf(k)],0,1)||0); }); }); // 每列以自己的最高比例為滿格（深睡、清醒比例小，不放大看不出起伏）
-    if(tot&&bins.length){ var bw=(x1-x0)*bm/tot; bins.forEach(function(b,i){ ROW.forEach(function(k,ri){ var f=(swNum(b&&b[ord.indexOf(k)],0,1)||0)/rmax[k], hh=Math.round((rh-6)*f*10)/10; if(hh<0.4) return; g.fillStyle=SC[k]; g.fillRect(x0+i*bw+0.4, y0+ri*rh+rh-3-hh, Math.max(1,Math.min(bw,x1-x0-i*bw)-0.8), hh); }); }); }
-    if(tot&&bed){ var T0=+bed.slice(0,2)*60+(+bed.slice(3)), H0=Math.ceil(T0/60); g.fillStyle='#b9b2a6'; for(var m=H0*60-T0; m<tot; m+=120){ var x=x0+(x1-x0)*m/tot, hh=(H0+Math.round((m-(H0*60-T0))/60))%24; g.fillRect(x-0.75,y0+4*rh+2,1.5,6); tx(('0'+hh).slice(-2)+':00',x,y0+4*rh+24,F(600,13),'#7a7570','center'); } } // 時間刻度（入睡後第一個整點起每兩小時）
+    var tl=swNum(S.in_bed&&S.in_bed.min,60,900)||tot; // 時間軸長度＝在床時間（從入睡到起床，含清醒）；大字總睡眠不含清醒（sleep spec v2.34）
+    if(tl&&bins.length){ var bw=(x1-x0)*bm/tl; bins.forEach(function(b,i){ ROW.forEach(function(k,ri){ var f=(swNum(b&&b[ord.indexOf(k)],0,1)||0)/rmax[k], hh=Math.round((rh-6)*f*10)/10; if(hh<0.4) return; g.fillStyle=SC[k]; g.fillRect(x0+i*bw+0.4, y0+ri*rh+rh-3-hh, Math.max(1,Math.min(bw,x1-x0-i*bw)-0.8), hh); }); }); }
+    if(tl&&bed){ var T0=+bed.slice(0,2)*60+(+bed.slice(3)), H0=Math.ceil(T0/60); g.fillStyle='#b9b2a6'; for(var m=H0*60-T0; m<tl; m+=120){ var x=x0+(x1-x0)*m/tl, hh=(H0+Math.round((m-(H0*60-T0))/60))%24; g.fillRect(x-0.75,y0+4*rh+2,1.5,6); tx(('0'+hh).slice(-2)+':00',x,y0+4*rh+24,F(600,13),'#7a7570','center'); } } // 時間刻度（入睡後第一個整點起每兩小時）
     [['deep',0,0],['rem',1,0],['core',0,1],['awake',1,1]].forEach(function(a){ var cx=26+a[1]*138, cy=300+a[2]*36, m=swNum(st[a[0]],0,900);
       rr(cx,cy-13,14,14,3,SC[a[0]]); tx(NM[a[0]],cx+20,cy,F(600,15),'#55514a'); tx(dur(m),cx+128,cy,F(700,16),'#28261f','right'); });
     var ef=swNum(S.efficiency&&S.efficiency.pct,0,100), dp=swNum(S.deep_pct&&S.deep_pct.pct,0,100);
@@ -4072,7 +4073,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     var pm=box(0.02,0.07,0.02,phSkin,sx*0.006,0,-0.014,h,{cast:false,recv:false}); pm.rotation.z=sx*0.3; // 手掌（大半在手機背後，下緣往外斜、接前臂）
     var th=box(0.011,0.032,0.008,phSkin,-sx*0.006,-0.046,PD/2+0.0045,h,{cast:false,recv:false}); th.rotation.z=sx*0.5; // 大拇指斜放在螢幕下角外緣
     box(0.011,0.074,0.012,phSkin,-sx*0.0035,0.066,-0.008,h,{cast:false,recv:false}); // 食指沿手機側邊往上（在手機背後，只露出側緣約 4 mm）
-    box(0.016,0.011,0.014,phSkin,-sx*0.003,PHh/2+0.024+0.004,-0.003,h,{cast:false,recv:false}); // 食指尖勾在手機上角
+    box(0.016,0.011,0.014,phSkin,-sx*0.008,PHh/2+0.024+0.0015,-0.003,h,{cast:false,recv:false}); // 食指尖勾在手機上角（12-28 貼齊手機上緣與側邊，不浮在外面）
     h.traverse(function(m){ m.userData.ph=sx<0?'L':'R'; });
     var wr=new T.Vector3(sx*0.016,-0.034,-0.01).add(h.position).applyMatrix4(PHB.matrix), dir=new T.Vector3(sx*0.22,-0.62,0.75).normalize(); // 手腕（手掌下緣、鏡頭座標）＋前臂方向：往下、略往外、往身體（躺姿：前臂立在胸前兩側）
     [[0.019,0.025,0.16,phSkin,0.07],[0.033,0.043,0.75,phSleeve,0.5]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,PHin,{cast:false,recv:false}); m.quaternion.setFromUnitVectors(phUp,dir.clone().negate()); m.position.copy(wr).addScaledVector(dir,a[4]); m.userData.ph=sx<0?'L':'R'; }); }); // 前臂＋袖子一路延伸到畫面下緣外
@@ -4094,7 +4095,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   [-1,1].forEach(function(sx){ var h=new T.Group(); h.position.set(-0.01,0.16,-sx*0.168); BGgrip.add(h); // 雙手抓住包身兩側上緣（包本地 z＝沿牆），四指勾過頂蓋
     box(0.07,0.09,0.026,bgSkin,0,0,0,h,{cast:false,recv:false}); // 手掌貼住包側面
     box(0.022,0.05,0.03,bgSkin,-0.05,-0.005,sx*0.012,h,{cast:false,recv:false}); // 大拇指扣在包正面
-    box(0.055,0.026,0.05,bgSkin,0.005,0.075,sx*0.012,h,{cast:false,recv:false}); // 四指勾住包側上緣（比頂蓋略高：手指最後才出框）
+    box(0.055,0.05,0.05,bgSkin,0.005,0.065,sx*0.012,h,{cast:false,recv:false}); // 四指勾住包側上緣（比頂蓋略高：手指最後才出框；12-28 往下接到手掌，指節與手掌之間不留縫）
     h.updateMatrixWorld(true); });
   BGgrip.updateMatrix(); BGgrip.children.forEach(function(h){ h.updateMatrix(); var wr=new T.Vector3(0,-0.04,0).applyMatrix4(h.matrix).applyMatrix4(BGgrip.matrix), side=wr.x<0?-1:1, dir=new T.Vector3(side*0.05-wr.x*0.9,-0.72,0.69).normalize(); // 手腕（手掌下緣、鏡頭座標）＋前臂方向：往下、往身體，並往畫面中間收（前臂從畫面下緣進來，不從左右邊）
     h.traverse(function(m){ m.userData.bg=side<0?'L':'R'; });

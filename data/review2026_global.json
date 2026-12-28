@@ -615,6 +615,18 @@
   ],
   "all_nights": 89,
   "total": {
+   "min": 404,
+   "exact": 403.57,
+   "source": {
+    "file": "sleep-dashboard/sleep_v3_history.json",
+    "period": "2026-10-01～2026-12-28",
+    "nights": 63,
+    "filter": "醒來日為週一～週五（週末＝醒來日週六、週日，同 sleep_dashboard_v3_live.html isWeekend）",
+    "field": "deep_min＋rem_min＋core_min（總睡眠，不含清醒；sleep spec v2.34）",
+    "method": "每晚三段相加後取平日夜平均，四捨五入到分"
+   }
+  },
+  "in_bed": {
    "min": 426,
    "exact": 426.4,
    "source": {
@@ -622,15 +634,15 @@
     "period": "2026-10-01～2026-12-28",
     "nights": 63,
     "filter": "醒來日為週一～週五（週末＝醒來日週六、週日，同 sleep_dashboard_v3_live.html isWeekend）",
-    "field": "total_min（在床：深睡＋REM＋核心＋清醒）",
-    "method": "平日夜平均，四捨五入到分"
+    "field": "total_min（在床：含清醒）",
+    "method": "平日夜平均，四捨五入到分；只用於手機時間軸長度，畫面不顯示"
    }
   },
   "stages": {
    "min": {
     "deep": 31,
     "rem": 90,
-    "core": 282,
+    "core": 283,
     "awake": 23
    },
    "exact": {
@@ -645,7 +657,7 @@
     "nights": 63,
     "filter": "醒來日為週一～週五（週末＝醒來日週六、週日，同 sleep_dashboard_v3_live.html isWeekend）",
     "field": "deep_min／rem_min／core_min／awake_min",
-    "method": "各自平日夜平均後四捨五入；差額 -1 分補在核心，使四段加總＝總時數"
+    "method": "各自平日夜平均後四捨五入；深睡＋REM＋核心加總＝總睡眠（差額 +0 分補在核心）；清醒單獨列出、不算進總睡眠"
    }
   },
   "bedtime": {
@@ -679,7 +691,7 @@
     "nights": 63,
     "filter": "醒來日為週一～週五（週末＝醒來日週六、週日，同 sleep_dashboard_v3_live.html isWeekend）",
     "field": "efficiency",
-    "method": "每晚效率欄位的平日平均（同近期統整 effAvg）"
+    "method": "每晚效率欄位（＝(深睡＋REM＋核心)÷在床時間，sleep spec v2.19.1）的平日平均（同近期統整 effAvg）"
    }
   },
   "deep_pct": {
