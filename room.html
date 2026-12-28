@@ -3904,7 +3904,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var tg=new T.Group(); scene.add(tg);
   var cm=new T.MeshLambertMaterial({color:C.wall}), fm=new T.MeshLambertMaterial({color:C.wallB||C.wall});
   box(W+0.6, 0.2, D+0.6, cm, 0, H+0.1, 0, tg, {cast:false});                                                   // 天花板
-  cyl(0.27,0.27,0.03,16,C.cream,-5.0,H-0.015,-4.35,tg,{cast:false,recv:false}); cyl(0.22,0.25,0.05,16,new T.MeshBasicMaterial({color:C.bulbOn}),-5.0,H-0.055,-4.35,tg,{cast:false,recv:false}); // 12-28 第九輪：床頭正上方的吸頂燈（只有導覽模式有天花板，躺著舉手機時在畫面上方）
+  cyl(0.27,0.27,0.03,16,C.cream,-5.0,H-0.015,-4.35,tg,{cast:false,recv:false}); cyl(0.22,0.25,0.05,16,new T.MeshLambertMaterial({color:'#e7e1d6'}),-5.0,H-0.055,-4.35,tg,{cast:false,recv:false}); // 12-28 第九輪：床頭正上方的吸頂燈（只有導覽模式有天花板，躺著舉手機時在畫面上方）；第十輪（使用者：燈太亮怎麼睡覺）：燈罩改成關著（一般受光材質，不發光、無光暈）
   box(BAL.x0+W/2+0.2, H, 0.2, fm, (BAL.x0-W/2-0.2)/2, H/2, D/2+0.1, tg, {cast:false});                      // 臥室走廊前緣（剖面開口）
   box(W/2-BAL.x0+0.2, H-BDOOR.h, 0.2, fm, (BAL.x0+W/2+0.2)/2, BDOOR.h+(H-BDOOR.h)/2, D/2, tg, {cast:false}); // 落地窗上方
   var gnd=mesh(new T.PlaneGeometry(400,400), new T.MeshLambertMaterial({color:'#b7bf9c'}), 0, -0.74, 0, tg, {cast:false, rx:-Math.PI/2}); void gnd; // 戶外地面
@@ -4015,6 +4015,14 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   }
   var optTex=canvasTex(1024,656,optDraw);
   var optM=new T.MeshBasicMaterial({map:optTex,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(0.39,0.25),optM,0,0,0.001,sF,{cast:false,recv:false}); sParts.push(optM);
+  // ── 清晨光線（12-28 第十輪，只在導覽模式；使用者：房間燈太亮了怎麼睡覺）：躺床到站起是剛醒的清晨，吊燈關著、室內偏暗偏冷，窗外晨光與手機螢幕相對亮；
+  // 起身後走出臥室時（MORN＝6.3～10.4 秒，站起到臥室門口）平順回到原本的白天光線，書房之後完全同第九輪。數值為 Claude 自訂
+  var MORN=[6.3,10.4], MK={hemi:0.7, amb:0.68, sun:0.45, lamp:0, emi:0.45}, MSKY=new T.Color('#d3dae6'), MGND=new T.Color('#7a7066'), MSUN=new T.Color('#ffdcb8'), LB=null, lbOn=new T.Color(C.bulbOn), lbOff=new T.Color(C.bulbOff).multiplyScalar(0.55);
+  function lightUpdate(t){ if(!LB) LB={hemi:hemi.intensity, amb:amb.intensity, sun:sun.intensity, lamp:lampLight.intensity, hc:hemi.color.clone(), hg:hemi.groundColor.clone(), sc:sun.color.clone(), se:phSkin.emissive.clone(), ve:phSleeve.emissive.clone()}; // 原本的光線（start 後第一格記下）
+    var u=Math.max(0,Math.min(1,(t-MORN[0])/(MORN[1]-MORN[0]))), m=1-u*u*(3-2*u); // m＝清晨程度（1＝剛醒，0＝原本光線）
+    hemi.intensity=LB.hemi*(1-m+m*MK.hemi); amb.intensity=LB.amb*(1-m+m*MK.amb); sun.intensity=LB.sun*(1-m+m*MK.sun); lampLight.intensity=LB.lamp*(1-m+m*MK.lamp);
+    hemi.color.copy(LB.hc).lerp(MSKY,m); hemi.groundColor.copy(LB.hg).lerp(MGND,m); sun.color.copy(LB.sc).lerp(MSUN,m); TOON_U.value=Math.max(0.25, sun.intensity); phSkin.emissive.copy(LB.se).multiplyScalar(1-m+m*MK.emi); phSleeve.emissive.copy(LB.ve).multiplyScalar(1-m+m*MK.emi); // 手與袖子的自發光跟著暗，不比房間亮
+    if(groups.sas) groups.sas.traverse(function(o){ if(o.isMesh && o.material && o.material.type==='MeshBasicMaterial') o.material.color.copy(lbOn).lerp(lbOff,m); }); } // 吊燈燈泡：清晨關著
   function screenUpdate(t){ var u=Math.max(0,Math.min(1,(t-SCR[0])/(SCR[1]-SCR[0]))); u=u*u*(3-2*u); sBg.color.copy(sOff).lerp(sOn,u);
     var v=Math.max(0,Math.min(1,(t-SCR[1]+0.2)/0.4)); sParts.forEach(function(m){ m.opacity=v; m.visible=v>0.001; }); }
   // ── 起床看手機（12-27 第七輪；12-28 第九輪改成躺著看，只在導覽模式）：躺在床上雙手把手機舉到臉的上方、螢幕朝下對著眼睛，看一下平日平均睡眠／戰力再放下 ──
@@ -4128,7 +4136,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       lastInteract=performance.now()-PET_AUTO_MS-500; // 寵物保持呼吸與照腳本走路，但不自己亂跑（不發起隨機走動／玩耍）
       TC.advanceTo(t*1000);
       lastInteract=performance.now()-PET_AUTO_MS-500;
-      place(t); globeUpdate(t); doorUpdate(t); screenUpdate(t); phoneUpdate(t); bagUpdate(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
+      place(t); lightUpdate(t); globeUpdate(t); doorUpdate(t); screenUpdate(t); phoneUpdate(t); bagUpdate(t); walls.forEach(function(w){ w.test=NOFADE; }); updateWalls(1);
       if(!dry) realRender(scene,tcam); return canvas; },
     islands:function(){ return ISLANDS.filter(islandOpen).map(function(s){ return {id:s.id, name:s.name, short:s.short||s.name, url:s.url, mx:s.mx, my:s.my}; }); }, // 小島段（P3）：已解鎖的島（同大門 islandOpen／GROW，唯讀）
     mapSVG:function(){ imapBuild(); var g=IMAP.svg.cloneNode(true), cs=getComputedStyle(document.documentElement), F='"PingFang TC","Microsoft JhengHei",sans-serif'; // 小島段轉場用：大門小地圖原樣輸出成獨立 SVG（CSS 變數換成實際色）
