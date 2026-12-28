@@ -579,7 +579,7 @@ function clearCache(){
 function exportSaved(){
   const a=document.createElement('a');
   a.href='data:application/json,'+encodeURIComponent(JSON.stringify(S.saved,null,2));
-  a.download='oasis_saved_'+new Date().toISOString().slice(0,10)+'.json';
+  a.download='oasis_saved_'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(new Date())+'.json';
   a.click();
 }
 
