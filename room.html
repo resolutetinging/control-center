@@ -4088,7 +4088,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   function phSet(sw){ SWD=(sw&&typeof sw==='object')?sw:null; phDraw(phTex.image.getContext('2d')); phTex.needsUpdate=true; optSW=SWD; optDraw(optTex.image.getContext('2d')); optTex.needsUpdate=true; return !!SWD; } // 導覽頁傳入快照的 sleep_weekday（同地球儀字卡：導覽頁讀 data/review2026_global.json 後交給本頁；導覽模式本頁不能 fetch）
   mesh(new T.PlaneGeometry(PW-0.006,PHh-0.006), new T.MeshBasicMaterial({map:phTex}), 0, 0, PD/2+0.0005, PHB, {cast:false,recv:false}); // 螢幕（自發光，不受房間光影響）
   PHB.children.forEach(function(m){ m.userData.ph='P'; }); // 測試標記（phoneMask 用）：手機本體＋螢幕
-  var SKIN={c:'#f0c8aa', e:'#90765b'}, SKINM={c:'#bcbcbc', e:'#b7997e'}; // SKIN＝白天（玄關背包、喝咖啡）；SKINM＝清晨暖光下（躺著看手機），抵銷暖橘光後畫面上兩段同色 // 12-28 第十三輪（使用者：手太恐怖，對齊上一版拿包包的手，黃種人但偏白）：改回自然東亞膚色、偏白帶血色，畫面平均約 RGB (222,182,148)，兩段同色相同亮度 // 12-28 第十二輪（使用者：手的顏色太黑像餅乾人，只要是我的手腳都調白）：導覽中自己的手一律白皙膚色（淺、略帶暖粉）；自發光撐住亮度，清晨暖光下也不會被染成深橘褐。數值為 Claude 自訂
+  var SKIN={c:'#e0c7ba', e:'#867564'}, SKINM={c:'#a1acbd', e:'#9d8c7f'}; // SKIN＝白天（玄關背包、喝咖啡）；12-28 第十四輪（使用者：膚色一律調整較莫蘭迪色一點）：同色相降飽和、略帶灰調的霧面膚色，三段畫面平均都約 RGB (207,181,162)（Claude 自訂目標 R 200～215、G 175～188、B 155～168）；SKINM＝清晨暖光下（躺著看手機），抵銷暖橘光後畫面上兩段同色 // 12-28 第十三輪（使用者：手太恐怖，對齊上一版拿包包的手，黃種人但偏白）：改回自然東亞膚色、偏白帶血色，畫面平均約 RGB (222,182,148)，兩段同色相同亮度 // 12-28 第十二輪（使用者：手的顏色太黑像餅乾人，只要是我的手腳都調白）：導覽中自己的手一律白皙膚色（淺、略帶暖粉）；自發光撐住亮度，清晨暖光下也不會被染成深橘褐。數值為 Claude 自訂
   var phSkin=new T.MeshLambertMaterial({color:SKINM.c, emissive:SKINM.e}), phSleeve=new T.MeshLambertMaterial({color:'#a9b8c4', emissive:'#2a3036'}), phUp=new T.Vector3(0,1,0); // 膚色＋睡衣袖子（淺灰藍）
   // 手掌從兩側包住手機下半、拇指在螢幕外緣、食指沿側邊勾到上角；躺著舉手機：手肘撐在身體兩側的床上，前臂幾乎直直往下、往身體（朝鏡頭）收，比坐姿更陡
   [-1,1].forEach(function(sx){ var h=new T.Group(); h.position.set(sx*(PW/2+0.002),-0.024,0); PHB.add(h); // 雙手握住手機中下段兩側
@@ -4145,7 +4145,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   place(CUP[1]); tcam.updateMatrixWorld(true); // 握住那一格的鏡頭（此時鏡頭靜止）→ 杯子在鏡頭座標系裡的位置
   var cpG0=tcam.worldToLocal(new T.Vector3(CUPW.x,CUPW.y,CUPW.z)), cpQ0=tcam.quaternion.clone().invert(); // 握住時（＝放回時）的鏡頭座標姿勢
   var CPM={x:0.0, y:-0.19, z:-0.23, tilt:0.62}, cpG1=new T.Vector3(CPM.x,CPM.y,CPM.z), cpQ1=new tcam.quaternion.constructor().setFromEuler(new tcam.rotation.constructor(CPM.tilt,0,0)); // 嘴邊：杯子在下巴前方、杯口朝臉傾斜約 34 度，只露出上半（杯緣與咖啡）在畫面下方
-  var SKINC={c:'#c8a387', e:'#8c7258'}, cpSkin=new T.MeshLambertMaterial({color:SKINC.c, emissive:SKINC.e}), cpSleeve=new T.MeshLambertMaterial({color:C.blue, emissive:'#22282e'}), cpUp=new T.Vector3(0,1,0), cpArms=[]; // SKINC：喝咖啡段手掌朝上受光較多，底色比 SKIN 暗一點，畫面上與手機段、背包段同色（平均約 RGB 222,180,145）
+  var SKINC={c:'#c1aba0', e:'#877869'}, cpSkin=new T.MeshLambertMaterial({color:SKINC.c, emissive:SKINC.e}), cpSleeve=new T.MeshLambertMaterial({color:C.blue, emissive:'#22282e'}), cpUp=new T.Vector3(0,1,0), cpArms=[]; // SKINC：喝咖啡段手掌朝上受光較多，底色比 SKIN 暗一點，畫面上與手機段、背包段同色（平均約 RGB 222,180,145）
   [-1,1].forEach(function(sx){ var h=new T.Group(); CPgrip.add(h);
     if(sx>0){ box(0.024,0.075,0.06,cpSkin,0.092,0.05,0.004,h,{cast:false,recv:false}); // 右手：手掌在杯把外側
       box(0.05,0.022,0.05,cpSkin,0.068,0.03,0.0,h,{cast:false,recv:false}); // 食指與中指穿過杯把
