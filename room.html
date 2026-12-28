@@ -4015,7 +4015,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var optM=new T.MeshBasicMaterial({map:optTex,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(0.39,0.25),optM,0,0,0.001,sF,{cast:false,recv:false}); sParts.push(optM);
   function screenUpdate(t){ var u=Math.max(0,Math.min(1,(t-SCR[0])/(SCR[1]-SCR[0]))); u=u*u*(3-2*u); sBg.color.copy(sOff).lerp(sOn,u);
     var v=Math.max(0,Math.min(1,(t-SCR[1]+0.2)/0.4)); sParts.forEach(function(m){ m.opacity=v; m.visible=v>0.001; }); }
-  // ── 起床看手機（12-27 第七輪；12-28 第九輪改成躺著看，只在導覽模式）：躺在床上雙手把手機舉到臉的上方、螢幕朝下對著眼睛，看一下 2026 平日平均睡眠／戰力再放下 ──
+  // ── 起床看手機（12-27 第七輪；12-28 第九輪改成躺著看，只在導覽模式）：躺在床上雙手把手機舉到臉的上方、螢幕朝下對著眼睛，看一下平日平均睡眠／戰力再放下 ──
   // 數值來自年度快照 data/review2026_global.json 的 sleep_weekday（由 calc_weekday.py 從睡眠歷史算出；導覽頁讀快照後經 __tour.sleepWeekday 傳入，不讀 localStorage）；不放日期、姓名
   // 手機與雙手固定在鏡頭座標系（比照沙灘拿書），前臂一路延伸到畫面下緣外，任何一格都不會看到斷掉的手腕
   var PHN=[0.9,1.5,2.9,3.5]; // 舉起開始、舉到眼前、開始放下、放下（秒）
@@ -4037,7 +4037,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     rr(12,48,296,338,18,'#f4f1ec'); rr(12,396,296,264,18,'#f4f1ec'); // 兩張卡片
     g.textBaseline='alphabetic';
     // ── Sleep 卡：平均總時數、平均入睡／起床、分期分布（從入睡起每 10 分鐘各階段的夜數比例）、各階段平均分鐘（四段加總＝總時數）
-    var tot=swNum(S.total&&S.total.min,60,900), bed=swHM(S.bedtime&&S.bedtime.hm), wk=swHM(S.wake&&S.wake.hm), lab=String(S.label||'2026 平日平均').slice(0,12);
+    var tot=swNum(S.total&&S.total.min,60,900), bed=swHM(S.bedtime&&S.bedtime.hm), wk=swHM(S.wake&&S.wake.hm), pd=Array.isArray(S.period)?S.period:[], pm=function(d){ return typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)?+d.slice(5,7):0; }, lab=(pm(pd[0])&&pm(pd[1]))?(pm(pd[0])===pm(pd[1])?pm(pd[0])+' 月平日平均':pm(pd[0])+'–'+pm(pd[1])+' 月平日平均'):(SWD?'平日平均':''); // 標示依快照實際起訖月份產生（只放核實資訊：資料只有 8 月底起，不寫「2026」）
     tx('Sleep',26,82,F(700,24),'#28261f'); tx(lab,294,81,F(600,14),'#7a7570','right');
     tx(dur(tot),26,134,F(700,44),'#28261f'); tx((bed||NA)+' 入睡',294,114,F(600,16),'#55514a','right'); tx((wk||NA)+' 起床',294,136,F(600,16),'#55514a','right');
     var SC={awake:'#b08d62', rem:'#8b7898', core:'#5e8f7e', deep:'#5c7a96'}, ROW=['awake','rem','core','deep'], NM={deep:'深睡',rem:'REM',core:'核心',awake:'清醒'}, x0=26, x1=294, y0=152, rh=24;
@@ -4134,7 +4134,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       var st=document.createElementNS(SVGNS,'style'); st.textContent='.imap-lbl{font:10.5px '+F+';fill:'+v('--sub')+'}.imap-name{font:600 11px '+F+';fill:'+v('--ink')+'}.lk .imap-name{fill:'+v('--faint')+';font-weight:400}.imap-lock rect{fill:'+v('--faint')+'}.imap-lock path{stroke:'+v('--faint')+'}.imap-path{stroke:'+v('--bstr')+';stroke-width:1.6;stroke-linecap:round}.imap-path.lk{stroke-dasharray:0 4;stroke-width:1.8}';
       g.insertBefore(st,g.firstChild); return {svg:new XMLSerializer().serializeToString(g), card:v('--card'), ink:v('--ink'), bstr:v('--bstr'), home:[34,78]}; },
     frameReady:function(){ return FRAME.p||Promise.resolve(false); }, // 回顧相框讀完再開拍（畫面可重現）
-    globe:globeSetup, globeMarks:globeMarks, sleepWeekday:phSet, // sleepWeekday：起床手機畫面的 2026 平日平均（快照 sleep_weekday） // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
+    globe:globeSetup, globeMarks:globeMarks, sleepWeekday:phSet, // sleepWeekday：起床手機畫面的平日平均（快照 sleep_weekday） // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
     phoneMask:function(){ return maskOf(PH,'ph'); }, // 測試用（只在 ?tour=1）：手機段當格的手機／左手／右手可見像素數，及左右手是否連到畫面下緣（Lb／Rb＝最下一列像素數）
     bagMask:function(){ return bagHang.parent===BGgrip ? maskOf(BGP,'bg') : {P:0,L:0,R:0,Lb:0,Rb:0}; }, bagOnHook:function(){ return bagHang.parent===tg; }, // 測試用：拿在手上的後背包（P）與左右手，同 phoneMask；bagOnHook＝包是否還掛在掛鉤上
