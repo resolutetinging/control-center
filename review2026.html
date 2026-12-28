@@ -252,6 +252,21 @@ function panel(ctx,a,y,h,draw){
   ctx.textBaseline='middle';ctx.textAlign='left';
   draw(x,w);ctx.restore();
 }
+// 12-28 第九輪（使用者：地球儀下面的卡片右上方加一個 pill 顯示「AI Tracker」「Renewable Tracker」，字級對齊標題下方灰字）：
+// 來源判斷＝該卡（或其各列）的 file 鍵 → SNAP.files[鍵].repo_path 開頭：aitracker/ ＝ AI Tracker、renewable-tracker/ ＝ Renewable Tracker；同一卡若混到兩個來源就兩個名稱都列（目前沒有混合卡）
+var SRCPILL={aitracker:{t:'AI Tracker',bg:'#e7ecef',bd:'#a9b8c4',fg:'#4a6278'},'renewable-tracker':{t:'Renewable Tracker',bg:'#e5ede9',bd:'#a3bdb3',fg:'#46705f'}},PILLPX=30; // PILLPX＝標題下方灰色副標的字級（caveat 30px）；配色暖米系淡底＋邊框，accent B≥R
+function cardSrc(card){var ks={},out=[];if(card.file)ks[card.file]=1;(card.items||[]).forEach(function(it){if(it&&it.file)ks[it.file]=1;});
+  Object.keys(ks).forEach(function(k){var f=SNAP.files&&SNAP.files[k],rp=f&&typeof f.repo_path==='string'?f.repo_path.split('/')[0]:'',p=SRCPILL[rp];if(p&&out.indexOf(p)<0)out.push(p);});return out;}
+function pillW(ctx,ps){ctx.font=PILLPX+'px '+FONT;return ps.reduce(function(a,p){return a+ctx.measureText(p.t).width+36+12;},0)-(ps.length?12:0);}
+function titleRow(ctx,card,x,y,w,size,wrap){ // 標題（左）＋來源 pill（右，同一列）；標題可用寬＝卡寬扣 pill；wrap＝放不下時在「・」或空白處換兩行（回傳行數），否則縮字
+  var ps=cardSrc(card),pw=pillW(ctx,ps),avail=w-104-(pw?pw+28:0),px=x+w-52,i,s=card.title;
+  ctx.save();ps.slice().reverse().forEach(function(p){ctx.font=PILLPX+'px '+FONT;var bw=ctx.measureText(p.t).width+36,bh=46;px-=bw;
+    ctx.fillStyle=p.bg;ctx.strokeStyle=p.bd;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(px,y-bh/2,bw,bh,bh/2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=p.fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.t,px+bw/2,y+1);px-=12;});ctx.restore();
+  ctx.fillStyle='#28261f';ctx.textAlign='left';ctx.font='600 '+size+'px '+FONT;
+  if(wrap&&ctx.measureText(s).width>avail){i=s.lastIndexOf('・');if(i<0)i=s.lastIndexOf(' ');
+    if(i>0){fitText(ctx,s.slice(0,i),x+52,y-24,avail,size,'600');fitText(ctx,s.slice(i+1).trim(),x+52,y+28,avail,size,'600');return 2;}}
+  fitText(ctx,s,x+52,y,avail,size,'600');return 1;}
 function fadeIn(t,a0,a1,e){e=e||0.35;return Math.min(ez((t-a0)/e),ez((a1-t)/e));}
 function chips(ctx,marks,ga){
   var a=SNAP.ai_adoption,name={};a.items.forEach(function(it){name[it.id]=it.show.name;});var gn=SNAP.hw_vendor.geo_names;for(var g in gn)name['HW_'+g]=gn[g];name.CSP=SNAP.csp_capex.geo_name;
@@ -279,7 +294,7 @@ function globeOverlay(ctx,t,tour){
   if(pa>0||phv>0||pcs>0){try{chips(ctx,tour.globeMarks?tour.globeMarks():[],Math.max(pa,phv,pcs));}catch(e){}}
   if(pa>0){
     panel(ctx,pa,AY,410+74*(rows-3),function(x,w){
-      ctx.fillStyle='#28261f';ctx.font='600 46px '+FONT;ctx.fillText(a.title,x+52,AY+62);
+      titleRow(ctx,a,x,AY+62,w,46);
       ctx.fillStyle='#55514a';fitText(ctx,a.caveat,x+52,AY+114,w-104,30);
       ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,AY+150,w-104,2);
       pages.forEach(function(g,k){
@@ -301,7 +316,7 @@ function globeOverlay(ctx,t,tour){
   // 供應鏈瓶頸（AI Tracker 硬體缺口分頁，四張卡依晶片 → 製程 → 整機 → 資料中心）：每列左邊項目與來源說明、右邊大字
   var bn=SNAP.hw_bottleneck,BY=1170;
   panel(ctx,pbn,BY,186+bn.items.length*122,function(x,w){
-    ctx.fillStyle='#28261f';fitText(ctx,bn.title,x+52,BY+62,w-104,46,'600');
+    titleRow(ctx,bn,x,BY+62,w,46);
     ctx.fillStyle='#55514a';fitText(ctx,bn.caveat,x+52,BY+114,w-104,30);
     ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,BY+150,w-104,2);
     bn.items.forEach(function(it,i){var y=BY+212+i*122;
@@ -312,7 +327,7 @@ function globeOverlay(ctx,t,tour){
   // 重點廠商營收 YoY（AI Tracker 硬體缺口分頁，六家照原頁順序；地區＝公司所在地，地球儀同步亮點）
   var hv=SNAP.hw_vendor,VY=1170;
   panel(ctx,phv,VY,410+74*(hv.items.length-3),function(x,w){
-    ctx.fillStyle='#28261f';fitText(ctx,hv.title,x+52,VY+62,w-104,46,'600');
+    titleRow(ctx,hv,x,VY+62,w,46);
     ctx.fillStyle='#55514a';fitText(ctx,hv.caveat,x+52,VY+114,w-104,30);
     ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,VY+150,w-104,2);
     hv.items.forEach(function(it,i){var y=VY+204+i*74;
@@ -323,7 +338,7 @@ function globeOverlay(ctx,t,tour){
   // 四大雲端業者每季 CapEx（AI Tracker 全球趨勢分頁，各家最新一季；只並列、不加總）
   var cs=SNAP.csp_capex;
   panel(ctx,pcs,PY,410+74*(cs.items.length-3),function(x,w){
-    ctx.fillStyle='#28261f';fitText(ctx,cs.title,x+52,PY+62,w-104,46,'600');
+    titleRow(ctx,cs,x,PY+62,w,46);
     ctx.fillStyle='#55514a';fitText(ctx,cs.caveat,x+52,PY+114,w-104,30);
     ctx.fillStyle='rgba(40,38,32,.14)';ctx.fillRect(x+52,PY+150,w-104,2);
     cs.items.forEach(function(it,i){var y=PY+204+i*74;
@@ -334,7 +349,7 @@ function globeOverlay(ctx,t,tour){
   // 發電結構（2025 年）：色塊對應地球儀外圈圓環
   var m=SNAP.power_mix,pm=fadeIn(r,GT.mix[0],GT.mix[1]);
   panel(ctx,pm,PY,430,function(x,w){
-    ctx.fillStyle='#28261f';ctx.font='600 46px '+FONT;ctx.fillText(m.title,x+52,PY+62);
+    titleRow(ctx,m,x,PY+62,w,46);ctx.fillStyle='#28261f';
     fitText(ctx,m.headline,x+52,PY+122,w-104,36,'600');
     m.items.forEach(function(it,i){
       var col=i%2,row=Math.floor(i/2),cx=x+52+col*(w-104)/2,y=PY+196+row*64;
@@ -347,9 +362,9 @@ function globeOverlay(ctx,t,tour){
   // 碳排（2026 年預估）
   var c=SNAP.carbon,pc=fadeIn(r,GT.co2[0],GT.co2[1]);
   panel(ctx,pc,PY,360,function(x,w){
-    ctx.fillStyle='#28261f';fitText(ctx,c.title,x+52,PY+62,w-104,44,'600');
-    ctx.textAlign='center';ctx.font='600 104px '+FONT;ctx.fillText(c.big,x+w/2,PY+185);
-    ctx.fillStyle='#55514a';fitText(ctx,c.sub,x+w/2,PY+290,w-104,36);
+    var tl=titleRow(ctx,c,x,PY+62,w,44,true),dy=tl>1?16:0; // 標題放不下時換兩行，大字與副標往下讓 16px
+    ctx.fillStyle='#28261f';ctx.textAlign='center';ctx.font='600 104px '+FONT;ctx.fillText(c.big,x+w/2,PY+185+dy);
+    ctx.fillStyle='#55514a';fitText(ctx,c.sub,x+w/2,PY+290+dy,w-104,36);
   });
 }
 function overlay(ctx,t,tour){
