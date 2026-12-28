@@ -859,15 +859,17 @@ sndUI();
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
+  // 12-28 第十一輪（使用者：書從躺椅移到旁邊小桌子上）：導覽中躺椅上一律沒有書、也沒有收書的動作；書從頭到尾闔著平放在躺椅旁的木箱上（同一般模式沒有在讀的書時的擺法，只放這一本、不和杯子重疊）；
+  // 一般模式不變（有在讀的書時仍攤開在躺椅上、點書看書名）
+  function tourBook(){ if(bookOpen) bookOpen.visible=false; if(bookClosed) bookClosed.visible=true; }
   var SEAT_Z=CHAIR.z+0.75, SEAT_E=1.0; // 半躺：頭靠在躺椅靠背前（靠背在眼高處約 z 5.5），眼高 1.0 m＝椅面 0.34＋半躺時頭高約 0.66（Claude 自訂）
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:420,
     keys:[[0,3.0,3.5,-96,-4,1.5],[3.6,0.2,3.8,-92,-7,1.5],[4.6,-0.4,3.72,-70,-16,1.5],[5.4,-1.05,4.25,-20,-18,1.3],[6.3,CHAIR.x,SEAT_Z,9,-7,SEAT_E],[7.3,CHAIR.x,SEAT_Z,13,-3,SEAT_E],[10,CHAIR.x,SEAT_Z,19,-2,SEAT_E]], // 從右邊沿沙灘走到躺椅前端（避開木箱）→ 轉身面海坐下半躺（每格都寫眼高，避免坐下時眼高跳變） → 平視海平線與夕陽（太陽約在朝向 18 度、仰角 2 度），最後緩慢往右微搖
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     post:function(t,p){ var c=window.__tour.camera; if(disc.visible){ disc.lookAt(c.position); discHalo.lookAt(c.position); }
-      var u=t/window.__tour.duration*10; // 腳本秒數（以 10 秒為底）
-      if(bookOpen) bookOpen.visible=bookOpen.userData.tourVis && u<5.8; }, // 躺椅上的書（一般模式有在讀的書時才有）：坐下時收起來，不入鏡
-    start:function(){ if(bookOpen) bookOpen.userData.tourVis=bookOpen.visible; },
+      tourBook(); },
+    start:function(){ tourBook(); },
     hit:function(x,z){ if(Math.abs(x-CHAIR.x)<CHAIR.w/2+0.3 && Math.abs(z-CHAIR.z)<CHAIR.l/2+0.3) return ''; return STAND.standable(x,z,0.25) ? '' : 'block'; } }); // 坐上躺椅：躺椅本身與貼近躺椅坐下的那一步（外擴 0.3 m）不算碰撞
 })(); }
 })();
