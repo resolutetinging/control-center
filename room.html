@@ -3993,16 +3993,17 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var sF=new T.Group(); sF.rotation.y=-Math.PI/2; sG.add(sF); // 平面朝 -x（坐的人）；本地 x＝畫面右（世界 +z）
   var sBg=new T.MeshBasicMaterial({color:C.scrBg}), sOff=new T.Color(C.scrBg), sOn=new T.Color('#8fb0c4'), sParts=[];
   mesh(new T.PlaneGeometry(0.39,0.25),sBg,0,0,0,sF,{cast:false,recv:false});
-  // 12-27 第八輪（使用者：書房的 optimizer 意思一樣，代入數字，假的也無妨）：亮起後顯示仿 Daily Optimizer 的畫面（昨晚戰力、生理安全預算、戰術水管行程、完成率），數字全部是寫死的假值、不讀任何資料；平塗不用漸層
-  var optTex=canvasTex(1024,656,function(g){ g.scale(2,2); var w=512, h=328, F=function(wt,px){ return wt+' '+px+'px '+FONT; };
+  // 12-27 第八輪（使用者：書房的 optimizer 意思一樣，代入數字，假的也無妨）：亮起後顯示仿 Daily Optimizer 的畫面（平日平均戰力、生理安全預算、戰術水管行程、完成率），數字全部是寫死的假值、不讀任何資料；平塗不用漸層
+  var optSW=null; // 12-28 第九輪（使用者：筆電一樣改平均）：戰力改用快照 sleep_weekday 的平日平均（導覽頁傳入後重畫），其餘生理安全預算／水管／完成率仍為示意假值
+  function optDraw(g){ g.setTransform(2,0,0,2,0,0); var w=512, h=328, F=function(wt,px){ return wt+' '+px+'px '+FONT; };
     function rr(x,y,ww,hh,r,c){ g.fillStyle=c; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath(); g.fill(); }
     function tx(s,x,y,f,c,al){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; g.fillText(s,x,y); }
     g.textBaseline='alphabetic'; g.fillStyle='#ede9e3'; g.fillRect(0,0,w,h);
     g.fillStyle='#f4f1ec'; g.fillRect(0,0,w,34); g.fillStyle='#ddd7ce'; g.fillRect(0,34,w,1.5);
     tx('Daily Optimizer',14,24,F(700,19),'#28261f'); tx('今日模式  全力衝刺',498,23,F(600,14),'#55514a','right');
-    rr(10,44,166,116,10,'#f4f1ec'); tx('昨晚戰力',22,66,F(600,14),'#7a7570'); tx('82',22,134,F(700,62),'#28261f'); tx('/ 100',104,134,F(600,15),'#7a7570'); // 與起床手機畫面同一個假值
+    rr(10,44,166,116,10,'#f4f1ec'); var oc=optSW&&optSW.combat?Number(optSW.combat.avg):NaN, ocs=isFinite(oc)&&oc>=0&&oc<=100?String(Math.round(oc)):'—'; tx('平日平均戰力',22,66,F(600,14),'#7a7570'); tx(ocs,22,134,F(700,62),'#28261f'); tx('/ 100',22+g.measureText(ocs).width+10,134,F(600,15),'#7a7570'); // 與起床手機畫面同一份快照的平日平均戰力
     rr(10,168,166,150,10,'#f4f1ec'); tx('生理安全預算',22,190,F(600,14),'#7a7570'); tx('6.5 CP',22,224,F(700,28),'#28261f');
-    rr(22,238,142,12,6,'#ddd7ce'); rr(22,238,142*4.0/6.5,12,6,'#5e8f7e'); tx('已排 4.0',22,270,F(600,13),'#55514a'); tx('剩 2.5',164,270,F(600,13),'#55514a','right');
+    rr(22,238,142,12,6,'#ddd7ce'); rr(22,238,142*4.5/6.5,12,6,'#5e8f7e'); tx('已排 4.5',22,270,F(600,13),'#55514a'); tx('剩 2.0',164,270,F(600,13),'#55514a','right'); // 已排＝右側水管 CP 加總（2.0＋0.5＋0.8＋1.2）
     tx('今日體感',22,302,F(600,13),'#7a7570'); tx('狀態不錯',164,302,F(700,14),'#28261f','right');
     rr(186,44,316,274,10,'#f4f1ec'); tx('戰術水管',198,68,F(700,16),'#28261f'); tx('5 項',490,68,F(600,13),'#7a7570','right');
     [['09:00','深度工作','2.0 CP','#5c7a96',1],['11:00','週會','0.5 CP','#b08d62',1],['13:30','英文練習','0.8 CP','#8b7898',1],['15:30','求職整理','1.2 CP','#5e8f7e',0],['17:30','運動','－','#c98f7a',0]].forEach(function(a,i){ var y=80+i*38;
@@ -4011,7 +4012,8 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       rr(420,y+7,62,18,9,a[4]?'#5e8f7e':'#ddd7ce'); tx(a[4]?'完成':'待辦',451,y+20,F(700,12),a[4]?'#f4f1ec':'#55514a','center'); });
     tx('完成率',198,290,F(600,13),'#7a7570'); tx('3 / 5　60%',490,290,F(700,14),'#28261f','right');
     rr(198,298,292,10,5,'#ddd7ce'); rr(198,298,292*0.6,10,5,'#5e8f7e');
-  });
+  }
+  var optTex=canvasTex(1024,656,optDraw);
   var optM=new T.MeshBasicMaterial({map:optTex,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(0.39,0.25),optM,0,0,0.001,sF,{cast:false,recv:false}); sParts.push(optM);
   function screenUpdate(t){ var u=Math.max(0,Math.min(1,(t-SCR[0])/(SCR[1]-SCR[0]))); u=u*u*(3-2*u); sBg.color.copy(sOff).lerp(sOn,u);
     var v=Math.max(0,Math.min(1,(t-SCR[1]+0.2)/0.4)); sParts.forEach(function(m){ m.opacity=v; m.visible=v>0.001; }); }
@@ -4061,7 +4063,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     PT.forEach(function(v,i){ if(v!=null){ g.fillStyle='#5c7a96'; g.beginPath(); g.arc(px(i),py(v),5,0,Math.PI*2); g.fill(); tx(String(v),px(i),py(v)-12,F(700,14),'#28261f','center'); } tx('週'+DAY[i],px(i),638,F(600,14),'#7a7570','center'); });
   }
   var phTex=canvasTex(640,1344,phDraw);
-  function phSet(sw){ SWD=(sw&&typeof sw==='object')?sw:null; phDraw(phTex.image.getContext('2d')); phTex.needsUpdate=true; return !!SWD; } // 導覽頁傳入快照的 sleep_weekday（同地球儀字卡：導覽頁讀 data/review2026_global.json 後交給本頁；導覽模式本頁不能 fetch）
+  function phSet(sw){ SWD=(sw&&typeof sw==='object')?sw:null; phDraw(phTex.image.getContext('2d')); phTex.needsUpdate=true; optSW=SWD; optDraw(optTex.image.getContext('2d')); optTex.needsUpdate=true; return !!SWD; } // 導覽頁傳入快照的 sleep_weekday（同地球儀字卡：導覽頁讀 data/review2026_global.json 後交給本頁；導覽模式本頁不能 fetch）
   mesh(new T.PlaneGeometry(PW-0.006,PHh-0.006), new T.MeshBasicMaterial({map:phTex}), 0, 0, PD/2+0.0005, PHB, {cast:false,recv:false}); // 螢幕（自發光，不受房間光影響）
   PHB.children.forEach(function(m){ m.userData.ph='P'; }); // 測試標記（phoneMask 用）：手機本體＋螢幕
   var phSkin=new T.MeshLambertMaterial({color:'#e2b48e', emissive:'#3a2a1e'}), phSleeve=new T.MeshLambertMaterial({color:'#a9b8c4', emissive:'#2a3036'}), phUp=new T.Vector3(0,1,0); // 膚色＋睡衣袖子（淺灰藍）
