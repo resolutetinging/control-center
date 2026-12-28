@@ -240,7 +240,7 @@ function globeSpec(G){
   var keys=[[0,-150,20],[0.7,-48,42],[1.4,-42,42],[2.0,98,30],[2.8,104,30],[3.3,142,-8],[4.6,146,-8],[7.3,124,27],[7.9,126,28],[8.3,6,46],[8.55,6,46],[9.0,-98,36],[9.7,-100,37],[10.1,-120,40],[11.6,-122,40],[14.2,-70,15],[16.8,-40,18]].map(function(k){return [G+k[0],k[1],k[2]];});
   return {dots:dots,keys:keys,ring:{t0:G+GT.mix[0]+0.2,t1:G+GT.mix[1],arcs:SNAP.power_mix.items.map(function(it){return {pct:parseFloat(it.show.value),color:MIXC[it.id]||'#999'};})}};
 }
-function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));return tour;}
+function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));if(SNAP&&typeof tour.sleepWeekday==='function')tour.sleepWeekday(SNAP.sleep_weekday);return tour;} // 起床手機畫面的平日平均也從同一份快照傳入
 var FONT='"PingFang TC","Microsoft JhengHei",sans-serif';
 function fitText(ctx,s,x,y,maxW,size,weight){var f=size;do{ctx.font=(weight||'')+' '+f+'px '+FONT;if(ctx.measureText(s).width<=maxW)break;f-=1;}while(f>16);ctx.fillText(s,x,y);}
 function panel(ctx,a,y,h,draw){
@@ -652,7 +652,7 @@ async function seekTo(job,P,t){ // 跳到第 t 秒：該段頁面重新載入 �
   if(seg.k==='room'||seg.k==='isl'){
     msg('定位中…');
     if(CUR){TOUR=null;dropFrame();}
-    if(seg.k==='room'){var room=prepTour(await loadRoom());if(typeof room.frameReady==='function'){try{await room.frameReady();}catch(e){}}TOUR=room;}
+    if(seg.k==='room'){try{await loadSnap();}catch(e){}var room=prepTour(await loadRoom());if(typeof room.frameReady==='function'){try{await room.frameReady();}catch(e){}}TOUR=room;}
     else TOUR=await loadPage(islUrl(seg.isl,seg.dur),seg.isl.name,seg.isl.id);
     k0=Math.ceil(seg.t0*FPS-1e-6);k1=Math.round(t*FPS);if(Math.abs(k1/FPS-t)>1e-6)k1=Math.ceil(t*FPS-1e-6); // k1＝t 所在（或之後）的那一格
     for(k=k0;k<k1;k++){
