@@ -277,12 +277,21 @@ function seatAt(b,x,y,z,row,kind,k){ // 座椅（面向舞台 -z）：椅墊頂�
 
 // ── 招牌（原創劇名）與出口燈（canvas 貼圖、不透明） ──
 var SHOW_TITLE='燈火與晚風', SHOW_TITLE_EN='OF LANTERNS AND EVENING WIND', THEATRE_NAME='Lantern Theater'; // 12-25 使用者定：3D 場景裡看得到的字一律英文（比照其他島的 Island Time、Aśoka），劇場名 Lantern Theater；劇名常數仍保留給說明面板與測試介面
+// 12-28 使用者：「音樂劇場的 lantern 名字改掉，或者就改仿草寫，不需要一定看得出字是什麼」→ 招牌上的劇場名與下方英文小字改成仿草寫：連筆的圈與波（每個「字母」是一段擺線，圈大小、高低固定），看起來像手寫英文但認不出字；平塗單色線條，不用字型、不用漸層；常數保留給測試介面
+var SCRIPT_MAIN=[[60,58,0.62],[24,22,0.15],[24,24,0.5],[54,26,0.62],[24,24,0.12],[22,22,0.12],[-22,26,0.5],[24,24,0.45],0,[58,54,0.55],[24,24,0.45],[54,24,0.6],[24,26,0.14],[22,22,0.42],[54,26,0.6],[24,24,0.12]]; // 每個「字母」＝[高（負＝往下的尾巴）, 寬, 圈的程度（大於約 0.32 才會打圈）]；0＝字與字之間的空白
+var SCRIPT_SUB=[[18,15,0.5],[10,11,0.14],[10,11,0.45],[18,11,0.6],0,[10,11,0.12],[10,10,0.45],[-7,11,0.5],[18,11,0.62],[10,11,0.12],0,[18,13,0.55],[10,11,0.14],[10,10,0.45],0,[10,11,0.12],[18,11,0.6],[10,11,0.45],[-7,11,0.5],[10,10,0.14],0,[10,11,0.45],[18,11,0.6],[10,11,0.12],[10,10,0.14]];
+function scriptDraw(g,G,cx,base,lw,col){ // 仿草寫：每個字母一段擺線 x＝起點＋寬×t/2π＋圈度×寬×0.5×sin t、y＝基線−高×(1−cos t)/2（t 0～2π），圈度大時在頂端打圈；字母首尾相接成一筆，字間抬筆；整體往右斜 0.2 像手寫
+  var W0=0, i; for(i=0;i<G.length;i++) W0+=G[i]?G[i][1]:G[i-1]?G[i-1][1]*0.9:20; var x=cx-W0/2, pen=false;
+  g.strokeStyle=col; g.lineWidth=lw; g.lineCap='round'; g.lineJoin='round'; g.beginPath();
+  for(i=0;i<G.length;i++){ var L=G[i]; if(!L){ x+=G[i-1]?G[i-1][1]*0.9:20; pen=false; continue; }
+    for(var k=0;k<=24;k++){ var t=k/24*Math.PI*2, y=base-L[0]*(1-Math.cos(t))/2, px=x+L[1]*t/(Math.PI*2)+L[2]*L[1]*0.5*Math.sin(t)+(base-y)*0.2; if(!pen){ g.moveTo(px,y); pen=true; } else g.lineTo(px,y); }
+    x+=L[1]; }
+  g.stroke(); }
 var signMesh, exitMesh;
 (function(){
   var tex=canvasTex(1024,192,function(g,w,h){ g.fillStyle='#2a1c15'; g.fillRect(0,0,w,h); g.strokeStyle='#d9b46a'; g.lineWidth=6; g.strokeRect(10,10,w-20,h-20); g.lineWidth=2; g.strokeRect(22,22,w-44,h-44);
     g.fillStyle='#ffe3a6'; for(var i=0;i<44;i++){ var x=34+i*(w-68)/43; [36,h-36].forEach(function(y){ g.beginPath(); g.arc(x,y,5,0,7); g.fill(); }); }
-    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f7e3b6'; g.font='700 74px '+FONT; g.fillText(THEATRE_NAME,w/2,h/2-14);
-    g.fillStyle='#d9b46a'; g.font='600 22px Verdana,sans-serif'; g.fillText(SHOW_TITLE_EN.split('').join(' '),w/2,h/2+40); });
+    scriptDraw(g,SCRIPT_MAIN,w/2,h/2+10,7,'#f7e3b6'); scriptDraw(g,SCRIPT_SUB,w/2,h/2+48,3,'#d9b46a'); }); // 12-28：劇場名與英文小字改仿草寫（原為 THEATRE_NAME 與 SHOW_TITLE_EN 文字）
   signMesh=mesh(new T.PlaneGeometry(7.2,1.35),new T.MeshBasicMaterial({map:tex}),0,PRO.y1+1.03,PRO.z+0.31,world,{cast:false,recv:false});
   var et=canvasTex(256,128,function(g,w,h){ g.fillStyle='#2f8a58'; g.fillRect(0,0,w,h); g.fillStyle='#f4f7f2'; g.font='700 64px '+FONT; g.textAlign='center'; g.textBaseline='middle'; g.fillText('EXIT',w*0.62,h/2+2);
     g.strokeStyle='#f4f7f2'; g.lineWidth=7; g.lineCap='round'; g.beginPath(); g.arc(40,34,9,0,7); g.fillStyle='#f4f7f2'; g.fill(); g.beginPath(); g.moveTo(38,46); g.lineTo(32,74); g.lineTo(46,96); g.moveTo(32,74); g.lineTo(20,98); g.moveTo(36,52); g.lineTo(52,64); g.moveTo(36,52); g.lineTo(22,62); g.stroke(); });
