@@ -4017,10 +4017,22 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var optM=new T.MeshBasicMaterial({map:optTex,transparent:true,opacity:0}); mesh(new T.PlaneGeometry(0.39,0.25),optM,0,0,0.001,sF,{cast:false,recv:false}); sParts.push(optM);
   // ── 清晨光線（12-28 第十輪，只在導覽模式；使用者：房間燈太亮了怎麼睡覺）：躺床到站起是剛醒的清晨，吊燈關著、室內偏暗偏冷，窗外晨光與手機螢幕相對亮；
   // 起身後走出臥室時（MORN＝6.3～10.4 秒，站起到臥室門口）平順回到原本的白天光線，書房之後完全同第九輪。數值為 Claude 自訂
-  var MORN=[6.3,10.4], MK={hemi:0.7, amb:0.68, sun:0.45, lamp:0, emi:0.45}, MSKY=new T.Color('#d3dae6'), MGND=new T.Color('#7a7066'), MSUN=new T.Color('#ffdcb8'), LB=null, lbOn=new T.Color(C.bulbOn), lbOff=new T.Color(C.bulbOff).multiplyScalar(0.55);
-  function lightUpdate(t){ if(!LB) LB={hemi:hemi.intensity, amb:amb.intensity, sun:sun.intensity, lamp:lampLight.intensity, hc:hemi.color.clone(), hg:hemi.groundColor.clone(), sc:sun.color.clone(), se:phSkin.emissive.clone(), ve:phSleeve.emissive.clone()}; // 原本的光線（start 後第一格記下）
+  var MORN=[6.3,10.4], MK={hemi:0.7, amb:0.68, sun:0.45, lamp:0, emi:0.45}, MSKY=new T.Color('#ead9c6'), MGND=new T.Color('#9a7a5e'), MSUN=new T.Color('#ffc994'), LB=null, lbOn=new T.Color(C.bulbOn), lbOff=new T.Color(C.bulbOff).multiplyScalar(0.55);
+  // ── 暖晨光（12-28 第十一輪，只在導覽模式；使用者：臥室＋暖晨光）：環境光由偏冷改略暖（上一行 MSKY／MGND／MSUN），再加一道從臥室後牆窗戶斜射進來的低角度暖橘陽光（平行光＋陰影，在床尾、地板與臥室｜書房高牆上落下一塊窗格形狀的亮區）；
+  // 窗形由一圈只在第 5 圖層的遮光板決定（主鏡頭看不到，只擋這盞燈）；房間物件（後牆與窗框除外）加入第 5 圖層，床、寵物會擋光；跟著 MORN 一起淡出。數值為 Claude 自訂
+  var DAWN={el:33, lean:0.4, dist:14, I:2.4, B:3.2, col:'#ffb06a'}, dRad=DAWN.el*Math.PI/180, dDir=new T.Vector3(DAWN.lean,0,1).normalize(); dDir.set(dDir.x*Math.cos(dRad), -Math.sin(dRad), dDir.z*Math.cos(dRad));
+  var dWc=new T.Vector3(BWIN.x, BWIN.y, -D/2+0.03), dawn=new T.DirectionalLight(DAWN.col, 0); dawn.position.copy(dWc).addScaledVector(dDir,-DAWN.dist); dawn.target.position.copy(dWc); scene.add(dawn); scene.add(dawn.target);
+  var dsc=dawn.shadow.camera; dawn.castShadow=true; dawn.shadow.mapSize.set(2048,2048); dsc.left=dsc.bottom=-18; dsc.right=dsc.top=18; dsc.near=1; dsc.far=DAWN.dist+40; dawn.shadow.bias=-0.0015; dawn.shadow.normalBias=0.03; dawn.shadow.camera.layers.set(5);
+  var dOcc=new T.MeshBasicMaterial({color:'#000000'}), dOz=-D/2+0.04, dHw=BWIN.w/2, dHh=BWIN.h/2, dOccs=[];
+  function dOb(w,h,x,y){ var o=new T.Mesh(new T.BoxGeometry(w,h,0.02),dOcc); o.position.set(x,y,dOz); o.castShadow=true; o.receiveShadow=false; o.layers.set(5); scene.add(o); dOccs.push(o); }
+  dOb(BWIN.w+120,60,BWIN.x,BWIN.y+dHh+30); dOb(BWIN.w+120,60,BWIN.x,BWIN.y-dHh-30); dOb(60,BWIN.h,BWIN.x-dHw-30,BWIN.y); dOb(60,BWIN.h,BWIN.x+dHw+30,BWIN.y); // 窗洞四周（平行光照到整個場景，遮光板要蓋住陰影範圍內所有往屋內的光）
+  dOb(0.06,BWIN.h,BWIN.x-BWIN.w/6,BWIN.y); dOb(0.06,BWIN.h,BWIN.x+BWIN.w/6,BWIN.y); dOb(BWIN.w,0.05,BWIN.x,BWIN.y-BWIN.h*0.18); // 窗格（同 BWIN 窗框）
+  var dBounce=new T.PointLight('#ffd0a0', 0, 6, 1.2); dBounce.position.set(-4.9, 0.95, -2.1); scene.add(dBounce); // 地板與床尾那塊陽光反射到天花板的暖光（躺著仰看時看得到的晨光）
+  function dawnLayers(){ var v=new T.Vector3(); scene.updateMatrixWorld(true); scene.traverse(function(o){ if(!o.isMesh || !o.castShadow || dOccs.indexOf(o)>=0) return; var g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); var b=g.boundingBox, mz=-1e9;
+    for(var k=0;k<8;k++){ v.set(k&1?b.max.x:b.min.x, k&2?b.max.y:b.min.y, k&4?b.max.z:b.min.z).applyMatrix4(o.matrixWorld); mz=Math.max(mz,v.z); } if(mz>-D/2+0.2) o.layers.enable(5); }); renderer.shadowMap.needsUpdate=true; } // 後牆與貼著後牆的窗框不擋
+  function lightUpdate(t){ if(!LB) LB={hemi:hemi.intensity, amb:amb.intensity, sun:sun.intensity, lamp:lampLight.intensity, hc:hemi.color.clone(), hg:hemi.groundColor.clone(), sc:sun.color.clone(), se:phSkin.emissive.clone(), ve:phSleeve.emissive.clone()}, dawnLayers(); // 原本的光線（start 後第一格記下）；暖晨光的擋光物件也在這時決定（寵物已建好）
     var u=Math.max(0,Math.min(1,(t-MORN[0])/(MORN[1]-MORN[0]))), m=1-u*u*(3-2*u); // m＝清晨程度（1＝剛醒，0＝原本光線）
-    hemi.intensity=LB.hemi*(1-m+m*MK.hemi); amb.intensity=LB.amb*(1-m+m*MK.amb); sun.intensity=LB.sun*(1-m+m*MK.sun); lampLight.intensity=LB.lamp*(1-m+m*MK.lamp);
+    hemi.intensity=LB.hemi*(1-m+m*MK.hemi); amb.intensity=LB.amb*(1-m+m*MK.amb); sun.intensity=LB.sun*(1-m+m*MK.sun); lampLight.intensity=LB.lamp*(1-m+m*MK.lamp); dawn.intensity=DAWN.I*m; dBounce.intensity=DAWN.B*m;
     hemi.color.copy(LB.hc).lerp(MSKY,m); hemi.groundColor.copy(LB.hg).lerp(MGND,m); sun.color.copy(LB.sc).lerp(MSUN,m); TOON_U.value=Math.max(0.25, sun.intensity); phSkin.emissive.copy(LB.se).multiplyScalar(1-m+m*MK.emi); phSleeve.emissive.copy(LB.ve).multiplyScalar(1-m+m*MK.emi); // 手與袖子的自發光跟著暗，不比房間亮
     if(groups.sas) groups.sas.traverse(function(o){ if(o.isMesh && o.material && o.material.type==='MeshBasicMaterial') o.material.color.copy(lbOn).lerp(lbOff,m); }); } // 吊燈燈泡：清晨關著
   function screenUpdate(t){ var u=Math.max(0,Math.min(1,(t-SCR[0])/(SCR[1]-SCR[0]))); u=u*u*(3-2*u); sBg.color.copy(sOff).lerp(sOn,u);
