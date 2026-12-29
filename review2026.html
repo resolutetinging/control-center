@@ -662,7 +662,7 @@ function pvSegs(job){ // 段落跳轉按鈕：房間、地球儀、書架、各�
   var P=job.P,room=job.room,box=$('segs'),L=[['房間',0]];box.textContent='';
   if(room.marks&&room.marks.globe)L.push(['地球儀',room.marks.globe[0]]);
   if(room.marks&&room.marks.shelf)L.push(['書架',room.marks.shelf[0]]);
-  if(room.marks&&room.marks.cup)L.push(['喝一口',room.marks.cup[0]]); // 12-28 第十三輪：出門前在客廳茶几喝一口咖啡
+  if(room.marks&&room.marks.cup)L.push(['喝一口',room.marks.cup[0]]); // 12-28 第十三輪：出門前喝一口咖啡（第十四輪改在窗下廚房檯面）
   P.segs.forEach(function(g){if(g.k==='isl')L.push([g.isl.short||g.isl.name,g.t0]);else if(g.k==='dark')L.push(['暗房',g.t0]);else if(g.k==='end')L.push(['片尾',g.t0]);});
   L.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=x[0];b.addEventListener('click',function(){if(BUSY===job){job.seek=x[1];}});box.appendChild(b);});
 }
