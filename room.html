@@ -3875,7 +3875,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     [0.0, -5.0, -4.55, -176, 56, 1.02], [0.8, -5.0, -4.55, -174, 57, 1.02],                                                             // 臥室：躺在床上（頭在枕頭前緣，眼高 1.02＝床墊 0.7＋被子＋頭），仰看天花板與吊燈，睜眼（導覽頁眼皮 0～1.6 秒）
     [3.2, -5.0, -4.55, -142, -6, 1.1], [3.9, -4.68, -3.98, -167, -4, 1.38],                     // 12-29 第十七輪（使用者：臥室看 sleep 段還是不好，改成走到書房大螢幕亮起來顯示 sleep）：拿掉床上看手機，睜眼後一路連續轉向左前方身旁的黑貓、邊坐起邊把視線帶到床尾（之後全部提早 3.1 秒），Claude 自訂
     [4.65, -4.05, -3.4, -172, -2, EYE],                                                                                                // 站起
-    [6.15, -4.45, -0.9, -174, 0, EYE], [7.75, -4.78, 2.0, -180, 0, EYE], [8.75, -4.55, 3.75, -245, 0, EYE], // 走出臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)）
+    [6.15, -4.45, -0.9, -178, -6, EYE], [7.75, -4.78, 2.0, -203, -9, EYE], [8.75, -4.55, 3.75, -248, -3, EYE], // 走出臥室門口（走廊矮牆的門口，中心約 (-4.95, 3.5)）；12-29 第十七輪：邊走邊把視線提早轉向右前方的走廊與書房（原本正對前方的整片牆約 1 秒），Claude 自訂
     [9.5, -3.4, 4.35, -305, -2, EYE], [10.5, -1.6, 4.3, -333, -4, EYE], [11.35, -0.15, 3.95, -348, -5, EYE], // 走廊往東：一進走廊就把視線轉向右前方的書房（越過矮牆看到書桌），弧線靠向書房門口
     [12.05, 0.62, 3.05, -358, -6, EYE], [13.15, 0.1, 1.25, -350, -2, EYE], [14.2, -0.52, -0.35, -345, 9, EYE],                       // 從書房門口弧進書房，邊走邊抬頭看轉角延伸段上的外接大螢幕（MON 亮起顯示平日平均睡眠）
     [16.6, -0.52, -0.35, -340, 10, EYE],                                                                                              // 第十七輪：站在離大螢幕約 2.4 m 處看（整個螢幕都在畫面內，坐下太近會切到），視線一直緩緩往右移，不停住
@@ -4209,6 +4209,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     globe:globeSetup, globeMarks:globeMarks, sleepWeekday:phSet, // sleepWeekday：書房大螢幕的平日平均睡眠（快照 sleep_weekday） // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
     maskFreeSet:function(v){ maskFree=!!v; }, // 測試用：遮罩改成不畫其他物件（比對穿模）
+    planeFrac:function(){ var rc=new T.Raycaster(), v=new T.Vector2(), n={}, tot=0, k; for(var i=0;i<24;i++) for(var j=0;j<42;j++){ v.set((i+0.5)/24*2-1,(j+0.5)/42*2-1); rc.setFromCamera(v,tcam); var h=rc.intersectObjects(scene.children,true).filter(function(x){ return x.object.visible&&x.object.material&&(x.object.material.opacity==null||x.object.material.opacity>=0.5); })[0]; tot++; if(h){ k=h.object.uuid+'|'+h.face.normal.toArray().map(function(q){ return q.toFixed(2); }).join(); n[k]=(n[k]||0)+1; } } var m=0; for(k in n) m=Math.max(m,n[k]); return Math.round(m/tot*100)/100; }, // 測試用：畫面中同一物件同一平面（同法向）所占比例（24×42 射線取樣）
     monLevel:function(){ return Math.round(monM.color.r*1000)/1000; }, // 測試用：大螢幕亮度（0＝暗、1＝全亮）
     bagMask:function(){ return maskOf(BGP,'bg'); }, bagOnHook:function(){ return bagHang.parent===tg; },
     skinMask:function(k){ return maskOf(k==='bg'?BGP:CPP,'sk'); }, cupMask:function(){ return maskOf(CPP,'cp',cupG.parent===tg&&CPP.visible?cupG:null); }, cupOnTable:function(){ return cupG.parent===tg ? [cupG.position.x,cupG.position.y,cupG.position.z] : null; }, cupLevel:function(){ return Math.round(cupLq.position.y*1000)/1000; }, cupClip:function(){ var a, b; maskFree=false; a=maskOf(CPP,'cp'); maskFree=true; b=maskOf(CPP,'cp'); maskFree=false; return {occ:a.P, free:b.P, hocc:a.L+a.R, hfree:b.L+b.R}; }, // 測試用：拿在手上的杯子與手，正常遮擋與不遮擋的可見像素數（差值＝穿進檯面等） // 測試用：咖啡液面高度（杯子座標，公尺）
