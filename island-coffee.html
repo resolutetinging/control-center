@@ -321,6 +321,11 @@ function gbMesh(b,parent,o){ var g=new T.PlaneGeometry(1,1,1,1); g.setIndex(null
 function gBox(b,w,h,d,x,y,z,hex,ry,jit,seed){ gbAt(x,y,z,0,ry||0,0,1,1,1); gbGeo(b,new T.BoxGeometry(w,h,d),hex,jit,seed||('b'+x+z+y)); }
 function gCyl(b,rt,rb,h,seg,x,y,z,hex,rx,ry,rz){ gbAt(x,y,z,rx||0,ry||0,rz||0,1,1,1); gbGeo(b,new T.CylinderGeometry(rt,rb,h,seg),hex); }
 // 立面座標的方塊（F＝立面框架）
+var TOUR_CF=q.get('tour')==='1' && !!window.__tourClock; // 第十八輪（使用者：咖啡聚落做成沉浸視角，從 Aśoka 門口出來走進 Coffee Intro）：導覽模式兩家店的門開著、Coffee Intro 一樓多一間走得進去的店內空間；一般模式不變
+var INTRO_BACK=-4.55; // 導覽限定的 Coffee Intro 店內後牆（立面座標 w；正面騎樓 -1.6、原本室內牆 -2.4，建築深 5.6）
+function leafAt(hx,hz,dx,dz,w,h,col,glass){ var ry=Math.atan2(-dz,dx), L=Math.hypot(dx,dz); dx/=L; dz/=L; function at(l,y,bw,bh,bd,c){ gbAt(hx+dx*l,y,hz+dz*l,0,ry,0,1,1,1); gbGeo(BLD,new T.BoxGeometry(bw,bh,bd),c); } // 開著的門板：鉸鏈在 (hx,hz)，門板沿 (dx,dz) 方向伸出（只在導覽模式用）
+  if(glass){ at(0.03,h/2,0.06,h,0.06,col); at(w-0.03,h/2,0.06,h,0.06,col); at(w/2,h-0.03,w,0.06,0.06,col); at(w/2,0.06,w,0.12,0.06,col); at(w/2,h/2,w-0.1,h-0.14,0.012,'#dfe5e4'); }
+  else { at(w/2,h/2,w,h,0.06,col); for(var i=0;i<7;i++) at(w*(i+0.5)/7,h/2,0.025,h-0.1,0.075,C.woodD); } }
 function lBox(b,F,w,h,d,u,v,wo,hex,jit,rx,rz){ var p=fw(F,u,wo); gbAt(p.x,v,p.z,rx||0,F.ry,rz||0,1,1,1); gbGeo(b,new T.BoxGeometry(w,h,d),hex,jit,'l'+u+v+wo+F.cx); }
 
 // ── 窗戶：一個網格，顏色依時段重寫（白天玻璃、入夜住家部分亮燈、店家暖光）；不透明頂點色 ──
@@ -409,7 +414,7 @@ function shutter(b,F,u,w,h){ lBox(b,F,w,h,0.04,u,h/2,0.02,C.shutter); for(var y=
 function roofTank(b,x,y,z){ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ gBox(b,0.06,0.5,0.06,x+s[0]*0.38,y+0.25,z+s[1]*0.38,C.metal); }); gCyl(b,0.5,0.5,0.95,10,x,y+0.98,z,C.tank); gCyl(b,0.18,0.18,0.12,8,x,y+1.5,z,C.tank); }
 function building(b){
   var F=b.F, W=b.W, D=b.D, A=b.A, H=b.H, wall=C[b.wall], band=C[b.band];
-  if(A>0){ var SA=b.SA, RA=b.recess||0; lBox(BLD,F,W-SA,FH,D-A-RA,-SA/2,FH/2,-(A+RA+(D-A-RA)/2),wall,0.04); lBox(BLD,F,W,H-FH,D,0,FH+(H-FH)/2,-D/2,wall,0.04); // recess：一樓店面再往內退（看得到室內）
+  if(A>0){ var SA=b.SA, RA=b.recess||0; if(TOUR_CF && b.id==='intro') RA=-INTRO_BACK+0.06-A; /* 第十八輪：導覽時一樓實心量體退到店內後牆之後，前段留給走得進去的店內（introTourRoom） */ lBox(BLD,F,W-SA,FH,D-A-RA,-SA/2,FH/2,-(A+RA+(D-A-RA)/2),wall,0.04); lBox(BLD,F,W,H-FH,D,0,FH+(H-FH)/2,-D/2,wall,0.04); // recess：一樓店面再往內退（看得到室內）
     b.cols.forEach(function(u){ lBox(BLD,F,0.3,FH,0.3,u,FH/2,-0.18,band); });
     lBox(BLD,F,W,0.1,A,0,FH-0.05,-A/2,band);
     if(SA){ b.scols.forEach(function(w){ lBox(BLD,F,0.3,FH,0.3,W/2-0.18,FH/2,w,band); }); lBox(BLD,F,SA,0.1,D-A,W/2-SA/2,FH-0.05,-(A+(D-A)/2),band); } } // 轉角騎樓：側面柱子＋天花
@@ -459,6 +464,17 @@ var SHOPS=[
   {id:'q', name:'Q Coffee Studio'}
 ];
 function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.035,0.035,0.035),new T.MeshBasicMaterial({color:'#f3f1ec'}),x,y,z,world,{cast:false,recv:false}); m.userData={x:x,y:y,z:z,ph:k/3}; STEAM.push(m); } }
+function introTourRoom(b,F,g,RI,IW,ID,wl0){ // 第十八輪：店內（只在導覽模式）——地板、左右牆、後牆、天花板、後方吧台＋咖啡機＋層架、吊燈；鏡頭從門口走進來停在店內
+  var u0=IW[0]-0.02, u1=b.W/2-b.SA-0.06, w0=g-RI, wb=INTRO_BACK, d=w0-wb, uc=(u0+u1)/2, ww=u1-u0;
+  lBox(BLD,F,u0-0.06+b.W/2,FH,d,(u0-0.06-b.W/2)/2,FH/2,(w0+wb)/2,wl0); lBox(BLD,F,0.02,FH,d,b.W/2-b.SA+0.0,FH/2,(w0+wb)/2,wl0); // 外側：左邊補實牆到建築邊、右邊（側騎樓那面）補一層外牆色
+  lBox(BLD,F,ww,0.02,d+0.02,uc,0.006,(w0+wb)/2,'#c7ab86'); lBox(BLD,F,0.06,FH,d,u0-0.03,FH/2,(w0+wb)/2,'#e9dcc4'); lBox(BLD,F,0.06,FH,d+RI,u1+0.03,FH/2,(g+wb)/2,'#e9dcc4');
+  lBox(BLD,F,ww+0.12,FH,0.06,uc,FH/2,wb-0.03,'#e6d6bb'); lBox(BLD,F,ww+0.12,0.06,d+RI,uc,2.95,(g+wb)/2,'#efe6d6');
+  lBox(BLD,F,2.2,1.0,0.55,-1.0,0.5,wb+0.65,C.woodL); lBox(BLD,F,2.26,0.05,0.62,-1.0,1.02,wb+0.65,'#f1ece2'); // 後方吧台（面向門口）
+  lBox(BLD,F,0.42,0.36,0.34,-1.55,1.23,wb+0.6,'#c9ccce'); lBox(BLD,F,0.44,0.04,0.36,-1.55,1.43,wb+0.6,'#3d4245'); lBox(BLD,F,0.18,0.26,0.18,-0.75,1.18,wb+0.62,'#3d4245'); // 義式咖啡機、磨豆機
+  [0.55,0.9].forEach(function(v){ lBox(BLD,F,0.95,0.035,0.2,0.82,1.2+v,wb+0.1,C.woodL); }); [[0.55,1.8,'#d8cfc0'],[0.85,1.8,'#a5714c'],[1.12,1.8,'#efe9de'],[0.65,2.15,'#8a6a4a'],[1.0,2.15,'#c9b48f']].forEach(function(it){ lBox(BLD,F,0.14,0.2,0.12,it[0],it[1],wb+0.1,it[2]); }); // 層架與罐子
+  [-1.6,-0.4].forEach(function(u){ var lp=fw(F,u,wb+0.75); gCyl(BLD,0.008,0.008,0.6,4,lp.x,2.62,lp.z,'#3d4245'); gCyl(BLD,0.05,0.16,0.14,10,lp.x,2.26,lp.z,'#2f3133'); }); // 吊燈
+  [[-2.0,-3.1],[0.4,-3.0]].forEach(function(t){ var tp=fw(F,t[0],t[1]); gCyl(BLD,0.3,0.3,0.04,14,tp.x,0.74,tp.z,C.woodL); gCyl(BLD,0.03,0.03,0.72,6,tp.x,0.36,tp.z,'#1f2123'); }); // 兩張小圓桌
+}
 (function buildShops(){
   // 1 著手（中壢）：透天厝改建（查證）；外牆二丁掛刷白（查證）；鐵花窗（查證）；木質＋白（查證）；招牌樣式未查到 → 木色招牌詮釋
   // 第三版：主街與西巷的轉角，正面與側面都有騎樓；正面是門＋小窗，側面（面向西巷，朝鏡頭這一側）是一大片鐵花窗；二三樓側面也開鐵花窗
@@ -477,7 +493,7 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   // 室內：暖米色牆（弧形字貼圖）、地板、吧台＋磨豆機＋咖啡機＋小菜單
   var inM=new T.MeshBasicMaterial({map:canvasTex(512,256,function(cg,w,h){ cg.fillStyle='#e6d6bb'; cg.fillRect(0,0,w,h); cg.fillStyle='#5a4634'; cg.font='600 30px '+SHOP_FONTS[0]; cg.textAlign='center'; cg.textBaseline='middle';
     var t='COFFEE INTRO', n=t.length; cg.font='600 22px '+SHOP_FONTS[0]; for(var i=0;i<n;i++){ var a=-0.8+1.6*i/(n-1); cg.save(); cg.translate(w*0.42+Math.sin(a)*100,h*0.62-Math.cos(a)*70); cg.rotate(a); cg.fillText(t[i],0,0); cg.restore(); } })}); signMats.push(inM);
-  var inp=fw(F,(IW[0]+ID[1])/2,g-RI+0.005), inw=mesh(new T.PlaneGeometry(ID[1]-IW[0],2.6),inM,inp.x,1.3,inp.z,world,{cast:false,recv:false}); inw.rotation.y=F.ry;
+  var inp=fw(F,(IW[0]+ID[1])/2,g-RI+0.005), inw=mesh(new T.PlaneGeometry(ID[1]-IW[0],2.6),inM,inp.x,1.3,inp.z,world,{cast:false,recv:false}); inw.rotation.y=F.ry; if(TOUR_CF){ var bwp=fw(F,(IW[0]+ID[1])/2,INTRO_BACK+0.03); inw.position.set(bwp.x,1.3,bwp.z); } // 導覽：弧形字牆移到店內後牆
   inp=fw(F,(IW[0]+ID[1])/2,g-RI/2); gbAt(inp.x,0.012,inp.z,-Math.PI/2,F.ry,0,1,1,1); winGeo(new T.PlaneGeometry(ID[1]-IW[0],RI),'introFl');
   lBox(BLD,F,1.5,1.0,0.36,-1.15,0.5,g-RI+0.2,C.frameW); lBox(BLD,F,1.56,0.04,0.42,-1.15,1.02,g-RI+0.2,C.woodL); // 吧台
   lBox(BLD,F,0.3,0.3,0.26,-0.7,1.19,g-RI+0.2,'#c9ccce'); lBox(BLD,F,0.32,0.04,0.28,-0.7,1.36,g-RI+0.2,'#3d4245'); // 咖啡機
@@ -489,7 +505,9 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   [0.9,1.75,2.6].forEach(function(v){ lBox(BLD,F,ww,0.04,0.06,wc,v,g,C.frameW); }); [0,1,2,3].forEach(function(k){ lBox(BLD,F,0.04,1.7,0.06,IW[0]+k*cw,1.75,g,C.frameW); });
   [1,2].forEach(function(k){ lBox(BLD,F,0.02,0.6,0.008,IW[0]+cw*(k+0.5)-0.1,2.05,g+0.01,'#e6ecee',0,0,0.55); });
   // 木條門
-  var dcx=(ID[0]+ID[1])/2, dw=ID[1]-ID[0]; lBox(BLD,F,dw,2.3,0.06,dcx,1.15,g-0.03,C.wood); for(var sl=0;sl<7;sl++) lBox(BLD,F,0.025,2.2,0.02,ID[0]+dw*(sl+0.5)/7,1.15,g+0.005,C.woodD); lBox(BLD,F,0.04,0.36,0.05,ID[1]-0.14,1.1,g+0.03,C.metal);
+  var dcx=(ID[0]+ID[1])/2, dw=ID[1]-ID[0];
+  if(!TOUR_CF){ lBox(BLD,F,dw,2.3,0.06,dcx,1.15,g-0.03,C.wood); for(var sl=0;sl<7;sl++) lBox(BLD,F,0.025,2.2,0.02,ID[0]+dw*(sl+0.5)/7,1.15,g+0.005,C.woodD); lBox(BLD,F,0.04,0.36,0.05,ID[1]-0.14,1.1,g+0.03,C.metal); }
+  else { var hg=fw(F,ID[0]+0.02,g-0.03); leafAt(hg.x,hg.z,-0.15,-0.99,dw-0.02,2.3,C.wood,false); introTourRoom(b,F,g,RI,IW,ID,wl0); } // 導覽：木條門往內開（鉸鏈在左），門後是走得進去的店內
   // 側面（騎樓內，面向西巷）一大片窗：白色四葉花鐵窗花＋百葉簾
   var sp0=fw(F,b.W/2-b.SA,-(b.A+(b.D-b.A)/2)), SF={cx:sp0.x, cz:sp0.z, ry:F.ry+Math.PI/2}; SF.c=Math.cos(SF.ry); SF.s=Math.sin(SF.ry); // 一樓側面（騎樓內）
   winQuad(SF,1.9,1.5,0.5,1.45,0.012,'shop'); blinds(BLD,SF,0.5,1.45,1.9,1.5,0.016); flowerGrill(BLD,SF,0.5,1.45,1.96,1.56,0.05); lBox(BLD,SF,1.98,0.08,0.14,0.5,0.66,0.07,C.frameW);
@@ -546,7 +564,8 @@ function steamAt(x,y,z){ for(var k=0;k<3;k++){ var m=mesh(new T.BoxGeometry(0.03
   lBox(BLD,F,0.18,2.52,0.2,(aw[1]+ad[0])/2,1.26,-0.07,C.pillar); // 窗與門之間的灰柱
   var dcx=(ad[0]+ad[1])/2, dw=ad[1]-ad[0];
   [ad[0]+0.03,ad[1]-0.03].forEach(function(u){ lBox(BLD,F,0.06,2.52,0.07,u,1.26,0,C.woodL); }); lBox(BLD,F,dw,0.06,0.07,dcx,2.3,0,C.woodL); lBox(BLD,F,dw,0.16,0.07,dcx,0.08,0,C.woodL);
-  lBox(BLD,F,0.03,0.5,0.05,ad[0]+0.2,1.1,0.05,C.metal); lBox(BLD,F,0.025,0.8,0.008,dcx+0.1,1.4,0.01,'#e6ecee',0,0,0.55);
+  if(!TOUR_CF){ lBox(BLD,F,0.03,0.5,0.05,ad[0]+0.2,1.1,0.05,C.metal); lBox(BLD,F,0.025,0.8,0.008,dcx+0.1,1.4,0.01,'#e6ecee',0,0,0.55); }
+  else { var ah=fw(F,ad[1]-0.05,0.06); leafAt(ah.x,ah.z,0.08,1,dw-0.08,2.2,C.woodL,true); } // 導覽：木框玻璃門往外開（鉸鏈在右），鏡頭從門口走出來
   // 深灰金屬平雨遮（薄、平、橫跨整個店面）、窗下深灰石板窗台＋小赤陶盆栽、門前木棧板
   lBox(BLD,F,b.W+0.1,0.06,AS_AWN,0,2.58,AS_AWN/2,C.awn); lBox(BLD,F,b.W+0.1,0.1,0.04,0,2.56,AS_AWN-0.02,C.awn);
   lBox(BLD,F,4.4,0.42,0.42,-0.35,0.21,0.21,C.stone,0.03); lBox(BLD,F,4.48,0.05,0.48,-0.35,0.445,0.23,C.stoneL);
@@ -1326,17 +1345,21 @@ kick();
 sndUI();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第一人稱眼高 1.5 m：先在 Aśoka 店前、再沿馬路走到 Coffee Intro 店前（全程步行視角；12-28 第十二輪對調順序），最後才升高拉遠看整個聚落；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
+// 第十八輪起：先上帝視角高空遠景往下降，硬切成第一人稱（眼高 1.5 m）從 Aśoka 門口走出來，沿人行道走到 Coffee Intro、從門口走進店內結束；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:260,
-    keys:[[0,9.3,9.4,-40,2,1.5],[1.55,6.75,9.45,-29,2,1.5],[3.0,4.95,9.7,-28,2,1.5],[4.5,2.4,10.1,-24,2,1.5],[6.1,-0.4,10.35,-58,1,1.5],[7.8,-3.4,10.4,-64,0,1.5],[10.2,-6.7,9.8,-52,-1,1.5],[11.1,-6.7,9.8,-48,-1,1.5],[11.95,-5.6,11.4,-25,-16,6],[12.95,-3.5,21.7,-3,-37,23.6],[13.4,-3.5,22,-3,-38,24]], // 12-29 第十五輪（使用者：從 Aśoka 更右邊開始走）：起點再往東 2.5 m 到 (9.3, 9.4)，斜看 Aśoka 店面走過來，其餘鍵順延 1.5 秒，段長 13.4 秒為準；數值為 Claude 自訂 // 12-28 第十三輪（使用者：咖啡聚落視角起始點從無憂的右邊一路走過門口，再到 Coffee Intro）：從 Aśoka 店面右側（門的東邊）起步，沿店前馬路往西走，視線帶過木門、落地窗、圓形立牌與 COFFEE／DESSERT 燈箱，繼續沿馬路中段（z 約 9.4～10.4）走到 Coffee Intro 斜對面停下看店面與招牌，最後升高拉遠（終點同第十二輪）；鍵的秒數以段長 11.9 秒為準（tourLen 不同時等比例縮放）；數值為 Claude 自訂 ｜舊註解：// 12-28 第十二輪（使用者：從 Aśoka 走到 Coffee Intro 再拉高，其他不動，只是近距的兩間店順序調整）：先停在 Aśoka 斜對面看店面、圓形立牌與燈箱 → 轉身沿馬路往西走（眼高 1.5 m 平視、步速峰值約 1.7 m/s，視線沿北側街屋看 Coffee Intro 逐漸靠近，走在馬路中段、離停放機車與路燈 1 m 以上）→ 停在 Single room by Coffee Intro 斜前方 → 之後才升高拉遠到約 24 m 看整個咖啡聚落（終點同第六輪）
+    keys:[[0,-2.0,26,-8,-48,36],[2.3,3.0,15.0,-14,-30,11],[2.33,3.0,15.0,-14,-30,11], // 上帝視角：高空遠景由上往下緩緩降到 Aśoka 這一段街區上空（停住）
+      [2.3305,5.86,3.9,180,-2,1.5],[2.38,5.86,3.9,180,-2,1.5], // 切到第一人稱：站在 Aśoka 開著的玻璃門門口（店內吧台前、面向街道）；兩個鍵只差 0.0005 秒＝硬切（段長 15.4 秒時第 69／70 格之間）
+      [3.55,5.4,5.6,225,-3,1.5],[4.9,3.3,6.9,250,-3,1.5],[6.4,0.8,7.3,265,-3,1.5],[8.5,-2.6,5.6,282,-3,1.5],[11.2,-7.0,5.05,285,-3,1.5], // 走出門口、右轉往西：先走到馬路邊（z 7.3）讓迎面走來的路人（人行道 z 約 6.4）隔約 0.9 m，再斜回人行道靠店面這一側（z 5，避開停放的機車）
+      [12.4,-8.7,6.15,298,-3,1.5],[13.4,-9.8,5.0,312,-3,1.5],[14.3,-9.97,3.7,316,-4,1.5],[15.4,-10.08,2.0,318,-5,1.5]], // 繞過路燈轉進 Single room 騎樓，從開著的木條門正中間（門寬 0.7 m）走進店內，停在店內看吧台與弧形字牆；第十八輪（使用者：咖啡聚落做成沉浸視角——上帝視角遠景由上往下→無憂門口出來往 Coffee Intro 走→進到 Coffee Intro 結束）：段長 15.4 秒（其他五島各讓 0.4 秒）；數值為 Claude 自訂 ｜第十五輪以前的路線見 git 歷史
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
     hit:function(x,z){ if(standable(x,z,0.25)) return ''; // 12-26 第六輪：寵物可走範圍只到 z 8.8，但馬路（z 6.25～14）本身沒有障礙物；鏡頭走在馬路上時只檢查障礙物（機車、路燈等），不算出界
       if(z>WALK.z1-0.6 && z<11.5 && x>WALK.x0 && x<WALK.x1 && !OBST.some(function(o){ return o.k==='c' ? Math.hypot(x-o.x,z-o.z)<o.r+0.25 : (o.x0!=null && x>o.x0-0.25 && x<o.x1+0.25 && z>o.z0-0.25 && z<o.z1+0.25); })) return '';
       return 'block'; } });
+  window.__tour.walkers=function(){ return WALKERS.filter(function(w){ return w.active; }).map(function(w){ return [w.pos.x,w.pos.z]; }); }; // 測試用（第十八輪）：路人目前位置（量鏡頭與路人的距離，避免穿過路人）
 })(); }
 })();
 </script>

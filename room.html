@@ -829,7 +829,7 @@ var ITEMS = [
   line:function(){return '今天 '+(+TODAY.slice(5,7))+' 月 '+(+TODAY.slice(8,10))+' 日（週'+WEEK.charAt(NOW.getDay())+'）・總覽在首頁，前往會回首頁';},
   build:function(g){
     var mo=(+TODAY.slice(5,7))+' 月', dy=String(+TODAY.slice(8,10)), wk='週'+WEEK.charAt(NOW.getDay());
-    if(tourOn()){ mo='12 月'; dy='31'; wk='週四'; } // 第十五輪（使用者：日曆直接掛 12/31）：回顧影片固定 2026-12-31（週四）
+    if(tourOn()){ mo='DEC'; dy='31'; wk='THU'; } // 第十五輪（使用者：日曆直接掛 12/31）：回顧影片固定 2026-12-31（週四）；第十八輪（使用者：整部影片中文改英文）：導覽時改英文 DEC／THU
     g.position.set(W/2-0.03,2.3,RCAL.z); g.rotation.y=-Math.PI/2; // v1.7.3 客廳右牆（明信片串那面牆、寵物窩上方偏前），上方是數字鐘
     var tex=canvasTex(180,200,function(c,w,h){
       c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.fillStyle=C.calRed; c.fillRect(0,0,w,46);
@@ -899,7 +899,7 @@ var ITEMS = [
     if(tourOn()){ scr='3 / 5'; pct=0.6; ok=true; } // 第十五輪（使用者：書房電腦今日已完成直接放 3/5）：回顧影片固定顯示，不讀當天資料
     var tex=canvasTex(300,180,function(c,w,h){
       c.fillStyle=C.scrBg; c.fillRect(0,0,w,h);
-      c.fillStyle=C.scrSub; c.font='22px '+FONT; c.fillText('今日完成',22,40);
+      c.fillStyle=C.scrSub; c.font='22px '+FONT; c.fillText(tourOn()?'Done today':'今日完成',22,40); // 第十八輪：導覽時英文（影片全英文）
       c.fillStyle=C.scrInk; c.font='700 '+(s.rest?52:60)+'px '+FONT; c.fillText(scr,22,108);
       c.fillStyle=C.scrTrack; c.fillRect(22,130,256,18);
       c.fillStyle= ok?C.scrOk:C.scrWarn; c.fillRect(22,130,256*pct,18);
@@ -3879,7 +3879,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     [9.5, -3.4, 4.35, -305, -2, EYE], [10.5, -1.6, 4.3, -333, -4, EYE], [11.35, -0.15, 3.95, -348, -5, EYE], // 走廊往東：一進走廊就把視線轉向右前方的書房（越過矮牆看到書桌），弧線靠向書房門口
     [12.05, 0.62, 3.05, -358, -6, EYE], [13.15, 0.1, 1.25, -350, -2, EYE], [14.2, -0.52, -0.35, -345, 9, EYE],                       // 從書房門口弧進書房，邊走邊抬頭看轉角延伸段上的外接大螢幕（MON 亮起顯示平日平均睡眠）
     [16.6, -0.48, -0.46, -340, 10, EYE],                                                                                              // 第十七輪：站在離大螢幕約 2.4 m 處看（整個螢幕都在畫面內，坐下太近會切到），視線一直緩緩往右移，不停住；這段同時極慢往前推近約 0.12 m（不歸零）
-    [17.7, -0.4, -1.05, -312, 0, 1.43], [18.5, -0.27, -1.3, -283, -7, SEAT], [20.95, -0.27, -1.3, -270, -9, SEAT],                                                        // 第十七輪：視線往右下移到主桌筆電，筆電由暗亮起（SCR，Optimizer 畫面含完成率 3／5），再接地球儀；朝向從看大螢幕到地球儀一路同一方向轉（-350→-228），角速度不歸零
+    [17.7, -0.4, -1.05, -312, 0, 1.43], [18.5, -0.27, -1.3, -283, -7, SEAT], [20.95, -0.27, -1.3, -270, -9, SEAT],                                                        // 第十七輪：視線往右下移到主桌筆電，筆電已和大螢幕同時亮起（SCR＝MON，第十八輪；Optimizer 畫面含完成率 3／5），再接地球儀；朝向從看大螢幕到地球儀一路同一方向轉（-350→-228），角速度不歸零
     [21.65, -0.27, -1.3, -228, -5, SEAT], [25.05, -0.27, -1.3, -227, -5, SEAT], [31.45, -0.27, -1.3, -226, -5, SEAT], [32.25, -0.27, -1.3, -226, -5, SEAT], // 坐著轉頭看右前方的地球儀（全球段 19.5～32.3 秒，字卡 20.0 起；12-28 第十二輪拿掉兩張字卡，縮短 4.0 秒，之後全部提前 4.0 秒；第十四輪起床段延長，順延 1.7 秒為 21.2～34.0）
     [33.0, -0.5, -0.7, -200, -2, 1.45], [33.75, -0.58, 0.3, -122, 2, EYE], [34.4, -0.45, 0.85, -128, 2, EYE], // 12-27 第八輪（使用者：站起身不要繞一圈，起來往右看一眼書櫃就往外走）：站起朝書房門口，邊走邊往右看一眼高牆那面書櫃
     [35.25, -0.1, 2.0, -185, 0, EYE], [36.5, 0.7, 3.8, -250, 0, EYE], [37.5, 2.2, 3.95, -280, 0, EYE],     // 轉回門口方向直接走出書房到走廊（玻璃牆盡頭 z 3.5 之外才轉進客廳）；朝向角度從這裡起比第七輪少一整圈（360 度）
@@ -3995,7 +3995,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   box(0.02,0.36,0.66,C.woodD,-0.08,2.25,-0.65,dLeaf,{cast:false}); box(0.01,0.3,0.6,C.paperW,-0.095,2.25,-0.65,dLeaf,{cast:false}); // 門牌（空白，同導覽模式門牌不寫字）
   function doorUpdate(t){ if(groups.door) groups.door.visible=false; var u=Math.max(0,Math.min(1,(t-DOPEN[0])/(DOPEN[1]-DOPEN[0]))); dLeaf.rotation.y=DMAX*Math.PI/180*u*u*(3-2*u); }
   // ── 筆電螢幕亮起（12-26 第五輪，只在導覽模式）：坐定後主桌筆電由暗轉亮，顯示仿 Daily Optimizer 的畫面（第八輪改為代入假數字）再開始地球儀字卡 ──
-  var SCR=[18.75,19.25]; // 亮起時間（秒）；第十七輪改 18.75 起（先看大螢幕再轉到筆電）
+  var SCR=[14.1,14.6]; // 亮起時間（秒）；第十七輪改 18.75 起（先看大螢幕再轉到筆電）；第十八輪（使用者：書房螢幕與筆電要同時亮，只是視角先看螢幕再看到筆電）：改成和大螢幕 MON 同一時間由黑漸亮
   var sG=new T.Group(); sG.position.set(DESK.x+0.198,1.2,DESK.z-0.3); sG.rotation.z=0.22; tg.add(sG); // 貼在原本筆電螢幕前方（同傾角）
   var sF=new T.Group(); sF.rotation.y=-Math.PI/2; sG.add(sF); // 平面朝 -x（坐的人）；本地 x＝畫面右（世界 +z）
   var sBg=new T.MeshBasicMaterial({color:C.scrBg}), sParts=[];
@@ -4004,20 +4004,20 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var optSW=null; // 12-28 第九輪（使用者：筆電一樣改平均）：戰力改用快照 sleep_weekday 的平日平均（導覽頁傳入後重畫），其餘生理安全預算／水管／完成率仍為示意假值
   function optDraw(g){ g.setTransform(2,0,0,2,0,0); var w=512, h=328, F=function(wt,px){ return wt+' '+px+'px '+FONT; };
     function rr(x,y,ww,hh,r,c){ g.fillStyle=c; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath(); g.fill(); }
-    function tx(s,x,y,f,c,al){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; g.fillText(s,x,y); }
+    function tx(s,x,y,f,c,al,mw){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; if(mw) g.fillText(s,x,y,mw); else g.fillText(s,x,y); } // mw＝最大寬（第十八輪英文較長，超過就橫向壓縮）
     g.textBaseline='alphabetic'; g.fillStyle='#ede9e3'; g.fillRect(0,0,w,h);
     g.fillStyle='#f4f1ec'; g.fillRect(0,0,w,34); g.fillStyle='#ddd7ce'; g.fillRect(0,34,w,1.5);
-    tx('Daily Optimizer',14,24,F(700,19),'#28261f'); tx('今日模式  全力衝刺',498,23,F(600,14),'#55514a','right');
-    rr(10,44,166,116,10,'#f4f1ec'); var oc=optSW&&optSW.combat?Number(optSW.combat.avg):NaN, ocs=isFinite(oc)&&oc>=0&&oc<=100?String(Math.round(oc)):'—'; tx('平日平均戰力',22,66,F(600,14),'#7a7570'); tx(ocs,22,134,F(700,62),'#28261f'); tx('/ 100',22+g.measureText(ocs).width+10,134,F(600,15),'#7a7570'); // 與起床手機畫面同一份快照的平日平均戰力
-    rr(10,168,166,150,10,'#f4f1ec'); tx('生理安全預算',22,190,F(600,14),'#7a7570'); tx('6.5 CP',22,224,F(700,28),'#28261f');
-    rr(22,238,142,12,6,'#ddd7ce'); rr(22,238,142*4.5/6.5,12,6,'#5e8f7e'); tx('已排 4.5',22,270,F(600,13),'#55514a'); tx('剩 2.0',164,270,F(600,13),'#55514a','right'); // 已排＝右側水管 CP 加總（2.0＋0.5＋0.8＋1.2）
-    tx('今日體感',22,302,F(600,13),'#7a7570'); tx('狀態不錯',164,302,F(700,14),'#28261f','right');
-    rr(186,44,316,274,10,'#f4f1ec'); tx('戰術水管',198,68,F(700,16),'#28261f'); tx('5 項',490,68,F(600,13),'#7a7570','right');
-    [['09:00','深度工作','2.0 CP','#5c7a96',1],['11:00','週會','0.5 CP','#b08d62',1],['13:30','英文練習','0.8 CP','#8b7898',1],['15:30','求職整理','1.2 CP','#5e8f7e',0],['17:30','運動','－','#c98f7a',0]].forEach(function(a,i){ var y=80+i*38;
+    tx('Daily Optimizer',14,24,F(700,19),'#28261f'); tx('Mode  Full sprint',498,23,F(600,14),'#55514a','right');
+    rr(10,44,166,116,10,'#f4f1ec'); var oc=optSW&&optSW.combat?Number(optSW.combat.avg):NaN, ocs=isFinite(oc)&&oc>=0&&oc<=100?String(Math.round(oc)):'—'; tx('Weekday avg combat',22,66,F(600,14),'#7a7570'); tx(ocs,22,134,F(700,62),'#28261f'); tx('/ 100',22+g.measureText(ocs).width+10,134,F(600,15),'#7a7570'); // 與起床手機畫面同一份快照的平日平均戰力
+    rr(10,168,166,150,10,'#f4f1ec'); tx('Physio safety budget',22,190,F(600,14),'#7a7570'); tx('6.5 CP',22,224,F(700,28),'#28261f');
+    rr(22,238,142,12,6,'#ddd7ce'); rr(22,238,142*4.5/6.5,12,6,'#5e8f7e'); tx('Planned 4.5',22,270,F(600,13),'#55514a'); tx('Left 2.0',164,270,F(600,13),'#55514a','right'); // 已排＝右側水管 CP 加總（2.0＋0.5＋0.8＋1.2）
+    tx('Mood',22,302,F(600,13),'#7a7570'); tx('Feeling good',164,302,F(700,14),'#28261f','right',96);
+    rr(186,44,316,274,10,'#f4f1ec'); tx('Tactical pipeline',198,68,F(700,16),'#28261f'); tx('5 items',490,68,F(600,13),'#7a7570','right');
+    [['09:00','Deep work','2.0 CP','#5c7a96',1],['11:00','Weekly meeting','0.5 CP','#b08d62',1],['13:30','English practice','0.8 CP','#8b7898',1],['15:30','Job search prep','1.2 CP','#5e8f7e',0],['17:30','Exercise','–','#c98f7a',0]].forEach(function(a,i){ var y=80+i*38;
       rr(196,y,296,32,7,'#ebe6de'); g.fillStyle=a[3]; g.fillRect(196,y,6,32);
-      tx(a[0],212,y+21,F(600,13),'#7a7570'); tx(a[1],260,y+22,F(700,15),'#28261f'); tx(a[2],412,y+21,F(600,13),'#55514a','right');
-      rr(420,y+7,62,18,9,a[4]?'#5e8f7e':'#ddd7ce'); tx(a[4]?'完成':'待辦',451,y+20,F(700,12),a[4]?'#f4f1ec':'#55514a','center'); });
-    tx('完成率',198,290,F(600,13),'#7a7570'); tx('3 / 5　60%',490,290,F(700,14),'#28261f','right');
+      tx(a[0],212,y+21,F(600,13),'#7a7570'); tx(a[1],260,y+22,F(700,15),'#28261f','left',106); tx(a[2],412,y+21,F(600,13),'#55514a','right');
+      rr(420,y+7,62,18,9,a[4]?'#5e8f7e':'#ddd7ce'); tx(a[4]?'Done':'To do',451,y+20,F(700,12),a[4]?'#f4f1ec':'#55514a','center'); });
+    tx('Completion',198,290,F(600,13),'#7a7570'); tx('3 / 5  60%',490,290,F(700,14),'#28261f','right');
     rr(198,298,292,10,5,'#ddd7ce'); rr(198,298,292*0.6,10,5,'#5e8f7e');
   }
   var optTex=canvasTex(1024,656,optDraw);
@@ -4055,16 +4055,16 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     var w=320, h=672, F=function(wt,px){ return wt+' '+px+'px '+FONT; }, S=SWD||{}, st=(S.stages&&S.stages.min)||{}, cb=S.combat||{}, NA='—';
     g.setTransform(2,0,0,2,0,0); g.clearRect(0,0,w,h); g.fillStyle='#2b2e32'; g.fillRect(0,0,w,h);
     function rr(x,y,ww,hh,r,c){ g.fillStyle=c; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath(); g.fill(); }
-    function tx(s,x,y,f,c,al){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; g.fillText(s,x,y); }
+    function tx(s,x,y,f,c,al,mw){ g.font=f; g.fillStyle=c; g.textAlign=al||'left'; if(mw) g.fillText(s,x,y,mw); else g.fillText(s,x,y); } // mw＝最大寬（第十八輪英文較長，超過就橫向壓縮）
     function dur(m){ return m==null?NA:(m>=60?Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+'m':m+'m'); }
     rr(0,0,w,h,34,'#ede9e3'); rr(118,14,84,22,11,'#2b2e32'); // 底色（CC 暖米）＋上方鏡頭膠囊
     rr(12,48,296,338,18,'#f4f1ec'); rr(12,396,296,264,18,'#f4f1ec'); // 兩張卡片
     g.textBaseline='alphabetic';
     // ── Sleep 卡：平均總睡眠（深睡＋REM＋核心，不含清醒）、平均入睡／起床、分期分布（從入睡起每 10 分鐘各階段的夜數比例）、各階段平均分鐘（深睡＋REM＋核心＝總睡眠，清醒另列）
-    var tot=swNum(S.total&&S.total.min,60,900), bed=swHM(S.bedtime&&S.bedtime.hm), wk=swHM(S.wake&&S.wake.hm), pd=Array.isArray(S.period)?S.period:[], pm=function(d){ return typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)?+d.slice(5,7):0; }, lab=(pm(pd[0])&&pm(pd[1]))?(pm(pd[0])===pm(pd[1])?pm(pd[0])+' 月平日平均':pm(pd[0])+'–'+pm(pd[1])+' 月平日平均'):(SWD?'平日平均':''); // 標示依快照實際起訖月份產生（只放核實資訊：資料只有 8 月底起，不寫「2026」）
+    var tot=swNum(S.total&&S.total.min,60,900), bed=swHM(S.bedtime&&S.bedtime.hm), wk=swHM(S.wake&&S.wake.hm), pd=Array.isArray(S.period)?S.period:[], pm=function(d){ return typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)?+d.slice(5,7):0; }, lab=(pm(pd[0])&&pm(pd[1]))?(pm(pd[0])===pm(pd[1])?MON3[pm(pd[0])]+' weekday avg':MON3[pm(pd[0])]+'–'+MON3[pm(pd[1])]+' weekday avg'):(SWD?'Weekday avg':''); // 標示依快照實際起訖月份產生（只放核實資訊：資料只有 8 月底起，不寫「2026」）
     tx('Sleep',26,82,F(700,24),'#28261f'); tx(lab,294,81,F(600,14),'#7a7570','right');
-    tx(dur(tot),26,134,F(700,44),'#28261f'); tx((bed||NA)+' 入睡',294,114,F(600,16),'#55514a','right'); tx((wk||NA)+' 起床',294,136,F(600,16),'#55514a','right');
-    var SC={awake:'#b08d62', rem:'#8b7898', core:'#5e8f7e', deep:'#5c7a96'}, ROW=['awake','rem','core','deep'], NM={deep:'深睡',rem:'REM',core:'核心',awake:'清醒'}, x0=26, x1=294, y0=152, rh=24;
+    tx(dur(tot),26,134,F(700,44),'#28261f'); tx((bed||NA)+' asleep',294,114,F(600,16),'#55514a','right',96); tx((wk||NA)+' wake',294,136,F(600,16),'#55514a','right',96);
+    var SC={awake:'#b08d62', rem:'#8b7898', core:'#5e8f7e', deep:'#5c7a96'}, ROW=['awake','rem','core','deep'], NM={deep:'Deep',rem:'REM',core:'Core',awake:'Awake'}, x0=26, x1=294, y0=152, rh=24;
     g.fillStyle='#e4dfd6'; for(var r=0;r<4;r++) g.fillRect(x0,y0+r*rh+rh-3,x1-x0,1.5); // 四列底線（上到下：清醒／REM／核心／深睡）
     var P=S.profile, bins=P&&Array.isArray(P.bins)?P.bins.slice(0,120):[], bm=swNum(P&&P.bin_min,1,60)||10, ord=(P&&P.order)||['deep','rem','core','awake'];
     var rmax={}; ROW.forEach(function(k){ rmax[k]=0.01; bins.forEach(function(b){ rmax[k]=Math.max(rmax[k], swNum(b&&b[ord.indexOf(k)],0,1)||0); }); }); // 每列以自己的最高比例為滿格（深睡、清醒比例小，不放大看不出起伏）
@@ -4074,17 +4074,18 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     [['deep',0,0],['rem',1,0],['core',0,1],['awake',1,1]].forEach(function(a){ var cx=26+a[1]*138, cy=300+a[2]*36, m=swNum(st[a[0]],0,900);
       rr(cx,cy-13,14,14,3,SC[a[0]]); tx(NM[a[0]],cx+20,cy,F(600,15),'#55514a'); tx(dur(m),cx+128,cy,F(700,16),'#28261f','right'); });
     var ef=swNum(S.efficiency&&S.efficiency.pct,0,100), dp=swNum(S.deep_pct&&S.deep_pct.pct,0,100);
-    tx('效率 '+(ef==null?NA:ef+'%'),26,372,F(600,14),'#7a7570'); tx('深睡占比 '+(dp==null?NA:dp+'%'),294,372,F(600,14),'#7a7570','right');
+    tx('Efficiency '+(ef==null?NA:ef+'%'),26,372,F(600,14),'#7a7570'); tx('Deep share '+(dp==null?NA:dp+'%'),294,372,F(600,14),'#7a7570','right');
     // ── Combat 卡：平日平均戰力圓環（中心數字）、週一～週五各自的 2026 平均戰力折線
     var av=swNum(cb.avg,0,100), bd=cb.by_dow||{}, DAY=['一','二','三','四','五'], PT=DAY.map(function(d){ return swNum(bd[d]&&bd[d].score,0,100); });
-    tx('Combat',26,430,F(700,24),'#28261f'); tx('平日平均戰力',26,454,F(600,15),'#7a7570');
+    tx('Combat',26,430,F(700,24),'#28261f'); tx('Weekday avg combat',26,454,F(600,15),'#7a7570');
     var cx=254, cy=440, cr=30; g.lineWidth=8; g.strokeStyle='#ddd7ce'; g.beginPath(); g.arc(cx,cy,cr,0,Math.PI*2); g.stroke();
     if(av!=null){ g.strokeStyle='#5e8f7e'; g.beginPath(); g.arc(cx,cy,cr,-Math.PI/2,-Math.PI/2+Math.PI*2*av/100); g.stroke(); } tx(av==null?NA:String(av),cx,cy+9,F(700,26),'#28261f','center');
     var ok=PT.filter(function(v){ return v!=null; }), lo=ok.length?Math.floor((Math.min.apply(null,ok)-6)/10)*10:40, hi=lo+30, px=function(i){ return 80+160*i/(PT.length-1); }, py=function(v){ return 612-(v-lo)*(100/(hi-lo)); };
     g.fillStyle='#e4dfd6'; for(var gv=lo;gv<=hi;gv+=10) g.fillRect(x0,py(gv),x1-x0,1.5);
     g.strokeStyle='#5c7a96'; g.lineWidth=4; g.lineJoin='round'; g.beginPath(); var mv=false; PT.forEach(function(v,i){ if(v==null){ mv=false; return; } if(mv) g.lineTo(px(i),py(v)); else g.moveTo(px(i),py(v)); mv=true; }); g.stroke();
-    PT.forEach(function(v,i){ if(v!=null){ g.fillStyle='#5c7a96'; g.beginPath(); g.arc(px(i),py(v),5,0,Math.PI*2); g.fill(); tx(String(v),px(i),py(v)-12,F(700,14),'#28261f','center'); } tx('週'+DAY[i],px(i),638,F(600,14),'#7a7570','center'); });
+    PT.forEach(function(v,i){ if(v!=null){ g.fillStyle='#5c7a96'; g.beginPath(); g.arc(px(i),py(v),5,0,Math.PI*2); g.fill(); tx(String(v),px(i),py(v)-12,F(700,14),'#28261f','center'); } tx(DAYEN[i],px(i),638,F(600,14),'#7a7570','center'); });
   }
+  var MON3=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DAYEN=['Mon','Tue','Wed','Thu','Fri']; // 第十八輪（使用者：整部影片中文改英文）：書房大螢幕與筆電畫面文字改英文（只在導覽模式，對照表見 film23/strings.md）
   var phCv=document.createElement('canvas'); phCv.width=640; phCv.height=1344; // 直式原稿（不上畫面）
   function monDraw(c,w,h){ phDraw(phCv.getContext('2d')); c.setTransform(1,0,0,1,0,0); c.fillStyle='#ede9e3'; c.fillRect(0,0,w,h); var k=(h-48)/676; // 大螢幕橫幅版面：兩張卡片等比放大、左右並排、垂直置中
     c.drawImage(phCv,24,96,592,676,12,24,592*k,676*k); c.drawImage(phCv,24,792,592,528,w-12-592*k,24+(676-528)*k/2,592*k,528*k); }
@@ -4185,15 +4186,18 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     return out; }
   // 寵物固定腳本：開場在臥室（第一隻趴在床上身旁、第二隻床尾、第三隻坐墊）；第一隻在鏡頭起身離開後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
   var PEV=[{t:6.95, i:0, x:-2.0, z:0.0}, {t:33.85, i:0, x:8.0, z:4.75}], pe=0; // 第十七輪起床段縮短 3.1 秒，第一筆改 6.95；第十五輪地球儀段再縮 1.5 秒（給咖啡聚落），改 33.85； 第十四輪起床段延長 1.45 秒，改 10.05、35.35；第七輪隨鏡頭時間軸順延（原 7.0、38.0）；第八輪出書房不繞圈、第二筆提早到 37.9；第十二輪地球儀段縮短 4 秒，改 33.9
+  var PWAKE=[{t:2.3, i:0, type:'look'}, {t:3.9, i:1, type:'stretch'}], pw=0; // 第十八輪（使用者：下床往外走經過寵物時，寵物應該會被叫醒）：坐起來時身旁的第一隻醒來抬頭張望（睜眼），起身走過床尾時第二隻醒來伸懶腰；用既有的原地小動作（look／stretch），時間為 Claude 自訂
   var BESIDE={id:'tourbed',name:'',x:BEDR.x-0.7,y:0.8,z:-3.3,ry:0.9,area:REST.bedfoot.area,drop:'all'}; // 床上、躺著的人左手邊（床左半）
   function petsInit(){ var S=[BESIDE, REST.bedfoot, REST.cushion];
     PETS.forEach(function(p,i){ withPet(p,function(){ if(!pet.root) return; var rs=S[i%S.length]; if(rs.cat && pet.type!=='cat' && rs!==REST.bedfoot) rs={id:'tour'+i,name:'',x:-6.3,y:0,z:1.7,ry:0.6};
-      rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); }
+      rs=resolveSpot(rs); pet.play=null; pet.path=null; pet.spot=rs; petPlaceAt(rs.x,rs.y,rs.z); pet.ry=rs.ry; pet.pose.lie=1; pet.curlTo=1; setPetState('nap'); petApply(); }); }); } // 第十八輪（使用者：寵物躺的灰色區塊是什麼？直接躺在被子上就好）：那塊是寵物腳下的圓形陰影片（黑色 16% 半透明圓盤），疊在灰藍被子上像一塊灰色墊子；導覽時寵物在床上（高處）就不畫這片，直接躺在被子上（見 frame 每格依高度切換）
   var started=false, lastT=0;
   window.__tour={ ok:true, W:TWd, H:THd, fps:30, duration:DUR, marks:{screens:[13.15,20.95], globe:[20.95,32.25], shelf:[33.0,34.4], door:[55.75,56.3], cup:[41.85,45.35]},
     start:function(){ if(started) return true; started=true; renderer.setPixelRatio(1); renderer.setSize(TWd,THd,false); petsInit(); renderer.shadowMap.needsUpdate=true; return true; },
     frame:function(t,dry){ if(!started) this.start(); t=Math.max(lastT,+t||0); lastT=t; // dry＝只推進時間與狀態、不畫（導覽頁拖進度列時快轉用）
       while(pe<PEV.length && PEV[pe].t<=t){ var ev=PEV[pe++], p=PETS[ev.i]; if(p) withPet(p,function(){ petGoTo(ev.x,ev.z); }); }
+      while(pw<PWAKE.length && PWAKE[pw].t<=t){ var wv=PWAKE[pw++], wp=PETS[wv.i]; if(wp) withPet(wp,function(){ petFidget(wv.type); }); } // 第十八輪：經過時叫醒（見 PWAKE）
+      PETS.forEach(function(p){ if(p.p&&p.p.shadow) p.p.shadow.visible=!(p.pos&&p.pos.y>0.4); }); // 第十八輪：在床上（高於 0.4 m）不畫圓形陰影片，下床後照常
       lastInteract=performance.now()-PET_AUTO_MS-500; // 寵物保持呼吸與照腳本走路，但不自己亂跑（不發起隨機走動／玩耍）
       TC.advanceTo(t*1000);
       lastInteract=performance.now()-PET_AUTO_MS-500;
