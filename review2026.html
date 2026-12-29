@@ -156,9 +156,9 @@ function loadRoom(){return loadPage('room.html','房間','room');}
    時段與天氣固定（不讀外部天氣）：山徑日出、露營場上午（雲海）、咖啡聚落午後、沙灘黃昏、劇場（室內）、命理教室傍晚 */
 var ISL_ORDER=['mountain','camp','coffee','beach','theatre','astrology'];
 var ISL_Q={mountain:'hour=6.4&wx=clear',camp:'hour=10&sea=1',coffee:'hour=15&wx=clear',beach:'hour=17.4&wx=clear',theatre:'',astrology:'hour=18&wx=clear'};
-var EXIT=1.3,HOP=0.75,XF=0.4,ISL_MAX=10,ISL_BUDGET=54.5,ENDF=0.7; // 出門雲霧＋飛往第一座島 1.3 秒；島間小地圖飛越 0.75 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
+var EXIT=1.3,HOP=0.75,XF=0.4,ISL_MAX=10,ISL_BUDGET=52.1,ENDF=0.7; // 第十八輪：預算 54.5→52.1（六島時每島 7.7→7.3 秒），省下的 2.4 秒給咖啡聚落（見 ISL_PLUS）；出門雲霧＋飛往第一座島 1.3 秒；島間小地圖飛越 0.75 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
 var EXIT0=2.5,HOP0=1.1; // 12-28 第十四輪（使用者：小地圖移動到下一站停留有點久，尤其第一站山徑）：出門 2.5→1.3、島間 1.1→0.75 秒（Claude 自訂）；每座島的長度仍照原本 2.5／1.1 秒的預算算（島長不變，省下的時間直接讓全片變短）
-var ISL_PLUS={coffee:5.7, beach:4.0}; // 12-29 第十五輪：咖啡聚落再加 1.5 秒（4.2→5.7，來自地球儀段 AI Tracker 字卡）； // 12-26 第四輪：咖啡聚落比其他島多 4.2 秒（時間來自地球儀段 AI 字卡縮短 4.2 秒，房間段 54.2→50.0，全片總長不變）
+var ISL_PLUS={coffee:8.1, beach:4.0}; // 12-29 第十八輪（使用者：咖啡聚落改沉浸視角，上帝視角遠景→從 Aśoka 門口走出來→走進 Coffee Intro）：咖啡聚落 13.4→15.4 秒（5.7→8.1），時間來自其他五島各 0.4 秒，全片總長不變；12-29 第十五輪：咖啡聚落再加 1.5 秒（4.2→5.7，來自地球儀段 AI Tracker 字卡）； // 12-26 第四輪：咖啡聚落比其他島多 4.2 秒（時間來自地球儀段 AI 字卡縮短 4.2 秒，房間段 54.2→50.0，全片總長不變）
 // 12-28 第十二輪（使用者：AI Tracker 段精簡 2 張卡片；多看幾秒沙灘海浪的來回）：拿掉「AI 導入第 2 頁」與「雲端資本支出」，地球儀段縮短 4.0 秒（房間 50.0→46.0），省下的 4.0 秒給沙灘坐著看海，全片總長不變
 function islDur(s,L){return Math.round((L+(ISL_PLUS[s.id]||0))*10)/10;}
 function islLen(n){return n?Math.min(ISL_MAX,Math.floor((ISL_BUDGET-EXIT0-HOP0*(n-1))/n*10)/10):0;}
@@ -222,8 +222,13 @@ async function loadSnap(){
   if(!r.ok)throw new Error('讀不到全球段資料（data/review2026_global.json）');
   var s=await r.json();
   if(!s||!s.ai_adoption||!Array.isArray(s.ai_adoption.items)||!s.hw_bottleneck||!Array.isArray(s.hw_bottleneck.items)||!s.hw_vendor||!Array.isArray(s.hw_vendor.items)||!s.power_mix||!s.carbon)throw new Error('全球段資料格式不對');
-  SNAP=s;return s;
+  filmEN(s);SNAP=s;return s;
 }
+// 第十八輪（使用者：整部影片中文改英文）：字卡顯示欄位換成英文（快照檔本身不改，只在讀進來後換顯示用的字）；只換 SNAP_EN 查得到的整句，查不到就保留原字（逐格掃描會抓出殘留中文）；對照表見 film23/strings.md
+var SNAP_EN={"各地企業 AI 導入率": "Enterprise AI adoption by region", "各地調查口徑不同，只並列、不比高低": "Survey methods differ by region; shown side by side, not ranked", "美國": "US", "加拿大": "Canada", "歐盟": "EU", "印度": "India", "中國": "China", "韓國": "Korea", "日本": "Japan", "新加坡": "Singapore", "澳洲": "Australia", "紐西蘭": "New Zealand", "台灣": "Taiwan", "荷蘭": "Netherlands", "2026 第 21 期（雙週）": "2026 issue 21 (biweekly)", "2026 第 2 季": "2026 Q2", "2025–26 調查（世界銀行）": "2025–26 survey (World Bank)", "2024-25 財年": "FY2024-25", "供應鏈瓶頸": "Supply chain bottlenecks", "晶片 → 製程 → 整機 → 資料中心": "Chips → Process → Systems → Data centers", "HBM 供需": "HBM supply & demand", "2027年幾乎售罄": "Nearly sold out for 2027", "Samsung稱2027年HBM已售罄": "Samsung says 2027 HBM is sold out", "CoWoS 月產能（2026底）": "CoWoS monthly capacity (end-2026)", "13–14 萬片 / 月": "130–140K wafers / month", "TrendForce 2026/08估計": "TrendForce estimate, 2026/08", "AI伺服器需求": "AI server demand", "出貨年增近31%": "Shipments up nearly 31% YoY", "TrendForce 2026/08上修全年出貨": "TrendForce raised full-year shipments, 2026/08", "資料中心電力瓶頸": "Data center power bottleneck", "2027年用電再增17GW": "+17 GW more power use in 2027", "Goldman Sachs 2026/10估（Reuters轉述）": "Goldman Sachs estimate, 2026/10 (via Reuters)", "重點廠商營收 YoY": "Key vendors: revenue YoY", "各公司最新一季財報，只並列、不比高低": "Latest quarterly results; side by side, not ranked", "2026 Q3財報": "2026 Q3 results", "FY2026 Q3財報": "FY2026 Q3 results", "Samsung DS部門": "Samsung DS division", "全球發電結構・2025 年": "Global power generation mix · 2025", "再生能源合計 33.8%，首度超越煤炭 33.0%": "Renewables total 33.8%, overtaking coal (33.0%) for the first time", "各類占全球發電量；未列出的其他類別留白": "Share of global generation; other categories not listed are left blank", "煤炭": "Coal", "天然氣": "Natural gas", "核能": "Nuclear", "水力": "Hydro", "風力": "Wind", "太陽能": "Solar", "全球化石燃料 CO₂ 排放・2026 年預估": "Global fossil fuel CO₂ emissions · 2026 projection", "382 億噸": "38.2 billion t", "預估較 2025 年減少 0.4%": "Projected 0.4% lower than 2025"};
+function filmEN(s){ function t(o,k){ if(o&&typeof o[k]==='string'&&SNAP_EN[o[k]])o[k]=SNAP_EN[o[k]]; }
+  ['ai_adoption','hw_bottleneck','hw_vendor','power_mix','carbon'].forEach(function(c){ var o=s[c]; if(!o)return; ['title','caveat','headline','note','big','sub'].forEach(function(k){t(o,k);});
+    if(o.geo_names)for(var g in o.geo_names)t(o.geo_names,g); (o.items||[]).forEach(function(it){ if(it&&it.show)['name','value','when','sub'].forEach(function(k){t(it.show,k);}); }); }); }
 // 時間軸（相對全球段起點秒數）：AI Tracker「全球趨勢」分頁——AI 導入三組（依地理分組，不依數值）；「硬體缺口」分頁——供應鏈瓶頸 → 重點廠商營收 YoY；
 // 「全球趨勢」——四大雲端 CapEx；再生能源——發電結構 → 碳排
 // 12-26 使用者第三輪：AI 段改取 AI Tracker 分頁資料；起床段加長。12-26 第四輪：加硬體缺口兩張字卡、拿掉台積電月營收，全球段 21 秒（房間 14.2～35.2）
@@ -263,10 +268,14 @@ function cardSrc(card){var ks={},out=[];if(card.file)ks[card.file]=1;(card.items
 function pillW(ctx,ps){ctx.font=PILLPX+'px '+FONT;return ps.reduce(function(a,p){return a+ctx.measureText(p.t).width+36+12;},0)-(ps.length?12:0);}
 function titleRow(ctx,card,x,y,w,size,wrap){ // 標題（左）＋來源 pill（右，同一列）；標題可用寬＝卡寬扣 pill；wrap＝放不下時在「・」或空白處換兩行（回傳行數），否則縮字
   var ps=cardSrc(card),pw=pillW(ctx,ps),avail=w-104-(pw?pw+28:0),px=x+w-52,i,s=card.title;
+  ctx.font='600 '+size+'px '+FONT;var py=(wrap&&!/[\u3000-\u9fff]/.test(s)&&ctx.measureText(s).width>avail)?y-26:y; /* 英文標題換兩行時 pill 對齊第一行 */
   ctx.save();ps.slice().reverse().forEach(function(p){ctx.font=PILLPX+'px '+FONT;var bw=ctx.measureText(p.t).width+36,bh=46;px-=bw;
-    ctx.fillStyle=p.bg;ctx.strokeStyle=p.bd;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(px,y-bh/2,bw,bh,bh/2);ctx.fill();ctx.stroke();
-    ctx.fillStyle=p.fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.t,px+bw/2,y+1);px-=12;});ctx.restore();
+    ctx.fillStyle=p.bg;ctx.strokeStyle=p.bd;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(px,py-bh/2,bw,bh,bh/2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=p.fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.t,px+bw/2,py+1);px-=12;});ctx.restore();
   ctx.fillStyle='#28261f';ctx.textAlign='left';ctx.font='600 '+size+'px '+FONT;
+  if(wrap&&ctx.measureText(s).width>avail&&!/[\u3000-\u9fff]/.test(s)){var ws=s.split(' '),l1='';for(i=0;i<ws.length;i++){var nx=l1?l1+' '+ws[i]:ws[i];if(l1&&ctx.measureText(nx).width>avail)break;l1=nx;} /* 第十八輪第二版：英文標題逐字填滿第一行（字級不縮），其餘放第二行（第二行不用讓 pill，可用整個卡寬） */
+    var l2=ws.slice(i).join(' ').replace(/^·\s*/,'');l1=l1.replace(/\s*·$/,'');
+    if(l2){fitText(ctx,l1,x+52,y-26,avail,size,'600');fitText(ctx,l2,x+52,y+32,w-104,size,'600');return 2;}}
   if(wrap&&ctx.measureText(s).width>avail){i=s.lastIndexOf('・');if(i<0)i=s.lastIndexOf(' ');
     if(i>0){fitText(ctx,s.slice(0,i),x+52,y-24,avail,size,'600');fitText(ctx,s.slice(i+1).trim(),x+52,y+28,avail,size,'600');return 2;}}
   fitText(ctx,s,x+52,y,avail,size,'600');return 1;}
@@ -336,7 +345,7 @@ function globeOverlay(ctx,t,tour){
     hv.items.forEach(function(it,i){var y=VY+204+i*74;
       ctx.fillStyle='#28261f';fitText(ctx,it.show.name,x+52,y,280,40,'600');
       fitText(ctx,it.show.value,x+345,y,235,44,'600');
-      ctx.fillStyle='#55514a';fitText(ctx,(hv.geo_names[it.geo]||'')+'・'+it.show.when,x+605,y+2,w-605-40,30);});
+      ctx.fillStyle='#55514a';fitText(ctx,(hv.geo_names[it.geo]||'')+' · '+it.show.when,x+605,y+2,w-605-40,30);}); // 第十八輪：英文字卡改半形間隔點
   });
   // 發電結構（2025 年）：色塊對應地球儀外圈圓環
   var m=SNAP.power_mix,pm=fadeIn(r,GT.mix[0],GT.mix[1]);
@@ -346,7 +355,7 @@ function globeOverlay(ctx,t,tour){
     m.items.forEach(function(it,i){
       var col=i%2,row=Math.floor(i/2),cx=x+52+col*(w-104)/2,y=PY+196+row*64;
       ctx.fillStyle=MIXC[it.id]||'#999';ctx.beginPath();ctx.roundRect(cx,y-15,30,30,6);ctx.fill();
-      ctx.fillStyle='#28261f';fitText(ctx,it.show.name,cx+46,y,150,36);
+      ctx.fillStyle='#28261f';fitText(ctx,it.show.name,cx+46,y,138,36);
       fitText(ctx,it.show.value,cx+200,y,170,38,'600');
     });
     ctx.fillStyle='#7a7570';fitText(ctx,m.note,x+52,PY+386,w-104,26);
@@ -354,7 +363,7 @@ function globeOverlay(ctx,t,tour){
   // 碳排（2026 年預估）
   var c=SNAP.carbon,pc=fadeIn(r,GT.co2[0],GT.co2[1]);
   panel(ctx,pc,PY,360,function(x,w){
-    var tl=titleRow(ctx,c,x,PY+62,w,44,true),dy=tl>1?16:0; // 標題放不下時換兩行，大字與副標往下讓 16px
+    var tl=titleRow(ctx,c,x,PY+62,w,44,true),dy=tl>1?22:0; // 標題放不下時換兩行，大字與副標往下讓 22px
     ctx.fillStyle='#28261f';ctx.textAlign='center';ctx.font='600 104px '+FONT;ctx.fillText(c.big,x+w/2,PY+185+dy);
     ctx.fillStyle='#55514a';fitText(ctx,c.sub,x+w/2,PY+290+dy,w-104,36);
   });
@@ -363,14 +372,11 @@ function globeOverlay(ctx,t,tour){
 // 眼皮是平塗弧形（二次曲線），邊緣用多層半透明同形狀疊出柔邊（不用漸層）；同時畫面由模糊轉清楚、由暗轉亮。時間與數值為 Claude 自訂
 var EYE={end:1.7, K:[[0,0],[0.15,0],[0.5,0.42],[0.62,0.42],[0.78,0.05],[0.86,0.05],[1.6,1]], BLUR:[[0,16],[0.6,11],[1.7,0]], DIM:[[0,0.6],[1.6,0]]};
 function eyeKey(K,t){if(t<=K[0][0])return K[0][1];for(var i=0;i<K.length-1;i++)if(t<K[i+1][0]){var u=ez((t-K[i][0])/(K[i+1][0]-K[i][0]));return K[i][1]+(K[i+1][1]-K[i][1])*u;}return K[K.length-1][1];}
-function eyeLid(ctx,hc,up){ // hc＝眼睛中央離畫面中線的距離；up＝上眼皮（否則下眼皮，上下對稱）
-  var yc=H/2-hc,ys=H/2-hc*0.55,s=up?1:-1,y0=up?0:H,i,d;
-  function path(off){var a=H/2-s*(H/2-ys)+s*off,c=H/2-s*(H/2-(2*yc-ys))+s*off;ctx.beginPath();ctx.moveTo(-10,y0);ctx.lineTo(W+10,y0);ctx.lineTo(W+10,a);ctx.quadraticCurveTo(W/2,c,-10,a);ctx.closePath();ctx.fill();}
-  ctx.fillStyle='#000';ctx.globalAlpha=1;path(-36);for(i=1;i<=9;i++){d=-36+i*8;ctx.globalAlpha=0.24;path(d);}ctx.globalAlpha=1;}
-function eyeLids(ctx,t){
-  var dm=eyeKey(EYE.DIM,t),o=eyeKey(EYE.K,t);
+function eyeLids(ctx,t){ // 第十八輪（使用者：睜開眼睛打開的圓太橢圓，人類視野應該比較圓）：改成黑幕中間挖一個橢圓視野，寬:高＝1.18:1（第十八輪第二版 1.4→1.18，使用者要比較圓；原本上下眼皮弧線橫跨整個畫面寬、開口扁長）；眨眼節奏 EYE.K 不變；柔邊＝同心橢圓外擴 9 層半透明黑（不用漸層）；比例與大小換算為 Claude 自訂
+  var dm=eyeKey(EYE.DIM,t),o=eyeKey(EYE.K,t),b=Math.max(0,2100*Math.pow(Math.max(0,o),1.7)-40)*0.78,a=b*1.18,i;
   ctx.save();if(dm>0){ctx.globalAlpha=dm;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);}
-  if(o<1){var hc=2100*Math.pow(Math.max(0,o),1.7)-40;/* 閉眼時上下眼皮重疊，柔邊不在中線留一條縫 */eyeLid(ctx,hc,true);eyeLid(ctx,hc*0.92,false);}
+  if(o<1){ctx.fillStyle='#000';
+    for(i=0;i<=9;i++){var eb=b-i*10,ea=a-i*11.8;ctx.globalAlpha=i?0.24:1;ctx.beginPath();ctx.rect(-10,-10,W+20,H+20);if(eb>0.5&&ea>0.5)ctx.ellipse(W/2,H/2,ea,eb,0,0,Math.PI*2);ctx.fill('evenodd');}} /* 最外層全黑、往內每層小 10 px 疊 24% 黑＝柔邊；閉眼時橢圓縮到 0 全黑 */
   ctx.restore();}
 function overlay(ctx,t,tour){
   var dr=tour.marks.door,a;
