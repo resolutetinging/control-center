@@ -1582,7 +1582,7 @@ function buildClock(){
     sc.userData.glass=true; });
   clockMin=-1; clockUpdate();
 }
-function clockUpdate(){ if(!clockCv) return; var d=new Date(); if(q.get('tour')==='1' && window.__tourClock) d=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,30); var m=d.getHours()*60+d.getMinutes(); if(m===clockMin) return; clockMin=m; // 12-28 第十三輪（使用者：時間固定 08:30）：回顧導覽中兩個數字鐘固定顯示 08:30；一般模式照舊顯示現在時間
+function clockUpdate(){ if(!clockCv) return; var d=new Date(); if(q.get('tour')==='1' && window.__tourClock) d=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,0); var m=d.getHours()*60+d.getMinutes(); if(m===clockMin) return; clockMin=m; // 12-29 第十八輪（使用者：時鐘改 08:00）：回顧導覽中兩個數字鐘固定顯示 08:00（原 12-28 第十三輪 08:30）；一般模式照舊顯示現在時間
   var c=clockCv.getContext('2d'), w=clockCv.width, h=clockCv.height, hh=d.getHours(), mm=d.getMinutes();
   c.fillStyle='#262b2e'; c.fillRect(0,0,w,h);
   c.fillStyle='#9fe0b8'; c.font='bold 76px Menlo, Consolas, "Courier New", monospace'; c.textAlign='center'; c.textBaseline='middle';
