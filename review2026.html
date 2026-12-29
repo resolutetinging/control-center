@@ -158,7 +158,7 @@ var ISL_ORDER=['mountain','camp','coffee','beach','theatre','astrology'];
 var ISL_Q={mountain:'hour=6.4&wx=clear',camp:'hour=10&sea=1',coffee:'hour=15&wx=clear',beach:'hour=17.4&wx=clear',theatre:'',astrology:'hour=18&wx=clear'};
 var EXIT=1.3,HOP=0.75,XF=0.4,ISL_MAX=10,ISL_BUDGET=54.5,ENDF=0.7; // 出門雲霧＋飛往第一座島 1.3 秒；島間小地圖飛越 0.75 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
 var EXIT0=2.5,HOP0=1.1; // 12-28 第十四輪（使用者：小地圖移動到下一站停留有點久，尤其第一站山徑）：出門 2.5→1.3、島間 1.1→0.75 秒（Claude 自訂）；每座島的長度仍照原本 2.5／1.1 秒的預算算（島長不變，省下的時間直接讓全片變短）
-var ISL_PLUS={coffee:4.2, beach:4.0}; // 12-26 第四輪：咖啡聚落比其他島多 4.2 秒（時間來自地球儀段 AI 字卡縮短 4.2 秒，房間段 54.2→50.0，全片總長不變）
+var ISL_PLUS={coffee:5.7, beach:4.0}; // 12-29 第十五輪：咖啡聚落再加 1.5 秒（4.2→5.7，來自地球儀段 AI Tracker 字卡）； // 12-26 第四輪：咖啡聚落比其他島多 4.2 秒（時間來自地球儀段 AI 字卡縮短 4.2 秒，房間段 54.2→50.0，全片總長不變）
 // 12-28 第十二輪（使用者：AI Tracker 段精簡 2 張卡片；多看幾秒沙灘海浪的來回）：拿掉「AI 導入第 2 頁」與「雲端資本支出」，地球儀段縮短 4.0 秒（房間 50.0→46.0），省下的 4.0 秒給沙灘坐著看海，全片總長不變
 function islDur(s,L){return Math.round((L+(ISL_PLUS[s.id]||0))*10)/10;}
 function islLen(n){return n?Math.min(ISL_MAX,Math.floor((ISL_BUDGET-EXIT0-HOP0*(n-1))/n*10)/10):0;}
@@ -230,7 +230,8 @@ async function loadSnap(){
 // 12-26 第四輪看片回饋（使用者：縮減 AI 段落移給咖啡聚落）：AI 導入三組併成兩頁（美加歐＋印中韓、日新澳紐），各字卡縮短，全球段 16.8 秒（房間 14.2～31.0），省下 4.2 秒給咖啡聚落
 // 12-28 第十二輪（使用者選定拿掉 AI 導入第 2 頁「日新澳紐」與雲端資本支出）：AI 導入只留第 1 頁（美加歐＋印中韓），全球段 12.8 秒（房間 19.5～32.3）；地球儀不再轉去大洋洲、也不再停在美西
 var AIP=[[0,1]]; // AI 導入分頁：每頁放哪幾組（組＝快照 ai_adoption.groups 的順序）
-var GT={ai:[0.5], aiLen:[2.4], aiSub:[[0,1.3]], bn:[2.9,5.1], hv:[5.1,7.7], mix:[7.7,10.3], co2:[10.3,12.75]}; // aiSub＝同頁第幾組光點晚幾秒亮（地球儀先轉到美洲歐洲、再轉到亞洲）
+// 12-29 第十五輪（使用者：咖啡聚落從 Aśoka 更右邊開始走，需要的時間從 AI Tracker 減少來用）：AI Tracker 三張字卡（AI 導入 2.4→2.0、供應鏈瓶頸 2.2→1.6、重點廠商 2.6→2.1）共省 1.5 秒給咖啡聚落，全球段 12.8→11.3 秒；地球儀轉動關鍵格依同比例壓縮
+var GT={ai:[0.5], aiLen:[2.0], aiSub:[[0,1.0]], bn:[2.5,4.1], hv:[4.1,6.2], mix:[6.2,8.8], co2:[8.8,11.25]}; // aiSub＝同頁第幾組光點晚幾秒亮（地球儀先轉到美洲歐洲、再轉到亞洲）
 // 光點位置（地理定位用，非資料）與地名標籤方向
 var GEO={HW_TW:[23.7,121,'r'],HW_KR:[36.5,127.8,'u'],HW_US:[39,-98,'d'],HW_NL:[52.2,5.3,'u'],CSP:[42,-120,'u'],US:[39,-98,'d'],CA:[56,-106,'u'],EU:[50,10,'u'],IN:[22,79,'d'],CN:[35,104,'l'],KR:[36.5,127.8,'u'],JP:[36.5,138.5,'r'],SG:[1.35,103.8,'l'],AU:[-25,134,'d'],NZ:[-41,173,'r']};
 var MIXC={coal:'#4f4b46',gas:'#b08d6a',nuclear:'#a29e97',hydro:'#5f8fb3',wind:'#86b8a0',solar:'#e6b44c'}; // 只用在色塊與圓環，文字一律墨色
@@ -239,7 +240,7 @@ function globeSpec(G){
   AIP.forEach(function(pg,pi){pg.forEach(function(k,j){(a.groups[k]||[]).forEach(function(id){var p=GEO[id];if(p)dots.push({id:id,lat:p[0],lon:p[1],on:G+GT.ai[pi]+0.45+GT.aiSub[pi][j],off:G+GT.ai[pi]+GT.aiLen[pi]});});});});
   // 重點廠商：四個地區同時亮（台灣、韓國、美國、荷蘭），地球儀依序轉到東亞 → 荷蘭 → 美國
   var hv=SNAP.hw_vendor;hv.geo_order.forEach(function(grp){grp.forEach(function(g){var p=GEO['HW_'+g];if(p)dots.push({id:'HW_'+g,lat:p[0],lon:p[1],on:G+GT.hv[0]+0.45,off:G+GT.hv[1]});});});
-  var keys=[[0,-150,20],[0.7,-48,42],[1.4,-42,42],[2.0,98,30],[2.8,104,30],[5.3,124,27],[5.9,126,28],[6.3,6,46],[6.55,6,46],[7.0,-98,36],[7.7,-100,37],[10.2,-70,15],[12.8,-40,18]].map(function(k){return [G+k[0],k[1],k[2]];});
+  var keys=[[0,-150,20],[0.67,-48,42],[1.25,-42,42],[1.75,98,30],[2.42,104,30],[4.26,124,27],[4.75,126,28],[5.07,6,46],[5.27,6,46],[5.64,-98,36],[6.2,-100,37],[8.7,-70,15],[11.3,-40,18]].map(function(k){return [G+k[0],k[1],k[2]];});
   return {dots:dots,keys:keys,ring:{t0:G+GT.mix[0]+0.2,t1:G+GT.mix[1],arcs:SNAP.power_mix.items.map(function(it){return {pct:parseFloat(it.show.value),color:MIXC[it.id]||'#999'};})}};
 }
 function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));if(SNAP&&typeof tour.sleepWeekday==='function')tour.sleepWeekday(SNAP.sleep_weekday);return tour;} // 起床手機畫面的平日平均也從同一份快照傳入
