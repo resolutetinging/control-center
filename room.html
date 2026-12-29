@@ -226,6 +226,7 @@ body.dark #tip,body.dark #imap,body.dark .panel,body.dark #photoPanel,body.dark 
 'use strict';
 // ════════ 共用小工具（全部只讀 localStorage；寫入只有 cc_room_v1／cc_room_device_v1） ════════
 var q = new URLSearchParams(location.search);
+function tourOn(){ return q.get('tour')==='1' && !!window.__tourClock; } // 12-29 第十五輪：2026 回顧導覽模式（月曆、書房螢幕改顯示固定內容；一般模式不受影響）
 var TEST_STATE = (q.get('state')==='good'||q.get('state')==='bad') ? q.get('state') : null; // 測試用：?state=good|bad 改用假資料，且不寫入任何 key
 var reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 var isTouch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -828,6 +829,7 @@ var ITEMS = [
   line:function(){return '今天 '+(+TODAY.slice(5,7))+' 月 '+(+TODAY.slice(8,10))+' 日（週'+WEEK.charAt(NOW.getDay())+'）・總覽在首頁，前往會回首頁';},
   build:function(g){
     var mo=(+TODAY.slice(5,7))+' 月', dy=String(+TODAY.slice(8,10)), wk='週'+WEEK.charAt(NOW.getDay());
+    if(tourOn()){ mo='12 月'; dy='31'; wk='週四'; } // 第十五輪（使用者：日曆直接掛 12/31）：回顧影片固定 2026-12-31（週四）
     g.position.set(W/2-0.03,2.3,RCAL.z); g.rotation.y=-Math.PI/2; // v1.7.3 客廳右牆（明信片串那面牆、寵物窩上方偏前），上方是數字鐘
     var tex=canvasTex(180,200,function(c,w,h){
       c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.fillStyle=C.calRed; c.fillRect(0,0,w,46);
@@ -892,6 +894,7 @@ var ITEMS = [
     box(1.2,0.75,0.07,C.ink,-0.5,1.72,-1.75,g);
     var has=s.total>0&&!s.rest, pct=has?Math.min(1,s.done/s.total):0, ok=!badSignals(s).optimizer; // 同 badSignals：中午 12 點前不塞紙
     var scr=s.rest?'休假中':has?(s.done+' / '+s.total):'— / —';
+    if(tourOn()){ scr='3 / 5'; pct=0.6; ok=true; } // 第十五輪（使用者：書房電腦今日已完成直接放 3/5）：回顧影片固定顯示，不讀當天資料
     var tex=canvasTex(300,180,function(c,w,h){
       c.fillStyle=C.scrBg; c.fillRect(0,0,w,h);
       c.fillStyle=C.scrSub; c.font='22px '+FONT; c.fillText('今日完成',22,40);
