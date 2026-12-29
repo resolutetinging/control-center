@@ -858,11 +858,12 @@ var ITEMS = [
     cyl(0.06,0.065,0.12,12,gl,-0.2,0.082,-0.06,g,{cast:false}); cyl(0.056,0.062,0.04,12,C.coffee,-0.2,0.044,-0.06,g,{cast:false}); // 下壺＋咖啡
     mesh(new T.ConeGeometry(0.075,0.085,12,1,true),mat(wt,{side:T.DoubleSide}),-0.2,0.19,-0.06,g,{rx:Math.PI,cast:false}); cyl(0.05,0.05,0.008,12,wt,-0.2,0.146,-0.06,g,{cast:false}); // V60 濾杯＋底座圈
     // 手沖壺（黑色細口壺，圓柱略收腰、細長鵝頸壺嘴、後方把手，放在方形黑色底座上）
+    if(GROW.kettle || tourOn()){ // 手沖壺＝收集物「水壺」（喝水 ≥ 2000 ml 累積 7 天）：一般模式解鎖後才出現（未解鎖時檯面不放壺）；回顧導覽模式一律顯示
     var kt=new T.Group(); kt.position.set(0.15,0,-0.1); g.add(kt);
-    box(0.16,0.028,0.16,bk2,0,0.014,0,kt); box(0.04,0.004,0.016,mat(GROW.kettle?'#8fa89a':'#55524d'),0,0.02,0.081,kt,{cast:false}); // 底座、前面小顯示窗（收集到水壺後亮起）
+    box(0.16,0.028,0.16,bk2,0,0.014,0,kt); box(0.04,0.004,0.016,mat('#55524d'),0,0.02,0.081,kt,{cast:false}); // 底座、前面小顯示窗
     cyl(0.058,0.064,0.07,14,bk,0,0.063,0,kt); cyl(0.064,0.058,0.06,14,bk,0,0.128,0,kt); cyl(0.045,0.058,0.02,14,bk,0,0.168,0,kt); mesh(new T.SphereGeometry(0.014,8,6),bk2,0,0.182,0,kt); // 壺身（中段略收腰）、肩、蓋鈕
     cyl(0.008,0.011,0.13,6,bk,0.075,0.09,0,kt,{rz:-0.25}); cyl(0.006,0.008,0.11,6,bk,0.1,0.19,0,kt,{rz:-0.6}); cyl(0.005,0.006,0.04,6,bk,0.14,0.233,0,kt,{rz:-1.3}); // 鵝頸壺嘴（從壺底往上彎出）
-    mesh(new T.TorusGeometry(0.05,0.009,6,10,Math.PI),bk2,-0.065,0.11,0,kt,{rz:Math.PI/2,cast:false}); // 把手（後方）
+    mesh(new T.TorusGeometry(0.05,0.009,6,10,Math.PI),bk2,-0.065,0.11,0,kt,{rz:Math.PI/2,cast:false}); } // 把手（後方）
     cyl(0.028,0.024,0.045,10,stl,0.36,0.0225,-0.05,g,{cast:false}); // 小粉杯
     // 水瓶（同 v1.1；第十六輪移到氣炸鍋右邊的檯面末端、瓶身改細，讓出沖咖啡區）
     var bt=new T.MeshLambertMaterial({color:C.glass,transparent:true,opacity:0.45,depthWrite:false}), bx=1.86;
@@ -877,7 +878,7 @@ var ITEMS = [
       cyl(0.057,0.057,0.01,10,C.coffee,cx,0.12,cz,g,{cast:false});
       mesh(new T.TorusGeometry(0.03,0.008,4,8),C.paper,cx+0.07,0.06,cz,g,{cast:false});
     }
-    // 收集物：水壺（喝水 ≥ 2000 ml 累積 7 天）——第十六輪起不再另放一個圓形煮水壺，改成手沖壺底座前面的小顯示窗亮起（檯面上只留一個手沖壺）
+    // 收集物：水壺——第十六輪起不再另放一個圓形煮水壺，收集物本身就是上面的黑色手沖壺（含方形底座），解鎖後才出現
     var pl=new T.Group(); pl.position.set(1.12,0,-0.16); g.add(pl); cyl(0.065,0.05,0.11,10,mat('#e9e3d8'),0,0.055,0,pl); [[0,0.2,0,0.07],[0.04,0.16,0.03,0.05],[-0.04,0.17,-0.02,0.055]].forEach(function(p){ mesh(new T.IcosahedronGeometry(p[3],0),C.leaf,p[0],p[1],p[2],pl); }); // 綠色小盆栽（窗下檯面右側）
  }},
  {id:'optimizer', app:'⚡ Optimizer', name:'書桌電腦', target:'Optimizer v3（daily-optimizer）',
