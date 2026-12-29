@@ -4097,6 +4097,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var phOff=mesh(new T.PlaneGeometry(PW-0.006,PHh-0.006), new T.MeshBasicMaterial({color:'#17191c'}), 0, 0, PD/2+0.001, PHB, {cast:false,recv:false}); // 第十四輪：放在被子上時螢幕暗著（黑色蓋片），拿起來才亮
   PHB.children.forEach(function(m){ m.userData.ph='P'; }); // 測試標記（phoneMask 用）：手機本體＋螢幕
   var SKIN={c:'#e0c7ba', e:'#867564'}, SKINM={c:'#a1acbd', e:'#9d8c7f'}; // SKIN＝白天（玄關背包、喝咖啡）；12-28 第十四輪（使用者：膚色一律調整較莫蘭迪色一點）：同色相降飽和、略帶灰調的霧面膚色，三段畫面平均都約 RGB (207,181,162)（Claude 自訂目標 R 200～215、G 175～188、B 155～168）；SKINM＝清晨暖光下（躺著看手機），抵銷暖橘光後畫面上兩段同色 // 12-28 第十三輪（使用者：手太恐怖，對齊上一版拿包包的手，黃種人但偏白）：改回自然東亞膚色、偏白帶血色，畫面平均約 RGB (222,182,148)，兩段同色相同亮度 // 12-28 第十二輪（使用者：手的顏色太黑像餅乾人，只要是我的手腳都調白）：導覽中自己的手一律白皙膚色（淺、略帶暖粉）；自發光撐住亮度，清晨暖光下也不會被染成深橘褐。數值為 Claude 自訂
+  var woV=new T.Vector3(); function wristOff(o,p){ woV.copy(p); o.localToWorld(woV); woV.project(tcam); return woV.z>1 || woV.y<-1; } // 第十四輪：手腕（o 座標的 p）已經在畫面下緣外（或鏡頭後面）→ 伸進／收出途中這隻手整隻不畫，不留只有手掌、看不到前臂的過渡格
   var PHEB={x:0.15, y:-0.2, z:0.06}; // 第十四輪：手機在被子上時的手肘點（鏡頭座標）：躺著時眼睛只比被子高約 20 cm，手肘點放低會讓前臂穿進被子、只剩手掌浮在畫面中，所以拿起前後改朝胸口上方，舉到眼前時再漸變回 el，Claude 自訂
   var phSkin=new T.MeshLambertMaterial({color:SKINM.c, emissive:SKINM.e}), phSleeve=new T.MeshLambertMaterial({color:'#a9b8c4', emissive:'#2a3036'}), phUp=new T.Vector3(0,1,0), phArms=[]; // 膚色＋睡衣袖子（淺灰藍）
   // 手掌從兩側包住手機下半、拇指在螢幕外緣、食指沿側邊勾到上角；躺著舉手機：手肘撐在身體兩側的床上，前臂幾乎直直往下、往身體（朝鏡頭）收，比坐姿更陡
@@ -4106,10 +4107,10 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     box(0.011,0.074,0.012,phSkin,-sx*0.0035,0.066,-0.008,h,{cast:false,recv:false}); // 食指沿手機側邊往上（在手機背後，只露出側緣約 4 mm）
     box(0.016,0.011,0.014,phSkin,-sx*0.008,PHh/2+0.024+0.0015,-0.003,h,{cast:false,recv:false}); // 食指尖勾在手機上角（12-28 貼齊手機上緣與側邊，不浮在外面）
     h.traverse(function(m){ m.userData.ph=sx<0?'L':'R'; });
-    var arm=[]; [[0.019,0.025,0.16,phSkin,0.07],[0.033,0.043,0.75,phSleeve,0.5]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,PHin,{cast:false,recv:false}); m.userData.ph=sx<0?'L':'R'; arm.push([m,a[4]]); });
-    phArms.push({wl:new T.Vector3(sx*0.016,-0.034,-0.01).add(h.position), el:new T.Vector3(sx*0.17,-0.22,0.1), eb:new T.Vector3(sx*PHEB.x,PHEB.y,PHEB.z), arm:arm}); }); // 前臂＋袖子：每格從手腕（手掌下緣）朝手肘（鏡頭座標固定點：胸前兩側、畫面下緣外；第十四輪躺姿改高到 -0.22，前臂不再穿進被子）重算，一路延伸到畫面下緣外
+    var arm=[]; [[0.019,0.025,0.16,phSkin,0.07],[0.033,0.043,0.75,phSleeve,0.5]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,PHin,{cast:false,recv:false}); m.userData.ph=sx<0?'L':'R'; m.userData.arm=1; arm.push([m,a[4]]); });
+    phArms.push({wl:new T.Vector3(sx*0.016,-0.034,-0.01).add(h.position), el:new T.Vector3(sx*0.17,-0.22,0.1), eb:new T.Vector3(sx*PHEB.x,PHEB.y,PHEB.z), arm:arm, h:h}); }); // 前臂＋袖子：每格從手腕（手掌下緣）朝手肘（鏡頭座標固定點：胸前兩側、畫面下緣外；第十四輪躺姿改高到 -0.22，前臂不再穿進被子）重算，一路延伸到畫面下緣外
   PH.traverse(function(m){ if(m.material===phSkin) m.userData.sk='L'; }); // 測試標記（skinMask 用）：手的皮膚部分
-  var PHDN=0.9, phP=new T.Vector3(), phQ=new QC(), phQc=new QC(), phW=new T.Vector3(), phD=new T.Vector3(); // PHDN：手伸過去前／收回後整組往下（往胸口）轉的角度（弧度，約 52 度：手指尖也完全出框）
+  var PHBK=0.3, PHDN=0.35, phP=new T.Vector3(), phQ=new QC(), phQc=new QC(), phW=new T.Vector3(), phD=new T.Vector3(); // PHDN：手伸過去前／收回後整組往下（往胸口）轉的角度（弧度，約 52 度：手指尖也完全出框）
   function phSm(t,a,b){ var u=Math.max(0,Math.min(1,(t-a)/(b-a))); return u*u*(3-2*u); }
   function phoneUpdate(t){ var ka=phSm(t,PHN[0],PHN[1]), kb=phSm(t,PHN[4],PHN[5]), held=t>=PHN[1]&&t<PHN[4];
     if(held && PHB.parent!==PHgrip){ PHgrip.add(PHB); PHB.position.set(0,0,0); PHB.quaternion.set(0,0,0,1); }
@@ -4118,8 +4119,9 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     PH.visible=ka>0.001 && kb<0.999; if(!PH.visible) return; PH.position.copy(tcam.position); PH.quaternion.copy(tcam.quaternion); tcam.updateMatrixWorld(true);
     var u=phSm(t,PHN[1],PHN[2])-phSm(t,PHN[3],PHN[4]); // 0＝被子上、1＝眼前
     phP.set(PHBED.x,PHBED.y,PHBED.z); tcam.worldToLocal(phP); phQc.copy(tcam.quaternion).invert(); phQ.multiplyQuaternions(phQc,phQb); // 被子上的姿勢換成鏡頭座標
-    PHgrip.position.copy(phP).lerp(phPv,u); PHgrip.quaternion.copy(phQ).slerp(phQv,u); PHin.rotation.set(-PHDN*(1-ka)-PHDN*kb,0,0); PHgrip.updateMatrix(); // 手伸過去／收回時以眼睛為圓心整組轉入／轉出畫面下緣
-    phArms.forEach(function(A){ phW.copy(A.wl).applyMatrix4(PHgrip.matrix); phD.copy(A.eb).lerp(A.el,u).sub(phW).normalize(); A.arm.forEach(function(p){ p[0].quaternion.setFromUnitVectors(phUp,phD.clone().negate()); p[0].position.copy(phW).addScaledVector(phD,p[1]); }); }); }
+    PHgrip.position.copy(phP).lerp(phPv,u); PHgrip.quaternion.copy(phQ).slerp(phQv,u); PHin.rotation.set(-PHDN*(1-ka)-PHDN*kb,0,0); PHin.position.set(0,0,PHBK*((1-ka)+kb)); PHgrip.updateMatrix(); // 手伸過去／收回時以眼睛為圓心整組轉入／轉出畫面下緣；第十四輪改小轉角（PHDN 0.9→0.35）並往身體方向拉回 PHBK，手臂從畫面下緣連著伸進來，不再沉進被子
+    phArms.forEach(function(A){ phW.copy(A.wl).applyMatrix4(PHgrip.matrix); phD.copy(A.eb).lerp(A.el,u).sub(phW).normalize(); A.arm.forEach(function(p){ p[0].quaternion.setFromUnitVectors(phUp,phD.clone().negate()); p[0].position.copy(phW).addScaledVector(phD,p[1]); });
+      var off=false; if(!held){ PH.updateMatrixWorld(true); off=wristOff(PHin,phW) || woV.copy(phW).applyMatrix4(PHin.matrixWorld).y<PHBED.y-0.05; } A.h.visible=!off; A.arm.forEach(function(p){ p[0].visible=!off; }); }); } // 第十四輪：空手伸進／收出時，手腕出了畫面下緣或沉到被子底下，就整隻手不畫（不留只有前臂、看不到手掌的格）
   // ── 玄關拿後背包（12-27 第八輪斜背包；12-28 第九輪改後背包，只在導覽模式）：看完風衣往前一步，雙手從畫面下緣伸上來抓住掛鉤上後背包的兩側，取下後往右後方一甩背到背上（整組往右下轉出畫面），之後掛鉤上就沒有包 ──
   // 包與雙手在抓住那一刻起固定在鏡頭座標系（比照手機）；手臂一路延伸到畫面下緣外，任何一格都不會看到懸空的包或斷手；後背包只有提把掛在掛鉤上，拿下時沒有往上連到畫面外的背帶
   var BAG=[54.25,54.7,54.8,55.3]; // 第十四輪（喝咖啡改到窗邊）改 54.25 起；手開始伸上來、抓住（包從掛鉤換到手上）、開始往後甩、背上完成（秒）
@@ -4134,9 +4136,9 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     box(0.022,0.05,0.03,bgSkin,-0.05,-0.005,sx*0.012,h,{cast:false,recv:false}); // 大拇指扣在包正面
     box(0.055,0.05,0.05,bgSkin,0.005,0.065,sx*0.012,h,{cast:false,recv:false}); // 四指勾住包側上緣（比頂蓋略高：手指最後才出框；12-28 往下接到手掌，指節與手掌之間不留縫）
     h.updateMatrixWorld(true); });
-  BGgrip.updateMatrix(); BGgrip.children.forEach(function(h){ h.updateMatrix(); var wr=new T.Vector3(0,-0.04,0).applyMatrix4(h.matrix).applyMatrix4(BGgrip.matrix), side=wr.x<0?-1:1, dir=new T.Vector3(side*0.05-wr.x*0.9,-0.72,0.69).normalize(); // 手腕（手掌下緣、鏡頭座標）＋前臂方向：往下、往身體，並往畫面中間收（前臂從畫面下緣進來，不從左右邊）
-    h.traverse(function(m){ m.userData.bg=side<0?'L':'R'; });
-    [[0.022,0.028,0.2,bgSkin,0.09],[0.036,0.046,0.9,bgSleeve,0.62]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,BGin,{cast:false,recv:false}); m.quaternion.setFromUnitVectors(bgUp,dir.clone().negate()); m.position.copy(wr).addScaledVector(dir,a[4]); m.userData.bg=side<0?'L':'R'; }); });
+  var bgArms=[]; BGgrip.updateMatrix(); BGgrip.children.forEach(function(h){ h.updateMatrix(); var wr=new T.Vector3(0,-0.04,0).applyMatrix4(h.matrix).applyMatrix4(BGgrip.matrix), side=wr.x<0?-1:1, dir=new T.Vector3(side*0.05-wr.x*0.9,-0.72,0.69).normalize(); // 手腕（手掌下緣、鏡頭座標）＋前臂方向：往下、往身體，並往畫面中間收（前臂從畫面下緣進來，不從左右邊）
+    h.traverse(function(m){ m.userData.bg=side<0?'L':'R'; }); var arm=[];
+    [[0.022,0.028,0.2,bgSkin,0.09],[0.036,0.046,0.9,bgSleeve,0.62]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,BGin,{cast:false,recv:false}); m.quaternion.setFromUnitVectors(bgUp,dir.clone().negate()); m.position.copy(wr).addScaledVector(dir,a[4]); m.userData.bg=side<0?'L':'R'; m.userData.arm=1; arm.push(m); }); bgArms.push({h:h, wr:wr, arm:arm}); });
   BGP.traverse(function(m){ if(m.material===bgSkin) m.userData.sk='L'; }); // 測試標記（skinMask 用）
   var BGDN=0.95; // 伸上來前／甩上背後整組往下轉的角度（弧度）；甩上背時鏡頭同時往右轉向大門（K 43.0～43.65），包整組往畫面下緣離開，雙手一定比包晚出框
   function bagUpdate(t){ var a=Math.max(0,Math.min(1,(t-BAG[0])/(BAG[1]-BAG[0]))), b=Math.max(0,Math.min(1,(t-BAG[2])/(BAG[3]-BAG[2]))), ka=a*a*(3-2*a), kb=b*b, held=t>=BAG[1]; // kb＝甩出去先慢後快（ease-in）
@@ -4144,7 +4146,9 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     if(!held && bagHang.parent!==tg){ tg.add(bagHang); bagHang.position.set(BAGP.x,BAGP.y,BAGP.z); }
     var hf=Math.max(0,Math.min(1,(t-BAG[1])/0.12)); bgHdl.rotation.z=1.45*hf*hf*(3-2*hf); // 提把往前（朝 -x）倒平
     BGP.visible=ka>0.001 && kb<0.86; if(!BGP.visible) return; BGP.position.copy(tcam.position); BGP.quaternion.copy(tcam.quaternion); // 12-28 第十三輪：甩上背最後一格（包只剩畫面下緣一角、左手已出框）直接收掉，不留只有單手的包角
-    BGin.rotation.set(-BGDN*(1-ka)-1.25*BGDN*kb, 0, 0); }
+    BGin.rotation.set(-BGDN*(1-ka)-1.25*BGDN*kb, 0, 0); BGP.updateMatrixWorld(true); var any=false;
+    bgArms.forEach(function(A){ var off=(ka<1||kb>0) && wristOff(BGin,A.wr); any=any||off; var on=held||!off; A.h.visible=on; A.arm.forEach(function(m){ m.visible=on; }); });
+    if(held && any) BGP.visible=false; } // 第十四輪：空手伸上來時，手腕還在畫面下緣外的那隻手先不畫；甩上背途中只要有一隻手腕出框，包和雙手一起收掉（不留只有手掌或單手的格）
   // ── 喝一口咖啡（12-28 第十三輪，只在導覽模式；使用者：拿包包前可以拿一杯咖啡，喝一口再出門）：窗下廚房檯面放一杯熱咖啡（馬克杯，冒一點低多邊形熱氣；第十四輪由茶几改到窗邊），
   // 走到窗下廚房檯面前彎腰，右手握杯把、左手托杯身，舉到嘴邊略仰喝一口，再放回原位，然後去玄關拿背包（第十四輪改）。杯子握住那一刻起固定在鏡頭座標系（比照背包），前臂每格朝肩膀方向重算，一路延伸到畫面下緣外；數值為 Claude 自訂
     var CUP=[43.95,44.45,45.2,46.0,46.6,46.85]; // 第十四輪改：手開始伸下去、握住（杯子換到手上）、舉到嘴邊、喝完開始放下、放回檯面原位（放手）、手收出畫面（秒）
@@ -4159,7 +4163,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
   var cpPa=new T.Vector3(), cpPb=new T.Vector3(), cpQa=new QC(), cpQb=new QC(), cpQi=new QC();
   function cpPose(k,out,oq){ if(k==='M'){ out.copy(cpG1); oq.copy(cpQ1); return; } // 兩個姿勢換成鏡頭座標：B 檯面（世界固定，杯把朝 +x）、M 嘴邊（鏡頭座標）
     cpQi.copy(tcam.quaternion).invert(); out.set(CUPW2.x,CUPW2.y,CUPW2.z); tcam.worldToLocal(out); oq.copy(cpQi); }
-  var CPM={x:0.0, y:-0.19, z:-0.23, tilt:0.62}, cpG1=new T.Vector3(CPM.x,CPM.y,CPM.z), cpQ1=new tcam.quaternion.constructor().setFromEuler(new tcam.rotation.constructor(CPM.tilt,0,0)); // 嘴邊：杯子在下巴前方、杯口朝臉傾斜約 34 度，只露出上半（杯緣與咖啡）在畫面下方
+  var CPM={x:0.0, y:-0.15, z:-0.30, tilt:0.5}, cpG1=new T.Vector3(CPM.x,CPM.y,CPM.z), cpQ1=new tcam.quaternion.constructor().setFromEuler(new tcam.rotation.constructor(CPM.tilt,0,0)); // 嘴邊：杯子在下巴前方約 30 cm、杯口朝臉傾斜約 29 度（第十四輪由 23 cm 拉遠，雙手前臂才看得到、連到畫面下緣）
   var SKINC={c:'#c1aba0', e:'#877869'}, cpSkin=new T.MeshLambertMaterial({color:SKINC.c, emissive:SKINC.e}), cpSleeve=new T.MeshLambertMaterial({color:C.blue, emissive:'#22282e'}), cpUp=new T.Vector3(0,1,0), cpArms=[]; // SKINC：喝咖啡段手掌朝上受光較多，底色比 SKIN 暗一點，畫面上與手機段、背包段同色（平均約 RGB 222,180,145）
   [-1,1].forEach(function(sx){ var h=new T.Group(); CPgrip.add(h);
     if(sx>0){ box(0.024,0.075,0.06,cpSkin,0.092,0.05,0.004,h,{cast:false,recv:false}); // 右手：手掌在杯把外側
@@ -4171,8 +4175,8 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
       box(0.02,0.05,0.03,cpSkin,-0.05,0.05,-0.036,h,{cast:false,recv:false}); box(0.014,0.03,0.014,cpSkin,-0.044,0.062,0.036,h,{cast:false,recv:false}); } // 第十四輪：手掌接到四指、大拇指的指根（空手伸進／收出時手指不會斷成一塊塊）
     h.traverse(function(m){ m.userData.cp=sx<0?'L':'R'; });
     var wl=new T.Vector3(sx>0?0.1:-0.062,0.012,0.03), arm=[]; // 手腕（杯子座標）
-    [[0.021,0.027,0.24,cpSkin,0.09],[0.035,0.045,0.9,cpSleeve,0.62]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,CPin,{cast:false,recv:false}); m.userData.cp=sx<0?'L':'R'; m.userData.sk=a[3]===cpSkin?'L':''; arm.push([m,a[4]]); });
-    cpArms.push({sx:sx, wl:wl, arm:arm}); });
+    [[0.021,0.027,0.24,cpSkin,0.09],[0.035,0.045,0.9,cpSleeve,0.62]].forEach(function(a){ var m=mesh(new T.CylinderGeometry(a[0],a[1],a[2],7),a[3],0,0,0,CPin,{cast:false,recv:false}); m.userData.cp=sx<0?'L':'R'; m.userData.arm=1; m.userData.sk=a[3]===cpSkin?'L':''; arm.push([m,a[4]]); });
+    cpArms.push({sx:sx, wl:wl, arm:arm, h:h}); });
   CPgrip.traverse(function(m){ if(m.material===cpSkin) m.userData.sk='L'; }); // 測試標記（skinMask 用）
   var CPBK=0.45, CPDN=0.5, cpW=new T.Vector3(), cpS=new T.Vector3(), cpD=new T.Vector3(), cpR=new T.Vector3(), cpF=new T.Vector3(), CPE={side:0.1, down:0.3, back:0.12}; // CPE：前臂朝向的手肘點（相對眼睛）；CPDN：伸下去前／收回後整組往下轉的角度（弧度）
   function cupUpdate(t){ var ka=phSm(t,CUP[0],CUP[1]), kb=phSm(t,CUP[4],CUP[5]), held=t>=CUP[1]&&t<CUP[4];
@@ -4186,15 +4190,23 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     CPP.updateMatrixWorld(true); cpR.set(1,0,0).applyQuaternion(tcam.quaternion); cpR.y=0; cpR.normalize(); cpF.set(cpR.z,0,-cpR.x);
     cpArms.forEach(function(A){ cpW.copy(A.wl).applyMatrix4(CPgrip.matrix); // 手腕（CPin 座標）
       cpS.copy(tcam.position).addScaledVector(cpR,A.sx*CPE.side).addScaledVector(cpF,-CPE.back); cpS.y-=CPE.down; CPin.worldToLocal(cpS); // 手肘方向（世界座標：眼睛往下、往後、往左右）→ CPin 座標
-      cpD.copy(cpS).sub(cpW).normalize(); A.arm.forEach(function(p){ p[0].quaternion.setFromUnitVectors(cpUp,cpD.clone().negate()); p[0].position.copy(cpW).addScaledVector(cpD,p[1]); }); }); }
-  function maskOf(root,tag,ext){ var out={P:0,L:0,R:0,Lb:0,Rb:0}; if(!root.visible) return out; // 測試用（只在 ?tour=1）：把 root 單獨畫成純色（P 紅、L 綠、R 藍），計可見像素與左右手最下一列像素
-    var w=270, h=480, sc=new T.Scene(), keep=[], col={P:'#ff0000',L:'#00ff00',R:'#0000ff'}, cv=document.createElement('canvas'), cx=cv.getContext('2d'), px, par=root.parent; cv.width=w; cv.height=h; cx.imageSmoothingEnabled=false;
-    par.remove(root); sc.add(root); var ep=ext&&ext.parent; if(ep){ ep.remove(ext); sc.add(ext); ext.traverse(function(m){ if(m.isMesh){ keep.push([m,m.material]); m.material=new T.MeshBasicMaterial({color:'#ff00ff'}); } }); } root.traverse(function(m){ if(m.isMesh){ keep.push([m,m.material]); m.material=new T.MeshBasicMaterial({color:col[m.userData[tag]]||'#ffffff'}); } }); // ext：還放在檯面上、但手已經握著的杯子也算物件（P），畫成洋紅：不計入 P，只在連通判斷時可經過，杯把擋住的手指不誤判成斷開
+      cpD.copy(cpS).sub(cpW).normalize(); A.arm.forEach(function(p){ p[0].quaternion.setFromUnitVectors(cpUp,cpD.clone().negate()); p[0].position.copy(cpW).addScaledVector(cpD,p[1]); });
+      var on=held || !wristOff(CPin,cpW); A.h.visible=on; A.arm.forEach(function(p){ p[0].visible=on; }); }); } // 空手伸進／收出時，手腕出了畫面下緣就整隻手不畫
+  function maskOf(root,tag,ext){ var out={P:0,L:0,R:0,Lb:0,Rb:0,Lh:0,La:0,Rh:0,Ra:0}; if(!root.visible) return out; // 測試用（只在 ?tour=1）：把 root 單獨畫成純色（P 紅、L 綠、R 藍），計可見像素與左右手最下一列像素
+    var w=270, h=480, sc=new T.Scene(), keep=[], col={P:'#ff0000',L:'#00ff00',R:'#0000ff'}, cola={L:'#008000',R:'#000080'}, cv=document.createElement('canvas'), cx=cv.getContext('2d'), px, par=root.parent; cv.width=w; cv.height=h; cx.imageSmoothingEnabled=false;
+    par.remove(root); sc.add(root); var ep=ext&&ext.parent; if(ep){ ep.remove(ext); sc.add(ext); ext.traverse(function(m){ if(m.isMesh){ keep.push([m,m.material]); m.material=new T.MeshBasicMaterial({color:'#ff00ff'}); } }); } root.traverse(function(m){ if(m.isMesh){ keep.push([m,m.material]); m.material=new T.MeshBasicMaterial({color:(m.userData.arm?cola:col)[m.userData[tag]]||'#ffffff'}); } }); // ext：還放在檯面上、但手已經握著的杯子也算物件（P），畫成洋紅：不計入 P，只在連通判斷時可經過，杯把擋住的手指不誤判成斷開
     var occ=[]; scene.traverse(function(m){ if(m.isMesh && !Array.isArray(m.material)){ var q=m.material; occ.push([m,q]); m.material=new T.MeshBasicMaterial({color:'#000000', transparent:q.transparent&&q.opacity<0.5, opacity:q.opacity, depthWrite:q.depthWrite||q.opacity>=0.5, side:q.side}); } }); // 第十四輪：先把其他東西全畫成黑色留下深度，再疊畫 root（被被子、檯面等擋住的手臂不算數，才抓得到「浮在畫面中的小手」）
     renderer.setClearColor('#000000',1); realRender(scene,tcam); occ.forEach(function(k){ k[0].material.dispose(); k[0].material=k[1]; }); renderer.autoClear=false; realRender(sc,tcam); renderer.autoClear=true; cx.drawImage(canvas,0,0,w,h); px=cx.getImageData(0,0,w,h).data; renderer.setClearColor('#cfe2ee',1); // 畫在主畫布上再縮讀（只供測試；下一格照常重畫）
     keep.forEach(function(k){ k[0].material.dispose(); k[0].material=k[1]; }); sc.remove(root); par.add(root); if(ep){ sc.remove(ext); ep.add(ext); }
-    for(var i=0;i<w*h;i++){ var r=px[i*4], g=px[i*4+1], bl=px[i*4+2], k=r>200&&g<60&&bl<60?'P':g>200&&r<60&&bl<60?'L':bl>200&&r<60&&g<60?'R':''; if(k){ out[k]++; if(i>=w*(h-1)&&k!=='P') out[k+'b']++; } }
-    ['L','R'].forEach(function(c){ var lab=new Uint8Array(w*h), st=[], n=0; for(var j=0;j<w*h;j++){ var r=px[j*4], g=px[j*4+1], bl=px[j*4+2]; lab[j]=(c==='L'?g>200&&r<60&&bl<60:bl>200&&r<60&&g<60)?1:(r>200&&g<60?3:0); } for(var x=0;x<w;x++){ var q=w*(h-1)+x; if(lab[q]===1){ lab[q]=2; st.push(q); } } while(st.length){ var q=st.pop(), qx=q%w; if(lab[q]===2) n++; for(var dy=-2;dy<=2;dy++) for(var dx=-2;dx<=2;dx++){ var v=q+dy*w+dx; if((dx||dy)&&qx+dx>=0&&qx+dx<w&&v>=0&&v<w*h&&(lab[v]===1||lab[v]===3)){ lab[v]=lab[v]===1?2:4; st.push(v); } } } out[c+'c']=n; }); // Lc／Rc：從畫面最下一列沿同色（可經過拿著的物件，例如壓在手機螢幕上的大拇指；縮圖後 1 像素的縫可跨過，避免手指方塊與手掌的細接縫誤判）連過去的像素數（手臂中段被擋住時，上面那截就不算連到下緣）
+    var cls=new Uint8Array(w*h); // 1 L 手掌、2 L 前臂袖子、3 R 手掌、4 R 前臂袖子、5 拿著的物件（P）、6 檯面上的杯子（ext）
+    for(var i=0;i<w*h;i++){ var r=px[i*4], g=px[i*4+1], bl=px[i*4+2], k=0;
+      if(r<60&&bl<60&&g>200) k=1; else if(r<60&&bl<60&&g>100&&g<160) k=2; else if(r<60&&g<60&&bl>200) k=3; else if(r<60&&g<60&&bl>100&&bl<160) k=4; else if(r>200&&g<60&&bl<60) k=5; else if(r>200&&g<60&&bl>200) k=6;
+      cls[i]=k; if(k===5) out.P++; if(k>=1&&k<=4){ var c=k<=2?'L':'R'; out[c]++; out[c+(k%2?'h':'a')]=(out[c+(k%2?'h':'a')]||0)+1; if(i>=w*(h-1)) out[c+'b']++; } }
+    [['L',1,2],['R',3,4]].forEach(function(S){ var c=S[0], seen=new Uint8Array(w*h), st=[], nh=0, na=0; // 只從畫面最下一列的前臂／袖子像素出發，沿同一隻手（手掌、前臂）與拿著的物件連過去；手掌碰到下緣但沒有前臂一律不算連到
+      for(var x=0;x<w;x++){ var q=w*(h-1)+x; if(cls[q]===S[2]){ seen[q]=1; st.push(q); } }
+      while(st.length){ var q=st.pop(), qx=q%w, k=cls[q]; if(k===S[1]) nh++; if(k===S[2]) na++;
+        for(var dy=-2;dy<=2;dy++) for(var dx=-2;dx<=2;dx++){ var v=q+dy*w+dx, kv; if((dx||dy)&&qx+dx>=0&&qx+dx<w&&v>=0&&v<w*h&&!seen[v]){ kv=cls[v]; if(kv===S[1]||kv===S[2]||kv===5||kv===6){ seen[v]=1; st.push(v); } } } }
+      out[c+'hc']=nh; out[c+'ac']=na; out[c+'c']=nh+na; }); // Lhc／Lac：從下緣前臂連過去的手掌／前臂像素數（縮圖後 2 像素內的縫可跨過）
     return out; }
   // 寵物固定腳本：開場在臥室（第一隻趴在床上身旁、第二隻床尾、第三隻坐墊）；第一隻在鏡頭起身離開後走到書房書架前，看完書架時先往玄關走（鏡頭跟在後面）
   var PEV=[{t:10.05, i:0, x:-2.0, z:0.0}, {t:35.35, i:0, x:8.0, z:4.75}], pe=0; // 第十四輪起床段延長 1.45 秒，改 10.05、35.35；第七輪隨鏡頭時間軸順延（原 7.0、38.0）；第八輪出書房不繞圈、第二筆提早到 37.9；第十二輪地球儀段縮短 4 秒，改 33.9
@@ -4221,7 +4233,7 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     frameReady:function(){ return FRAME.p||Promise.resolve(false); }, // 回顧相框讀完再開拍（畫面可重現）
     globe:globeSetup, globeMarks:globeMarks, sleepWeekday:phSet, // sleepWeekday：起床手機畫面的平日平均（快照 sleep_weekday） // 全球段：導覽頁傳入光點位置／亮起時間／旋轉關鍵格／發電結構環；每格畫完後取光點的畫面座標（疊地名用）
     cam:function(t){ var p=pose(t); return {x:p.x, z:p.z, yaw:p.yaw, pitch:p.pitch, eye:p.eye}; },
-    phoneMask:function(){ return maskOf(PH,'ph'); }, phoneOnBed:function(){ return PHB.parent===tg ? [PHB.position.x,PHB.position.y,PHB.position.z] : null; }, // 測試用（只在 ?tour=1）：手機段當格的手機／左手／右手可見像素數，及左右手是否連到畫面下緣（Lb／Rb＝最下一列像素數）
+    phoneMask:function(){ return maskOf(PH,'ph',PHB.parent===tg&&PH.visible?PHB:null); }, phoneOnBed:function(){ return PHB.parent===tg ? [PHB.position.x,PHB.position.y,PHB.position.z] : null; }, // 測試用（只在 ?tour=1）：手機段當格的手機／左手／右手可見像素數，及左右手是否連到畫面下緣（Lb／Rb＝最下一列像素數）
     bagMask:function(){ return maskOf(BGP,'bg'); }, bagOnHook:function(){ return bagHang.parent===tg; },
     skinMask:function(k){ return maskOf(k==='bg'?BGP:k==='cp'?CPP:PH,'sk'); }, cupMask:function(){ return maskOf(CPP,'cp',cupG.parent===tg&&CPP.visible?cupG:null); }, cupOnTable:function(){ return cupG.parent===tg ? [cupG.position.x,cupG.position.y,cupG.position.z] : null; }, // 測試用：喝咖啡段（雙手組可見的每一格都算）同 bagMask；cupOnTable＝杯子在檯面上的位置
     // 測試用：手機段（ph）或背包段（bg）手的皮膚可見像素（L＝綠）；呼叫後主畫布即為遮罩圖 // 測試用：拿在手上的後背包（P）與左右手，同 phoneMask；bagOnHook＝包是否還掛在掛鉤上
