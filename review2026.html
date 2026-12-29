@@ -243,7 +243,7 @@ function globeSpec(G){
   var keys=[[0,-150,20],[0.67,-48,42],[1.25,-42,42],[1.75,98,30],[2.42,104,30],[4.26,124,27],[4.75,126,28],[5.07,6,46],[5.27,6,46],[5.64,-98,36],[6.2,-100,37],[8.7,-70,15],[11.3,-40,18]].map(function(k){return [G+k[0],k[1],k[2]];});
   return {dots:dots,keys:keys,ring:{t0:G+GT.mix[0]+0.2,t1:G+GT.mix[1],arcs:SNAP.power_mix.items.map(function(it){return {pct:parseFloat(it.show.value),color:MIXC[it.id]||'#999'};})}};
 }
-function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));if(SNAP&&typeof tour.sleepWeekday==='function')tour.sleepWeekday(SNAP.sleep_weekday);return tour;} // 起床手機畫面的平日平均也從同一份快照傳入
+function prepTour(tour){if(SNAP&&typeof tour.globe==='function')tour.globe(globeSpec(tour.marks.globe[0]));if(SNAP&&typeof tour.sleepWeekday==='function')tour.sleepWeekday(SNAP.sleep_weekday);return tour;} // 書房大螢幕的平日平均睡眠也從同一份快照傳入
 var FONT='"PingFang TC","Microsoft JhengHei",sans-serif';
 function fitText(ctx,s,x,y,maxW,size,weight){var f=size;do{ctx.font=(weight||'')+' '+f+'px '+FONT;if(ctx.measureText(s).width<=maxW)break;f-=1;}while(f>16);ctx.fillText(s,x,y);}
 function panel(ctx,a,y,h,draw){
@@ -659,8 +659,9 @@ function pvUI(job){
   if(!job.drag){$('seek').max=n;$('seek').value=Math.min(f,n);}
   $('seekT').textContent=fmt1(job.drag?(+$('seek').value)/FPS:job.t)+' / '+fmt1(P.total);
 }
-function pvSegs(job){ // 段落跳轉按鈕：房間、地球儀、書架、各島、暗房、片尾
+function pvSegs(job){ // 段落跳轉按鈕：房間、書房螢幕、地球儀、書架、各島、暗房、片尾
   var P=job.P,room=job.room,box=$('segs'),L=[['房間',0]];box.textContent='';
+  if(room.marks&&room.marks.screens)L.push(['書房螢幕',room.marks.screens[0]]); // 12-29 第十七輪：走進書房看大螢幕（睡眠）與筆電
   if(room.marks&&room.marks.globe)L.push(['地球儀',room.marks.globe[0]]);
   if(room.marks&&room.marks.shelf)L.push(['書架',room.marks.shelf[0]]);
   if(room.marks&&room.marks.cup)L.push(['喝一口',room.marks.cup[0]]); // 12-28 第十三輪：出門前喝一口咖啡（第十四輪改在窗下廚房檯面）
