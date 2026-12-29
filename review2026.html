@@ -55,7 +55,9 @@ section.ph{grid-column:1/-1}
 .pa .btn{flex:1;padding:3px 6px}
 .pa .btn[hidden]{display:none}
 .pmo{background:var(--bg2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.pmo>b{font-size:12px;font-weight:600;color:var(--ink);padding:0 2px}
+.pmh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.pmh>b{font-size:12px;font-weight:600;color:var(--ink);padding:0 2px}
+.pmh .btn{padding:2px 9px;flex:none}
 .pmo .p2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 @media (max-width:760px){.pg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #fr{position:fixed;left:-20000px;top:0;width:1080px;height:1920px;border:0;pointer-events:none}
@@ -592,7 +594,7 @@ async function endSave(){
   catch(e){n.textContent='儲存失敗，請再試一次';}
 }
 function pmsg(s,bad){var e=$('pmsg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
-var PCELL={},PBUSY={},PICK=null,PDEL=null;
+var PCELL={},PBUSY={},PICK=null,PDEL=null,PMON={};
 function cellSet(k,url,note){
   var c=PCELL[k];if(!c)return;
   if(c.url){URL.revokeObjectURL(c.url);c.url=null;}
@@ -601,6 +603,32 @@ function cellSet(k,url,note){
   else c.box.textContent='＋ 放照片';
   c.chg.hidden=!url;c.del.hidden=!url;c.del.textContent='刪除';
   c.note.textContent=note||'';
+  swUpd(k);
+}
+function swUpd(k){ /* 12-30 第二十輪：該月兩格都有照片、且兩格都沒在儲存中才可對調 */
+  var m=String(k).split('#')[0],b=PMON[m],a=PCELL[m],c=PCELL[m+'#2'];if(!b||!a||!c)return;
+  b.disabled=!!(BUSY||PBUSY[m]||PBUSY[m+'#2']||!a.el.classList.contains('has')||!c.el.classList.contains('has'));
+}
+function pSwapTx(a,b){ /* 同一個 readwrite transaction 內讀兩筆、互相寫回（整筆記錄原樣，不重新編碼）；任何一步失敗就 abort，兩筆都回到原狀 */
+  return rdb().then(function(d){return new Promise(function(ok,bad){
+    var t=d.transaction('photos','readwrite'),st=t.objectStore('photos'),va,vb,n=0;
+    t.oncomplete=function(){ok([va,vb]);};t.onerror=t.onabort=function(){bad(t.error||new Error('tx'));};
+    function both(){if(++n<2)return;
+      try{if(!recOk(va)||!recOk(vb))throw new Error('rec');st.put(vb,a);st.put(va,b);}
+      catch(e){try{t.abort();}catch(x){}}}
+    var ra=st.get(a),rb=st.get(b);ra.onsuccess=function(){va=ra.result;both();};rb.onsuccess=function(){vb=rb.result;both();};
+  });});
+}
+async function pSwap(m){
+  var a=m,b=m+'#2';
+  if(BUSY||PBUSY[a]||PBUSY[b])return;
+  if(!PCELL[a].el.classList.contains('has')||!PCELL[b].el.classList.contains('has'))return;
+  if(PDEL===a||PDEL===b)PDEL=null;
+  PBUSY[a]=PBUSY[b]=1;swUpd(a);
+  try{var r=await pSwapTx(a,b);cellSet(a,thumbUrl(r[1]));cellSet(b,thumbUrl(r[0]));pmsg(mLabel(m)+' 已對調');}
+  catch(e){pmsg('對調失敗，請再試一次',true);
+    try{var x=await pGet(a),y=await pGet(b);cellSet(a,recOk(x)?thumbUrl(x):null);cellSet(b,recOk(y)?thumbUrl(y):null);}catch(e2){}}
+  finally{delete PBUSY[a];delete PBUSY[b];swUpd(a);}
 }
 function thumbUrl(v){return URL.createObjectURL(new Blob([v.thumb instanceof ArrayBuffer?v.thumb:v.buf],{type:'image/jpeg'}));}
 async function pLoadAll(){
@@ -615,7 +643,7 @@ async function pSave(k,file){
   if(!file)return;
   if(!/^image\//.test(file.type||'')){pmsg(pName(k)+'：只能放圖片檔（JPG、PNG 等），這個檔案不是圖片',true);return;}
   if(file.size>RVP_MAXF){pmsg(pName(k)+'：照片太大（超過 40 MB），請換一張',true);return;}
-  PBUSY[k]=1;var c=PCELL[k];c.note.textContent='處理中…';
+  PBUSY[k]=1;swUpd(k);var c=PCELL[k];c.note.textContent='處理中…';
   var bm=null;
   try{
     try{bm=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){bm=null;}
@@ -628,21 +656,23 @@ async function pSave(k,file){
     cellSet(k,thumbUrl(back),'已儲存');pmsg(pName(k)+'照片已儲存');
     setTimeout(function(){if(PCELL[k].note.textContent==='已儲存')PCELL[k].note.textContent='';},3000);
   }catch(e){c.note.textContent='';pmsg(pName(k)+'：儲存失敗，請再試一次',true);}
-  finally{if(bm)bm.close();delete PBUSY[k];}
+  finally{if(bm)bm.close();delete PBUSY[k];swUpd(k);}
 }
 async function pRemove(k){
   if(BUSY||PBUSY[k])return;
   var c=PCELL[k];
   if(PDEL!==k){PDEL=k;c.del.textContent='確定刪除？';setTimeout(function(){if(PDEL===k){PDEL=null;if(c.el.classList.contains('has'))c.del.textContent='刪除';}},3000);return;} // 按兩次才刪，避免誤觸
-  PDEL=null;PBUSY[k]=1;
+  PDEL=null;PBUSY[k]=1;swUpd(k);
   try{await pDel(k);cellSet(k,null,'已刪除');pmsg(pName(k)+'照片已刪除');setTimeout(function(){if(PCELL[k].note.textContent==='已刪除')PCELL[k].note.textContent='';},3000);}
   catch(e){pmsg(pName(k)+'：刪除失敗，請再試一次',true);}
-  finally{delete PBUSY[k];}
+  finally{delete PBUSY[k];swUpd(k);}
 }
 function buildGrid(){
   var g=$('pg');g.textContent='';
   MONTHS.forEach(function(m){ // 12-29 第十九輪：每個月一張卡，裡面兩格（第 1 張、第 2 張），各自放、換、刪
-    var mo=document.createElement('div');mo.className='pmo';var mt=document.createElement('b');mt.textContent=mLabel(m);mo.appendChild(mt);
+    var mo=document.createElement('div');mo.className='pmo';var mh=document.createElement('div');mh.className='pmh';var mt=document.createElement('b');mt.textContent=mLabel(m);mh.appendChild(mt);
+    var sw=document.createElement('button');sw.type='button';sw.className='btn';sw.textContent='⇄ 對調';sw.disabled=true;sw.setAttribute('aria-label','對調 '+mLabel(m)+' 第 1、2 張');
+    sw.addEventListener('click',function(){pSwap(m);});PMON[m]=sw;mh.appendChild(sw);mo.appendChild(mh);
     var row=document.createElement('div');row.className='p2';mo.appendChild(row);g.appendChild(mo);
     [m,m+'#2'].forEach(function(k){
     var el=document.createElement('div');el.className='pc';el.dataset.k=k;
@@ -669,7 +699,7 @@ function buildGrid(){
 
 /* ── 狀態 ── */
 var BUSY=null;
-function sync(){var pl=BUSY&&BUSY.kind==='play'?BUSY:null;$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
+function sync(){for(var sm in PMON)swUpd(sm);var pl=BUSY&&BUSY.kind==='play'?BUSY:null;$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
 var pv=$('pv'),pctx=pv.getContext('2d');
 var full=(typeof OffscreenCanvas!=='undefined')?new OffscreenCanvas(W,H):(function(){var c=document.createElement('canvas');c.width=W;c.height=H;return c;})();
 var fctx=full.getContext('2d');
