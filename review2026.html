@@ -181,7 +181,7 @@ function plan(room,photos){
   var isl=t-room.duration,lay=layoutPhotos(photos||[]),per=phPer(lay.length,t); // 12-29 第十九輪：lay 是「月份組」（同月 1～2 張），秒數公式以組數計算
   if(lay.length){segs.push({k:'dark',t0:t,dur:DK_IN+lay.length*per+DK_OUT,lay:lay,per:per,from:'#000'});t+=DK_IN+lay.length*per+DK_OUT;} // 0 張：整段跳過
   segs.push({k:'end',t0:t,dur:END,from:'#000'});t+=END;
-  return {segs:segs,total:t,len:L,list:list,islands:isl,photos:lay.length,pics:lay.reduce(function(a,g){return a+g.items.length;},0),lay:PH_LAY,per:per};
+  return {segs:segs,total:t,len:L,list:list,islands:isl,photos:lay.length,pics:lay.reduce(function(a,g){return a+g.items.length;},0),per:per};
 }
 function segAt(P,t){for(var i=P.segs.length-1;i>0;i--)if(t>=P.segs[i].t0)return P.segs[i];return P.segs[0];}
 function islUrl(s,L){var q=ISL_Q[s.id]||'';return s.url+'?tourLen='+L+(q?'&'+q:'');}
@@ -403,8 +403,8 @@ async function loadPhotoList(){ // 只讀 key 與長寬（不留住照片位元�
   try{var ks=await pKeys();for(var i=0;i<ks.length;i++){var v=await pGet(ks[i]);if(recOk(v))out.push({key:ks[i],w:v.w,h:v.h});}}catch(e){out=[];}
   return out;
 }
-var PH_LAY=(function(){try{return new URLSearchParams(location.search).get('phlay')==='b'?'b':'a';}catch(e){return 'a';}})(); // 12-29 第十九輪：同月兩張的排法，a＝左右並排（預設）、b＝上下排（網址加 ?phlay=b）
-var PB2_W=440,PB2_GAP=34,PBB_H=436,PBB_BOT=110,PBB_GAP=46; // a：每張框寬 440（兩張加間隔約 1014，放得進 1080 寬畫面）；b：每張框高 436、上張下緣只留白邊、下張下緣 110 印月份、兩張間隔 46（兩條短繩＋小夾子）；數值為 Claude 自訂
+var PB2_W=490,PB2_OV=24; // 12-29 第十九輪：同月兩張左右排，每張框寬 490（比單張 700 小、但一個月佔滿畫面寬）；第 2 張壓在第 1 張白邊上 24 px，兩張合寬約 1060；數值為 Claude 自訂
+var P2_DROP=[0.33,0.44],P2_DEV=[0.44,0.80],P1_DEV=[0.08,0.44]; // 同月兩張的節奏（以每月秒數的比例；每月 3.6 秒時：第 1 張約 0.3～1.6 秒顯影、第 2 張 1.2～1.6 秒從上方落下夾上、1.6～2.9 秒顯影、停 0.7 秒再換月）
 function fitBox(p,bw,bh,bot){var s=Math.min(bw/p.w,bh/p.h),iw=Math.max(1,Math.round(p.w*s)),ih=Math.max(1,Math.round(p.h*s));return {key:p.key,label:mLabel(p.key),iw:iw,ih:ih,pw:iw+PB*2,ph:ih+PB+bot,bot:bot,lab:true,dx:0,dy:0};}
 function layoutPhotos(list){ // 每個月一組（1～2 張紙）的大小與在繩上的位置（世界座標 x，第一組在 0）
   var by={},ms=[];list.forEach(function(p){var m=String(p.key).split('#')[0];if(!by[m]){by[m]=[];ms.push(m);}by[m].push(p);});
@@ -412,8 +412,7 @@ function layoutPhotos(list){ // 每個月一組（1～2 張紙）的大小與在
   return ms.map(function(m,i){
     var ps=by[m].sort(function(a,b){return pNo(a.key)-pNo(b.key);}),it,gw;
     if(ps.length<2){it=[fitBox(ps[0],PBOX_W,PBOX_H,PB_BOT)];gw=it[0].pw;} // 只有一張：同原本
-    else if(PH_LAY==='b'){var u=fitBox(ps[0],PBOX_W,PBB_H,PB),d=fitBox(ps[1],PBOX_W,PBB_H,PBB_BOT);u.lab=false;d.dy=u.ph+PBB_GAP;it=[u,d];gw=Math.max(u.pw,d.pw);}
-    else {var l=fitBox(ps[0],PB2_W,PBOX_H,PB_BOT),r=fitBox(ps[1],PB2_W,PBOX_H,PB_BOT);gw=l.pw+PB2_GAP+r.pw;l.dx=-gw/2+l.pw/2;r.dx=gw/2-r.pw/2;it=[l,r];}
+    else {var l=fitBox(ps[0],PB2_W,PBOX_H,PB_BOT),r=fitBox(ps[1],PB2_W,PBOX_H,PB_BOT);gw=l.pw+r.pw-PB2_OV;l.dx=-gw/2+l.pw/2;r.dx=gw/2-r.pw/2;it=[l,r];}
     if(i>0)x+=GAP+gw/2;var o={key:m,label:mLabel(m),items:it,pw:gw,cx:x};x+=gw/2;return o;
   });
 }
@@ -476,13 +475,7 @@ function dkPaper(ctx,p,x,y,d,bm,sw){
   if(bm&&!bm.bad&&d>0){ctx.drawImage(bm,ix,iy,p.iw,p.ih);var a=Math.pow(1-d,1.2);if(a>0.001){ctx.globalAlpha=a;ctx.fillStyle='#f6f1e7';ctx.fillRect(ix,iy,p.iw,p.ih);ctx.globalAlpha=1;}}
   if(p.lab!==false){ctx.globalAlpha=0.35+0.65*d;ctx.fillStyle='#3b2a25';ctx.font='600 '+(p.bot<PB_BOT?56:64)+'px Verdana,'+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.label,0,p.ph-(p.bot||PB_BOT)/2-4);ctx.globalAlpha=1;}
   ctx.restore();
-  if(p.noClip)return;var cx=p.pw>560?[x-p.pw/2+90,x+p.pw/2-90]:[x];cx.forEach(function(c){dkClip(ctx,c,y+6);});
-}
-function dkHang(ctx,u,dn,x,y,sw){ // 上下排：下張用兩條短繩＋小夾子掛在上張下緣（跟著上張一起微晃）
-  var ox=Math.sin(sw)*u.ph,oy=Math.cos(sw)*u.ph,bx=x+ox,by=y+oy,ex=[-Math.min(u.pw,dn.pw)/2+70,Math.min(u.pw,dn.pw)/2-70];
-  ctx.strokeStyle='#cdb59b';ctx.lineWidth=4;ex.forEach(function(e){ctx.beginPath();ctx.moveTo(bx+e,by-6);ctx.lineTo(bx+e,by+PBB_GAP+8);ctx.stroke();});
-  ex.forEach(function(e){ctx.fillStyle='#c79a72';ctx.fillRect(bx+e-8,by-20,16,30);ctx.fillRect(bx+e-8,by+PBB_GAP-6,16,30);});
-  return [bx,by+PBB_GAP];
+  var cx=p.pw>560?[x-p.pw/2+90,x+p.pw/2-90]:[x];cx.forEach(function(c){dkClip(ctx,c,y+6-(p.lift||0));}); // lift：第 2 張落下時夾子還沒夾上（往上錯開）
 }
 function darkroom(ctx,seg,r){
   var cam=dkCam(seg,r),n=seg.lay.length,s=r-DK_IN,on=ez((r-0.5)/0.6);if(r>0.62&&r<0.72)on*=0.55; // 開燈時閃一下
@@ -493,9 +486,13 @@ function darkroom(ctx,seg,r){
   for(var x=-20;x<=W+20;x+=20){var y=ropeY(x+cam-W/2);if(x===-20)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
   seg.lay.forEach(function(g,i){
     var x=W/2+g.cx-cam;if(x+g.pw/2<-40||x-g.pw/2>W+40)return;
-    var d=dkDev(seg,i,r),sw=0.014*Math.sin(r*2.6+i)*(1-d); // 抵達時紙微微晃，顯影完成就靜止（同組兩張一起顯影）
-    if(g.items.length>1&&PH_LAY==='b'){var u=g.items[0],dn=g.items[1];dkPaper(ctx,u,x,ropeY(g.cx)+8,d,PHC[u.key],sw);var h=dkHang(ctx,u,dn,x,ropeY(g.cx)+8,sw);dn.noClip=true;dkPaper(ctx,dn,h[0],h[1],d,PHC[dn.key],sw*1.3);return;}
-    g.items.forEach(function(p,j){var px=x+p.dx;dkPaper(ctx,p,px,ropeY(g.cx+p.dx)+8,d,PHC[p.key],j?sw*0.8:sw);});
+    var d=dkDev(seg,i,r),sw=0.014*Math.sin(r*2.6+i)*(1-d); // 抵達時紙微微晃，顯影完成就靜止
+    if(g.items.length>1){ // 同月兩張：第 1 張先顯影，第 2 張從畫面上方落下、夾子夾上後再顯影；兩張都好了才換月
+      var f=(r-DK_IN-i*seg.per)/seg.per,a=g.items[0],b=g.items[1],d1=ez((f-P1_DEV[0])/(P1_DEV[1]-P1_DEV[0])),q=ez((f-P2_DROP[0])/(P2_DROP[1]-P2_DROP[0])),d2=ez((f-P2_DEV[0])/(P2_DEV[1]-P2_DEV[0]));
+      dkPaper(ctx,a,x+a.dx,ropeY(g.cx+a.dx)+8,d1,PHC[a.key],0.014*Math.sin(r*2.6+i)*(1-d1));
+      if(f>=P2_DROP[0]){b.lift=q<1?22:0;dkPaper(ctx,b,x+b.dx,ropeY(g.cx+b.dx)+8-(1-q)*1300,d2,PHC[b.key],0.02*Math.sin(r*3.1+i+1)*(1-d2));b.lift=0;}
+      return;}
+    g.items.forEach(function(p){dkPaper(ctx,p,x+p.dx,ropeY(g.cx+p.dx)+8,d,PHC[p.key],sw);});
   });
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='#ffd6ca';ctx.fillRect(0,0,W,H);ctx.restore(); // 安全燈的紅色調（照片仍看得出原色）
   ctx.save();var v=ctx.createRadialGradient(W/2,H*0.42,H*0.32,W/2,H*0.42,H*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.restore();
