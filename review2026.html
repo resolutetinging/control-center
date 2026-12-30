@@ -544,8 +544,8 @@ function fitBg(p,iw,ih,bw,bh){
   var k=p.mode==='contain'?Math.min(bw/iw,bh/ih):Math.max(bw/iw,bh/ih)*p.zoom,w=iw*k,h=ih*k;
   return p.mode==='contain'?{w:w,h:h,x:(bw-w)/2,y:(bh-h)/2}:{w:w,h:h,x:(bw-w)*p.x/100,y:(bh-h)*p.y/100};
 }
-function endWrap(ctx,t,maxW,fs){ // 副標自動換行：中文逐字、英文（含數字）以單字為單位不切字；單字本身比一行還寬才逐字切；保留手動換行
-  ctx.font='400 '+fs+'px '+FONT;var out=[];
+function endWrap(ctx,t,maxW,fs,font){ // 自動換行（副標、第二十一輪第二版起大標也用；font 不給＝副標字型）：中文逐字、英文（含數字）以單字為單位不切字；單字本身比一行還寬才逐字切；保留手動換行
+  ctx.font=font||('400 '+fs+'px '+FONT);var out=[];
   String(t).split('\n').forEach(function(par){
     var tk=par.match(/[A-Za-z0-9\u00c0-\u024f'’\-_.,!?:;%&@#\/()]+|\s+|[\s\S]/g)||[''],line='';
     tk.forEach(function(w){
@@ -570,19 +570,24 @@ function endCard(ctx,seg,r){
     if(END_IMG){ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=18;ctx.shadowOffsetY=2;} // 有底圖時字加淡陰影（不加框）
     var t0=END_TXT[0]||'2026',t1=END_TXT[1]||'';
     function fit(t,px,wt,fam){var f=px;ctx.font=wt+' '+f+'px '+fam;var w=ctx.measureText(t).width;if(w>W-160)f=Math.max(12,Math.floor(f*(W-160)/w));return wt+' '+f+'px '+fam;} // 字太長自動縮字級，左右各留 80px
-    var L=t1?endWrap(ctx,t1,W-160,44):null;
-    if(!t1||(L.length===1&&t1.indexOf('\n')<0)){ /* 沒有副標或副標一行放得下：與第二十輪以前完全相同 */
+    var L=t1?endWrap(ctx,t1,W-160,44):null,TF=function(f){return '600 '+f+'px Verdana,'+FONT;};ctx.font=TF(132);var one=ctx.measureText(t0).width<=W-160;
+    if(one&&(!t1||(L.length===1&&t1.indexOf('\n')<0))){ /* 大標一行放得下、沒有副標或副標一行放得下：與第二十輪以前完全相同 */
       ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,132,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,t1?H*0.45:H*0.5);
       if(t1){ctx.fillStyle='#bdb6ac';ctx.font=fit(t1,44,'400',FONT);ctx.fillText(t1,W/2,H*0.45+130);}
-    } else { /* 多行副標（第二十一輪）：逐行排，超過 8 行或高度放不下就整組等比縮字（下限 28px）；大標與副標整組垂直置中 */
-      var fs=44,lh,y0;
-      for(;;){L=endWrap(ctx,t1,W-160,fs);lh=Math.round(fs*1.45);var g=Math.round(130*fs/44),span=g+(L.length-1)*lh,top=H*0.45-(L.length-1)*lh/2-66*fs/44,bot=top+66*fs/44+span+lh/2;
-        if((L.length<=8&&top>=140&&bot<=H-140)||fs<=28)break;fs-=2;}
-      if(L.length>8){fs=44;lh=Math.round(fs*1.45);L=endWrap(ctx,t1,W-160,fs).slice(0,8);L[7]=endEll(ctx,L[7],W-160);} // 縮到下限仍超過 8 行（多半是手動換行太多）：縮字沒有幫助，回到 44px 只排前 8 行、最後一行加「…」
-      g=Math.round(130*fs/44);y0=H*0.45-(L.length-1)*lh/2;
-      var tf=Math.round(132*Math.min(1,fs/44*1.25));
-      ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,tf,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,y0);
-      ctx.fillStyle='#bdb6ac';ctx.font='400 '+fs+'px '+FONT;for(var i=0;i<L.length;i++)ctx.fillText(L[i],W/2,y0+g+i*lh);
+    } else { /* 第二十一輪：大標最多 2 行、副標最多 8 行；放不下才縮字（大標下限 64px、副標下限 28px）；整組垂直置中 */
+      var fs=44,lh=64,n=0;L=[];
+      if(t1){
+        for(;;){L=endWrap(ctx,t1,W-160,fs);lh=Math.round(fs*1.45);var top=H*0.45-(L.length-1)*lh/2-66*fs/44,bot=top+66*fs/44+Math.round(130*fs/44)+(L.length-1)*lh+lh/2;
+          if((L.length<=8&&top>=140&&bot<=H-140)||fs<=28)break;fs-=2;}
+        if(L.length>8){fs=44;lh=Math.round(fs*1.45);L=endWrap(ctx,t1,W-160,fs).slice(0,8);L[7]=endEll(ctx,L[7],W-160);} // 縮到下限仍超過 8 行（多半是手動換行太多）：縮字沒有幫助，回到 44px 只排前 8 行、最後一行加「…」
+        n=L.length;
+      }
+      var tf=n>1?Math.round(132*Math.min(1,fs/44*1.25)):132,TL;
+      for(;;){TL=endWrap(ctx,t0.replace(/\n/g,' '),W-160,tf,TF(tf));if(TL.length<=2||tf<=64)break;tf=Math.max(64,tf-4);}
+      if(TL.length>2){ctx.font=TF(tf);TL=TL.slice(0,2);TL[1]=endEll(ctx,TL[1],W-160);}
+      var k=TL.length,th=Math.round(tf*1.12),g=Math.round(130*fs/44),y0=(n?H*0.45:H*0.5)-((k-1)*th+(n>1?(n-1)*lh:0))/2;
+      ctx.fillStyle='#f4f1ec';ctx.font=TF(tf);for(var j=0;j<k;j++)ctx.fillText(TL[j],W/2,y0+j*th);
+      if(n){ctx.fillStyle='#bdb6ac';ctx.font='400 '+fs+'px '+FONT;for(var i=0;i<n;i++)ctx.fillText(L[i],W/2,y0+(k-1)*th+g+i*lh);}
     }
     ctx.restore();}
   if(seg.from!=='#000'){var fa=1-ez(r/0.6);if(fa>0){ctx.save();ctx.globalAlpha=fa;ctx.fillStyle=seg.from;ctx.fillRect(0,0,W,H);ctx.restore();}}
