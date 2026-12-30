@@ -263,7 +263,7 @@ async function loadSnap(){
   filmEN(s);SNAP=s;return s;
 }
 // 第十八輪（使用者：整部影片中文改英文）：字卡顯示欄位換成英文（快照檔本身不改，只在讀進來後換顯示用的字）；只換 SNAP_EN 查得到的整句，查不到就保留原字（逐格掃描會抓出殘留中文）；對照表見 film23/strings.md
-var SNAP_EN={"各地企業 AI 導入率": "Enterprise AI adoption by region", "各地調查口徑不同，只並列、不比高低": "Survey methods differ by region; shown side by side, not ranked", "美國": "US", "加拿大": "Canada", "歐盟": "EU", "印度": "India", "中國": "China", "韓國": "Korea", "日本": "Japan", "新加坡": "Singapore", "澳洲": "Australia", "紐西蘭": "New Zealand", "台灣": "Taiwan", "荷蘭": "Netherlands", "2026 第 21 期（雙週）": "2026 issue 21 (biweekly)", "2026 第 2 季": "2026 Q2", "2025–26 調查（世界銀行）": "2025–26 survey (World Bank)", "2024-25 財年": "FY2024-25", "供應鏈瓶頸": "Supply chain bottlenecks", "晶片 → 製程 → 整機 → 資料中心": "Chips → Process → Systems → Data centers", "HBM 供需": "HBM supply & demand", "2027年幾乎售罄": "Nearly sold out for 2027", "Samsung稱2027年HBM已售罄": "Samsung says 2027 HBM is sold out", "CoWoS 月產能（2026底）": "CoWoS monthly capacity (end-2026)", "13–14 萬片 / 月": "130–140K wafers / month", "TrendForce 2026/08估計": "TrendForce estimate, 2026/08", "AI伺服器需求": "AI server demand", "出貨年增近31%": "Shipments up nearly 31% YoY", "TrendForce 2026/08上修全年出貨": "TrendForce raised full-year shipments, 2026/08", "資料中心電力瓶頸": "Data center power bottleneck", "2027年用電再增17GW": "+17 GW more power use in 2027", "Goldman Sachs 2026/10估（Reuters轉述）": "Goldman Sachs estimate, 2026/10 (via Reuters)", "重點廠商營收 YoY": "Key vendors: revenue YoY", "各公司最新一季財報，只並列、不比高低": "Latest quarterly results; side by side, not ranked", "2026 Q3財報": "2026 Q3 results", "FY2026 Q3財報": "FY2026 Q3 results", "Samsung DS部門": "Samsung DS division", "全球發電結構・2025 年": "Global power generation mix · 2025", "再生能源合計 33.8%，首度超越煤炭 33.0%": "Renewables total 33.8%, overtaking coal (33.0%) for the first time", "各類占全球發電量；未列出的其他類別留白": "Share of global generation; other categories not listed are left blank", "煤炭": "Coal", "天然氣": "Natural gas", "核能": "Nuclear", "水力": "Hydro", "風力": "Wind", "太陽能": "Solar", "全球化石燃料 CO₂ 排放・2026 年預估": "Global fossil fuel CO₂ emissions · 2026 projection", "382 億噸": "38.2 billion t", "預估較 2025 年減少 0.4%": "Projected 0.4% lower than 2025"};
+var SNAP_EN={"各地企業 AI 導入率": "Enterprise AI Adoption by Region", "各地調查口徑不同，只並列、不比高低": "Survey methods differ by region; shown side by side, not ranked", "美國": "US", "加拿大": "Canada", "歐盟": "EU", "印度": "India", "中國": "China", "韓國": "Korea", "日本": "Japan", "新加坡": "Singapore", "澳洲": "Australia", "紐西蘭": "New Zealand", "台灣": "Taiwan", "荷蘭": "Netherlands", "2026 第 21 期（雙週）": "2026 issue 21 (biweekly)", "2026 第 2 季": "2026 Q2", "2025–26 調查（世界銀行）": "2025–26 survey (World Bank)", "2024-25 財年": "FY2024-25", "供應鏈瓶頸": "Supply Chain Bottlenecks", "晶片 → 製程 → 整機 → 資料中心": "Chips → Process → Systems → Data centers", "HBM 供需": "HBM Supply & Demand", "2027年幾乎售罄": "Nearly Sold Out for 2027", "Samsung稱2027年HBM已售罄": "Samsung says 2027 HBM is sold out", "CoWoS 月產能（2026底）": "CoWoS Monthly Capacity (End-2026)", "13–14 萬片 / 月": "130–140K Wafers per Month", "TrendForce 2026/08估計": "TrendForce estimate, 2026/08", "AI伺服器需求": "AI Server Demand", "出貨年增近31%": "Shipments Up Nearly 31% YoY", "TrendForce 2026/08上修全年出貨": "TrendForce raised full-year shipments, 2026/08", "資料中心電力瓶頸": "Data Center Power Bottleneck", "2027年用電再增17GW": "+17 GW More Power Use in 2027", "Goldman Sachs 2026/10估（Reuters轉述）": "Goldman Sachs estimate, 2026/10 (via Reuters)", "重點廠商營收 YoY": "Key Vendors: Revenue YoY", "各公司最新一季財報，只並列、不比高低": "Latest quarterly results; side by side, not ranked", "2026 Q3財報": "2026 Q3 results", "FY2026 Q3財報": "FY2026 Q3 results", "Samsung DS部門": "Samsung DS Division", "全球發電結構・2025 年": "Global Power Generation Mix · 2025", "再生能源合計 33.8%，首度超越煤炭 33.0%": "Renewables Total 33.8%, Overtaking Coal (33.0%) for the First Time", "各類占全球發電量；未列出的其他類別留白": "Share of global generation; other categories not listed are left blank", "煤炭": "Coal", "天然氣": "Natural Gas", "核能": "Nuclear", "水力": "Hydro", "風力": "Wind", "太陽能": "Solar", "全球化石燃料 CO₂ 排放・2026 年預估": "Global Fossil Fuel CO₂ Emissions · 2026 Projection", "382 億噸": "38.2 Gt", "預估較 2025 年減少 0.4%": "Projected 0.4% lower than 2025"};
 function filmEN(s){ function t(o,k){ if(o&&typeof o[k]==='string'&&SNAP_EN[o[k]])o[k]=SNAP_EN[o[k]]; }
   ['ai_adoption','hw_bottleneck','hw_vendor','power_mix','carbon'].forEach(function(c){ var o=s[c]; if(!o)return; ['title','caveat','headline','note','big','sub'].forEach(function(k){t(o,k);});
     if(o.geo_names)for(var g in o.geo_names)t(o.geo_names,g); (o.items||[]).forEach(function(it){ if(it&&it.show)['name','value','when','sub'].forEach(function(k){t(it.show,k);}); }); }); }
@@ -439,7 +439,7 @@ async function loadPhotoList(){ // 只讀 key 與長寬（不留住照片位元�
   return out;
 }
 var PB2_W=490,PB2_OV=24; // 12-29 第十九輪：同月兩張左右排，每張框寬 490（比單張 700 小、但一個月佔滿畫面寬）；第 2 張壓在第 1 張白邊上 24 px，兩張合寬約 1060；數值為 Claude 自訂
-var P2_DROP=[0.33,0.44],P2_DEV=[0.44,0.80],P1_DEV=[0.08,0.44]; // 同月兩張的節奏（以每月秒數的比例；每月 3.6 秒時：第 1 張約 0.3～1.6 秒顯影、第 2 張 1.2～1.6 秒從上方落下夾上、1.6～2.9 秒顯影、停 0.7 秒再換月）
+var P2_DROP=[0.30,0.50],P2_DEV=[0.50,0.84],P1_DEV=[0.08,0.44],DK_E=0.2; // 同月兩張的節奏（以每月秒數的比例；每月 3.6 秒時：第 1 張 0～0.7 秒從眼前縮小夾上繩子、約 0.3～1.6 秒顯影，第 2 張 1.1～1.8 秒從眼前縮小夾上、1.8～3.0 秒顯影、停約 0.6 秒再換月；12-30 第二十二輪改成手拿著夾上的出場，不畫手）
 function fitBox(p,bw,bh,bot){var s=Math.min(bw/p.w,bh/p.h),iw=Math.max(1,Math.round(p.w*s)),ih=Math.max(1,Math.round(p.h*s));return {key:p.key,label:mLabel(p.key),iw:iw,ih:ih,pw:iw+PB*2,ph:ih+PB+bot,bot:bot,lab:true,dx:0,dy:0};}
 function layoutPhotos(list){ // 每個月一組（1～2 張紙）的大小與在繩上的位置（世界座標 x，第一組在 0）
   var by={},ms=[];list.forEach(function(p){var m=String(p.key).split('#')[0];if(!by[m]){by[m]=[];ms.push(m);}by[m].push(p);});
@@ -457,6 +457,12 @@ function dkCam(seg,r){ // 鏡頭在繩上的位置（世界 x）：每張的前 
   if(s>=n*seg.per)return L[n-1].cx+520*ez((s-n*seg.per)/DK_OUT);
   var k=Math.floor(s/seg.per),f=s/seg.per-k,a=k?L[k-1].cx:pre;
   return a+(L[k].cx-a)*ez(f/0.4);
+}
+function dkEnter(f,a,b){var u=Math.min(1,Math.max(0,(f-a)/(b-a)));return ez(Math.min(1,Math.max(0,(u-0.2)/0.8)));} // 12-30 第二十二輪：出場進度（f＝該月進度）；前 20% 舉在眼前停住，其餘 80% 縮小並移到繩上
+function dkHang(ctx,p,gx,gcx,f,a,b,per,d,sw,r){ // 一張紙：從近鏡頭的大尺寸（像手舉到眼前）平滑縮小、移到繩上位置，到位瞬間夾子夾上（小彈一下）；gx＝該組螢幕 x、gcx＝該組世界 x
+  var q=dkEnter(f,a,b),tx=gx+p.dx,ty=ropeY(gcx+p.dx)+8;if(q>=1&&(tx+p.pw/2<-40||tx-p.pw/2>W+40))return;
+  var S0=Math.min(1.5,1000/p.pw),sx=W/2+p.dx*0.6,sy=H*0.5-p.ph*S0/2+40,u=(f-b)*per/0.28,ck=f<b?false:(u>=1?0:-26*Math.pow(1-u,2)+4*Math.sin(Math.PI*u)*(1-u)); // 夾子 0.28 秒由上方合上，帶一點回彈
+  dkPaper(ctx,p,sx+(tx-sx)*q,sy+(ty-sy)*q,d,PHC[p.key],sw+0.03*Math.sin(r*7)*(1-q),S0+(1-S0)*q,ck);
 }
 function dkDev(seg,i,r){var f=(r-DK_IN-i*seg.per)/seg.per;return ez((f-0.12)/0.5);} // 顯影進度：抵達前是白紙，停留期間約 2 秒顯影完成
 function dkNeed(seg,r){var cam=dkCam(seg,r),o=[];seg.lay.forEach(function(g){if(Math.abs(g.cx-cam)<1300)g.items.forEach(function(p){o.push(p);});});return o;} // 回傳要解碼的紙（同組兩張一起）
@@ -502,15 +508,15 @@ function dkLamp(ctx,x,on){ // 紅色安全燈（吊在天花板，跟著世界�
   if(on>0){var g=ctx.createRadialGradient(x,310,0,x,310,700);g.addColorStop(0,'rgba(255,70,45,'+(0.55*on)+')');g.addColorStop(1,'rgba(255,70,45,0)');ctx.fillStyle=g;ctx.fillRect(x-700,0,1400,1010);}
 }
 function dkClip(ctx,x,y){ctx.fillStyle='#c79a72';ctx.fillRect(x-11,y-30,22,64);ctx.fillStyle='#a87c58';ctx.fillRect(x-11,y-2,22,5);ctx.fillStyle='#8c8c86';ctx.fillRect(x-12,y+6,24,4);}
-function dkPaper(ctx,p,x,y,d,bm,sw){
-  ctx.save();ctx.translate(x,y);ctx.rotate(sw);
+function dkPaper(ctx,p,x,y,d,bm,sw,sc,ck){ // sc＝縮放（出場時放大）；ck＝夾子垂直位移（false＝還沒夾上、不畫；不給＝照常畫）
+  ctx.save();ctx.translate(x,y);if(sc&&sc!==1)ctx.scale(sc,sc);ctx.rotate(sw);
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-p.pw/2+10,14,p.pw,p.ph); // 紙後面的影子
   ctx.fillStyle='#f6f1e7';ctx.fillRect(-p.pw/2,0,p.pw,p.ph);
   var ix=-p.pw/2+PB,iy=PB;
   if(bm&&!bm.bad&&d>0){ctx.drawImage(bm,ix,iy,p.iw,p.ih);var a=Math.pow(1-d,1.2);if(a>0.001){ctx.globalAlpha=a;ctx.fillStyle='#f6f1e7';ctx.fillRect(ix,iy,p.iw,p.ih);ctx.globalAlpha=1;}}
-  if(p.lab!==false){ctx.globalAlpha=0.35+0.65*d;ctx.fillStyle='#3b2a25';ctx.font='600 '+(p.bot<PB_BOT?56:64)+'px Verdana,'+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.label,0,p.ph-(p.bot||PB_BOT)/2-4);ctx.globalAlpha=1;}
+  if(p.lab!==false){ctx.globalAlpha=0.35+0.65*d;ctx.fillStyle='#3b2a25';ctx.font='600 '+(p.bot<PB_BOT?28:32)+'px Verdana,'+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.label,0,p.ph-(p.bot||PB_BOT)/2-4);ctx.globalAlpha=1;}
   ctx.restore();
-  var cx=p.pw>560?[x-p.pw/2+90,x+p.pw/2-90]:[x];cx.forEach(function(c){dkClip(ctx,c,y+6-(p.lift||0));}); // lift：第 2 張落下時夾子還沒夾上（往上錯開）
+  var cx=p.pw>560?[x-p.pw/2+90,x+p.pw/2-90]:[x];if(ck!==false)cx.forEach(function(c){dkClip(ctx,c,y+6+(ck||0));});
 }
 function darkroom(ctx,seg,r){
   var cam=dkCam(seg,r),n=seg.lay.length,s=r-DK_IN,on=ez((r-0.5)/0.6);if(r>0.62&&r<0.72)on*=0.55; // 開燈時閃一下
@@ -520,14 +526,15 @@ function darkroom(ctx,seg,r){
   ctx.strokeStyle='#cdb59b';ctx.lineWidth=5;ctx.beginPath(); // 繩子
   for(var x=-20;x<=W+20;x+=20){var y=ropeY(x+cam-W/2);if(x===-20)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
   seg.lay.forEach(function(g,i){
-    var x=W/2+g.cx-cam;if(x+g.pw/2<-40||x-g.pw/2>W+40)return;
+    var x=W/2+g.cx-cam,f=(r-DK_IN-i*seg.per)/seg.per;if(f<0)return; // 還沒輪到的月份：紙還沒夾上，不畫
+    if(x+g.pw/2<-40-(f<0.5?1100:0)||x-g.pw/2>W+40+(f<0.5?1100:0))return; // 出場中的紙在畫面中央，不能被繩上位置的裁切擋掉
     var d=dkDev(seg,i,r),sw=0.014*Math.sin(r*2.6+i)*(1-d); // 抵達時紙微微晃，顯影完成就靜止
-    if(g.items.length>1){ // 同月兩張：第 1 張先顯影，第 2 張從畫面上方落下、夾子夾上後再顯影；兩張都好了才換月
-      var f=(r-DK_IN-i*seg.per)/seg.per,a=g.items[0],b=g.items[1],d1=ez((f-P1_DEV[0])/(P1_DEV[1]-P1_DEV[0])),q=ez((f-P2_DROP[0])/(P2_DROP[1]-P2_DROP[0])),d2=ez((f-P2_DEV[0])/(P2_DEV[1]-P2_DEV[0]));
-      dkPaper(ctx,a,x+a.dx,ropeY(g.cx+a.dx)+8,d1,PHC[a.key],0.014*Math.sin(r*2.6+i)*(1-d1));
-      if(f>=P2_DROP[0]){b.lift=q<1?22:0;dkPaper(ctx,b,x+b.dx,ropeY(g.cx+b.dx)+8-(1-q)*1300,d2,PHC[b.key],0.02*Math.sin(r*3.1+i+1)*(1-d2));b.lift=0;}
+    if(g.items.length>1){ // 同月兩張：第 1 張先出場夾上、顯影，第 2 張再出場夾上、顯影；兩張都好了才換月
+      var a=g.items[0],b=g.items[1],d1=ez((f-P1_DEV[0])/(P1_DEV[1]-P1_DEV[0])),d2=ez((f-P2_DEV[0])/(P2_DEV[1]-P2_DEV[0]));
+      dkHang(ctx,a,x,g.cx,f,0,DK_E,seg.per,d1,0.014*Math.sin(r*2.6+i)*(1-d1),r);
+      if(f>=P2_DROP[0])dkHang(ctx,b,x,g.cx,f,P2_DROP[0],P2_DROP[1],seg.per,d2,0.02*Math.sin(r*3.1+i+1)*(1-d2),r);
       return;}
-    g.items.forEach(function(p){dkPaper(ctx,p,x+p.dx,ropeY(g.cx+p.dx)+8,d,PHC[p.key],sw);});
+    g.items.forEach(function(p){dkHang(ctx,p,x,g.cx,f,0,DK_E,seg.per,d,sw,r);});
   });
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='#ffd6ca';ctx.fillRect(0,0,W,H);ctx.restore(); // 安全燈的紅色調（照片仍看得出原色）
   ctx.save();var v=ctx.createRadialGradient(W/2,H*0.42,H*0.32,W/2,H*0.42,H*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.restore();
@@ -665,6 +672,8 @@ function endClean2(x){ /* 副標：保留手動換行；每行內空白收成一
   var t=String(x==null?'':x).replace(/\r\n?/g,'\n').split('\n').map(function(l){return l.replace(/[^\S\n]+/g,' ').trim();}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
   return endCut(t,END_MAX[1]).trim();
 }
+function endLock(){return !!(BUSY&&BUSY.kind==='exp');} // 12-30 第二十一輪修補：片尾文字／底圖只在「匯出中」才鎖；預覽播放（含暫停、播到結尾停住）時 BUSY 仍有值，原本一律被擋，儲存無聲無息沒反應、底圖按鈕全灰
+function endRefresh(){var j=BUSY;if(j&&j.kind==='play'&&j.P&&!j.playing&&j.seek==null)j.seek=j.t;} // 預覽停住時存檔後，重畫停住那一格才看得到新字／新底圖
 function endCnt(){var e=$('eCnt');if(e)e.textContent='已輸入 '+$('e1').value.length+' / '+END_MAX[1]+' 字';}
 async function endLoad(){try{var v=await pGet('end');if(v&&typeof v==='object'&&Array.isArray(v.t)){END_TXT=[endClean(v.t[0])||'2026',endClean2(v.t[1])];END_BG=okLook(v.bg)||JSON.parse(JSON.stringify(END_BG0));await endImgLoad();return;}}catch(e){}END_TXT=['2026',''];END_BG=JSON.parse(JSON.stringify(END_BG0));await endImgLoad();}
 async function endImgLoad(){ /* 片尾底圖解碼成 ImageBitmap 給 endCard 用；讀不到或格式不對就當沒有底圖 */
@@ -674,8 +683,8 @@ async function endImgLoad(){ /* 片尾底圖解碼成 ImageBitmap 給 endCard �
 function endRec(){return pGet('end').then(function(v){return v&&typeof v==='object'&&Array.isArray(v.t)?v:null;},function(){return null;});}
 function endUI(){ /* 底圖區塊：按鈕狀態、透明度、縮圖預覽（用已儲存的文字與底圖畫一張小字卡） */
   var has=!!END_IMG;$('ebPick').textContent=has?'換底圖':'放底圖';$('ebAdj').hidden=!has;$('ebDel').hidden=!has;
-  if(EBDEL!==1)$('ebDel').textContent='刪除';$('ebO').value=Math.round(END_BG.o*100);$('ebOv').textContent=Math.round(END_BG.o*100)+'%';$('ebO').disabled=!has||!!BUSY||EBBUSY;
-  $('ebPick').disabled=$('ebAdj').disabled=$('ebDel').disabled=!!BUSY||EBBUSY;
+  if(EBDEL!==1)$('ebDel').textContent='刪除';$('ebO').value=Math.round(END_BG.o*100);$('ebOv').textContent=Math.round(END_BG.o*100)+'%';$('ebO').disabled=!has||endLock()||EBBUSY;
+  $('ebPick').disabled=$('ebAdj').disabled=$('ebDel').disabled=endLock()||EBBUSY;
   var c=$('ebPv'),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.scale(c.width/W,c.height/H);endCard(g,{dur:5,from:'#000'},2.5);g.setTransform(1,0,0,1,0,0);
 }
 var EBBUSY=false,EBDEL=0,EBADJ=null;
@@ -683,7 +692,7 @@ async function endBgPut(){ /* 顯示設定寫進 'end' 記錄的 bg 欄位；文
   var v=await endRec(),r={v:1,t:v?v.t:['2026',''],bg:okLook(END_BG)||END_BG0,at:Date.now()};await pPut('end',r);
 }
 async function endBgSave(file){
-  if(BUSY||EBBUSY||!file)return;var n=$('ebNote');
+  if(endLock()||EBBUSY||!file)return;var n=$('ebNote');
   if(!/^image\//.test(file.type||'')){n.textContent='只能放圖片檔（JPG、PNG 等），這個檔案不是圖片';return;}
   if(file.size>RVP_MAXF){n.textContent='照片太大（超過 40 MB），請換一張';return;}
   EBBUSY=true;endUI();n.textContent='處理中…';var bm=null;
@@ -695,14 +704,14 @@ async function endBgSave(file){
     await pPut('endbg',rec);var back=await pGet('endbg');if(!recOk(back)||back.at!==rec.at)throw new Error('verify');
     END_BG=JSON.parse(JSON.stringify(END_BG0));await endBgPut();await endLoad();n.textContent='底圖已儲存';
   }catch(e){n.textContent='底圖儲存失敗，請再試一次';}
-  finally{if(bm)bm.close();EBBUSY=false;endUI();}
+  finally{if(bm)bm.close();EBBUSY=false;endUI();endRefresh();}
 }
 async function endBgDel(){
-  if(BUSY||EBBUSY)return;var b=$('ebDel');
+  if(endLock()||EBBUSY)return;var b=$('ebDel');
   if(EBDEL!==1){EBDEL=1;b.textContent='確定刪除？';setTimeout(function(){if(EBDEL===1){EBDEL=0;b.textContent='刪除';}},3000);return;} // 按兩次才刪
   EBDEL=0;EBBUSY=true;endUI();
   try{await pDel('endbg');await endLoad();$('ebNote').textContent='底圖已刪除';}catch(e){$('ebNote').textContent='刪除失敗，請再試一次';}
-  finally{EBBUSY=false;endUI();}
+  finally{EBBUSY=false;endUI();endRefresh();}
 }
 function ebBox(){var b=$('ebBox'),w=Math.min(300,window.innerWidth*0.7),h=w*16/9,mh=window.innerHeight*0.55;if(h>mh){h=mh;w=h*9/16;}b.style.width=Math.round(w)+'px';b.style.height=Math.round(h)+'px';ebDraw();}
 function ebDraw(){
@@ -712,24 +721,24 @@ function ebDraw(){
   $('ebZ').value=p.zoom;$('ebZ').disabled=p.mode!=='cover';$('ebZv').textContent=p.zoom.toFixed(2)+'×';
 }
 async function ebOpen(){
-  if(BUSY||EBBUSY||!END_IMG)return;var v=await pGet('endbg');if(!recOk(v))return;
+  if(endLock()||EBBUSY||!END_IMG)return;var v=await pGet('endbg');if(!recOk(v))return;
   if(EBADJ&&EBADJ.url)URL.revokeObjectURL(EBADJ.url);
   EBADJ={p:JSON.parse(JSON.stringify(END_BG)),url:URL.createObjectURL(new Blob([v.buf],{type:'image/jpeg'})),drag:null};
   $('ebImg').style.backgroundImage='url("'+EBADJ.url+'")';$('ebD').showModal();ebBox();
 }
 function ebWire(){
-  $('ebPick').onclick=function(){if(BUSY||EBBUSY)return;$('ebf').value='';$('ebf').click();};
+  $('ebPick').onclick=function(){if(endLock()||EBBUSY)return;$('ebf').value='';$('ebf').click();};
   $('ebPv').onclick=function(){if(END_IMG)ebOpen();else $('ebPick').click();};
   $('ebf').addEventListener('change',function(){var f=this.files&&this.files[0];if(f)endBgSave(f);});
   $('ebDel').onclick=endBgDel;$('ebAdj').onclick=ebOpen;
-  $('ebO').oninput=function(){if(BUSY||!END_IMG)return;END_BG.o=Math.min(1,Math.max(0,(Number(this.value)||0)/100));endUI();};
-  $('ebO').onchange=async function(){if(BUSY||!END_IMG)return;try{await endBgPut();$('ebNote').textContent='透明度已儲存';}catch(e){$('ebNote').textContent='儲存失敗，請再試一次';}};
+  $('ebO').oninput=function(){if(endLock()||!END_IMG)return;END_BG.o=Math.min(1,Math.max(0,(Number(this.value)||0)/100));endUI();};
+  $('ebO').onchange=async function(){if(endLock()||!END_IMG)return;try{await endBgPut();endRefresh();$('ebNote').textContent='透明度已儲存';}catch(e){$('ebNote').textContent='儲存失敗，請再試一次';}};
   Array.prototype.forEach.call(document.querySelectorAll('#ebD [data-m]'),function(x){x.onclick=function(){if(EBADJ){EBADJ.p.mode=x.dataset.m;ebDraw();}};});
   $('ebZ').oninput=function(){if(EBADJ){EBADJ.p.zoom=Math.min(4,Math.max(1,Number(this.value)||1));ebDraw();}};
   $('ebC').onclick=function(){if(EBADJ){EBADJ.p.x=50;EBADJ.p.y=50;EBADJ.p.zoom=1;ebDraw();}};
   $('ebX').onclick=function(){$('ebD').close();};
   $('ebD').addEventListener('close',function(){if(EBADJ&&EBADJ.url)URL.revokeObjectURL(EBADJ.url);EBADJ=null;});
-  $('ebOk').onclick=async function(){if(EBADJ&&!BUSY){var p=EBADJ.p;END_BG={mode:p.mode,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,zoom:Math.round(p.zoom*100)/100,o:END_BG.o};try{await endBgPut();$('ebNote').textContent='顯示範圍已儲存';}catch(e){$('ebNote').textContent='儲存失敗，請再試一次';}endUI();}$('ebD').close();};
+  $('ebOk').onclick=async function(){if(EBADJ&&!endLock()){var p=EBADJ.p;END_BG={mode:p.mode,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,zoom:Math.round(p.zoom*100)/100,o:END_BG.o};try{await endBgPut();endRefresh();$('ebNote').textContent='顯示範圍已儲存';}catch(e){$('ebNote').textContent='儲存失敗，請再試一次';}endUI();}$('ebD').close();};
   var bx=$('ebBox');
   bx.addEventListener('pointerdown',function(e){if(!EBADJ||EBADJ.p.mode!=='cover')return;EBADJ.drag={sx:e.clientX,sy:e.clientY,x:EBADJ.p.x,y:EBADJ.p.y};try{this.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
   bx.addEventListener('pointermove',function(e){if(!EBADJ||!EBADJ.drag)return;var f=fitBg(EBADJ.p,END_IMG.width,END_IMG.height,bx.clientWidth,bx.clientHeight),ox=f.w-bx.clientWidth,oy=f.h-bx.clientHeight,d=EBADJ.drag;
@@ -739,10 +748,10 @@ function ebWire(){
 async function endShow(){await endLoad();$('e0').value=END_TXT[0]==='2026'&&!(await endHas())?'':END_TXT[0];$('e1').value=END_TXT[1];endCnt();endUI();}
 async function endHas(){try{return !!(await pGet('end'));}catch(e){return false;}}
 async function endSave(){
-  if(BUSY)return;
-  var a=endClean($('e0').value),b=endClean2($('e1').value),n=$('eNote');
+  var n=$('eNote');if(endLock()){n.textContent='匯出進行中，請等匯出完成再儲存';return;}
+  var a=endClean($('e0').value),b=endClean2($('e1').value);
   $('e0').value=a;$('e1').value=b;endCnt();
-  try{var ov=await endRec(),rec={v:1,t:[a||'2026',b],at:Date.now()};if(ov&&okLook(ov.bg))rec.bg=okLook(ov.bg);await pPut('end',rec);await endLoad();endUI();n.textContent='已儲存';setTimeout(function(){if(n.textContent==='已儲存')n.textContent='';},3000);}
+  try{var ov=await endRec(),rec={v:1,t:[a||'2026',b],at:Date.now()};if(ov&&okLook(ov.bg))rec.bg=okLook(ov.bg);await pPut('end',rec);await endLoad();endUI();endRefresh();n.textContent='已儲存';setTimeout(function(){if(n.textContent==='已儲存')n.textContent='';},3000);}
   catch(e){n.textContent='儲存失敗，請再試一次';}
 }
 function pmsg(s,bad){var e=$('pmsg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
