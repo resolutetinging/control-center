@@ -574,7 +574,7 @@ function endCard(ctx,seg,r){
     if(one&&(!t1||(L.length===1&&t1.indexOf('\n')<0))){ /* 大標一行放得下、沒有副標或副標一行放得下：與第二十輪以前完全相同 */
       ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,132,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,t1?H*0.45:H*0.5);
       if(t1){ctx.fillStyle='#bdb6ac';ctx.font=fit(t1,44,'400',FONT);ctx.fillText(t1,W/2,H*0.45+130);}
-    } else { /* 第二十一輪：大標最多 2 行、副標最多 8 行；放不下才縮字（大標下限 64px、副標下限 28px）；整組垂直置中 */
+    } else { /* 第二十一輪：大標最多 2 行、副標最多 8 行；放不下才縮字（大標下限 46px、副標下限 28px）；整組垂直置中 */
       var fs=44,lh=64,n=0;L=[];
       if(t1){
         for(;;){L=endWrap(ctx,t1,W-160,fs);lh=Math.round(fs*1.45);var top=H*0.45-(L.length-1)*lh/2-66*fs/44,bot=top+66*fs/44+Math.round(130*fs/44)+(L.length-1)*lh+lh/2;
@@ -583,8 +583,7 @@ function endCard(ctx,seg,r){
         n=L.length;
       }
       var tf=n>1?Math.round(132*Math.min(1,fs/44*1.25)):132,TL;
-      for(;;){TL=endWrap(ctx,t0.replace(/\n/g,' '),W-160,tf,TF(tf));if(TL.length<=2||tf<=64)break;tf=Math.max(64,tf-4);}
-      if(TL.length>2){ctx.font=TF(tf);TL=TL.slice(0,2);TL[1]=endEll(ctx,TL[1],W-160);}
+      for(;;){TL=endWrap(ctx,t0.replace(/\n/g,' '),W-160,tf,TF(tf));if(TL.length<=2||tf<=46)break;tf=Math.max(46,tf-4);} // 下限 46px：40 字中文剛好兩行（920px÷46）；使用者打的字不截掉，極少數仍超過兩行就照排
       var k=TL.length,th=Math.round(tf*1.12),g=Math.round(130*fs/44),y0=(n?H*0.45:H*0.5)-((k-1)*th+(n>1?(n-1)*lh:0))/2;
       ctx.fillStyle='#f4f1ec';ctx.font=TF(tf);for(var j=0;j<k;j++)ctx.fillText(TL[j],W/2,y0+j*th);
       if(n){ctx.fillStyle='#bdb6ac';ctx.font='400 '+fs+'px '+FONT;for(var i=0;i<n;i++)ctx.fillText(L[i],W/2,y0+(k-1)*th+g+i*lh);}
