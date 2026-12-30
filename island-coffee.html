@@ -322,6 +322,7 @@ function gBox(b,w,h,d,x,y,z,hex,ry,jit,seed){ gbAt(x,y,z,0,ry||0,0,1,1,1); gbGeo
 function gCyl(b,rt,rb,h,seg,x,y,z,hex,rx,ry,rz){ gbAt(x,y,z,rx||0,ry||0,rz||0,1,1,1); gbGeo(b,new T.CylinderGeometry(rt,rb,h,seg),hex); }
 // 立面座標的方塊（F＝立面框架）
 var TOUR_CF=q.get('tour')==='1' && !!window.__tourClock; // 第十八輪（使用者：咖啡聚落做成沉浸視角，從 Aśoka 門口出來走進 Coffee Intro）：導覽模式兩家店的門開著、Coffee Intro 一樓多一間走得進去的店內空間；一般模式不變
+var ASO_DOOR=null; // 導覽限定：Aśoka 可轉動的門扇（第二十二輪）
 var INTRO_BACK=-4.55; // 導覽限定的 Coffee Intro 店內後牆（立面座標 w；正面騎樓 -1.6、原本室內牆 -2.4，建築深 5.6）
 function leafAt(hx,hz,dx,dz,w,h,col,glass){ var ry=Math.atan2(-dz,dx), L=Math.hypot(dx,dz); dx/=L; dz/=L; function at(l,y,bw,bh,bd,c){ gbAt(hx+dx*l,y,hz+dz*l,0,ry,0,1,1,1); gbGeo(BLD,new T.BoxGeometry(bw,bh,bd),c); } // 開著的門板：鉸鏈在 (hx,hz)，門板沿 (dx,dz) 方向伸出（只在導覽模式用）
   if(glass){ at(0.03,h/2,0.06,h,0.06,col); at(w-0.03,h/2,0.06,h,0.06,col); at(w/2,h-0.03,w,0.06,0.06,col); at(w/2,0.06,w,0.12,0.06,col); at(w/2,h/2,w-0.1,h-0.14,0.012,'#dfe5e4'); }
@@ -552,7 +553,7 @@ function introTourRoom(b,F,g,RI,IW,ID,wl0){ // 第十八輪：店內（只在導
   [1.0,1.45,1.9,2.35].forEach(function(v){ lBox(BLD,F,3.2,0.035,0.18,-0.7,v,-RC+0.09,C.shelf); }); // 格子層架
   [-2.3,-1.5,-0.7,0.1,0.9].forEach(function(u){ lBox(BLD,F,0.035,1.4,0.18,u,1.675,-RC+0.09,C.shelf); });
   [[-2.05,1.0,'#d8cfc0'],[-1.75,1.45,'#a5714c'],[-1.2,1.0,'#efe9de'],[-0.95,1.9,'#c9b48f'],[-0.4,1.45,'#e3dccb'],[0.35,1.0,'#8a6a4a'],[0.6,1.9,'#efe9de'],[-1.9,1.9,'#7f9a6a']].forEach(function(it,k){ lBox(BLD,F,0.16,0.18+(k%3)*0.04,0.12,it[0],it[1]+0.11+(k%3)*0.02,-RC+0.1,it[2]); }); // 層架上的罐子與杯子
-  lBox(BLD,F,0.95,0.95,0.42,2.36,0.475,-RC+0.22,C.woodIn); lBox(BLD,F,0.99,0.04,0.46,2.36,0.97,-RC+0.22,C.shelf); // 門內吧台
+  if(!TOUR_CF){ lBox(BLD,F,0.95,0.95,0.42,2.36,0.475,-RC+0.22,C.woodIn); lBox(BLD,F,0.99,0.04,0.46,2.36,0.97,-RC+0.22,C.shelf); } // 門內吧台（第二十二輪：導覽時不放，門後留出站立與走出去的空間）
   lBox(BLD,F,2.6,0.06,0.42,-0.65,0.78,-0.7,C.woodIn); [[-1.9,-0.86],[-1.9,-0.54],[0.6,-0.86],[0.6,-0.54]].forEach(function(l){ lBox(BLD,F,0.06,0.75,0.06,l[0],0.375,l[1],C.woodIn); }); // 深色長木桌
   [-1.7,-1.05,-0.4,0.25].forEach(function(u){ var sp=fw(F,u,-0.3); gCyl(BLD,0.13,0.13,0.05,10,sp.x,0.68,sp.z,C.wood); gCyl(BLD,0.025,0.035,0.66,6,sp.x,0.33,sp.z,C.metal); gCyl(BLD,0.12,0.12,0.02,10,sp.x,0.26,sp.z,C.metal); }); // 吧台高腳凳
   var lp=fw(F,-0.6,-0.6); gbAt(lp.x,2.08,lp.z,0,0.3,0,1,0.94,1); winGeo(new T.IcosahedronGeometry(0.3,1),'lantern'); lBox(BLD,F,0.015,0.16,0.015,-0.6,2.45,-0.6,'#d8d4cc'); // 白色圓球紙燈籠（夜晚發暖光）
@@ -565,7 +566,9 @@ function introTourRoom(b,F,g,RI,IW,ID,wl0){ // 第十八輪：店內（只在導
   var dcx=(ad[0]+ad[1])/2, dw=ad[1]-ad[0];
   [ad[0]+0.03,ad[1]-0.03].forEach(function(u){ lBox(BLD,F,0.06,2.52,0.07,u,1.26,0,C.woodL); }); lBox(BLD,F,dw,0.06,0.07,dcx,2.3,0,C.woodL); lBox(BLD,F,dw,0.16,0.07,dcx,0.08,0,C.woodL);
   if(!TOUR_CF){ lBox(BLD,F,0.03,0.5,0.05,ad[0]+0.2,1.1,0.05,C.metal); lBox(BLD,F,0.025,0.8,0.008,dcx+0.1,1.4,0.01,'#e6ecee',0,0,0.55); }
-  else { var ah=fw(F,ad[1]-0.05,0.06); leafAt(ah.x,ah.z,0.08,1,dw-0.08,2.2,C.woodL,true); } // 導覽：木框玻璃門往外開（鉸鏈在右），鏡頭從門口走出來
+  else { var ah=fw(F,ad[1]-0.05,0.06); ASO_DOOR=new T.Group(); ASO_DOOR.position.set(ah.x,0,ah.z); world.add(ASO_DOOR); var dl=dw-0.08, dh=2.2; /* 第二十二輪：Aśoka 玻璃門改成可轉動的門扇（鉸鏈在右、往外開；門扇沿本地 +x 伸出，rotation.y＝π 是關上、約 π+1.75 是打開），只在導覽模式；玻璃半透明讓店內看得到外面 */
+    box(0.06,dh,0.06,C.woodL,0.03,dh/2,0,ASO_DOOR,{cast:false}); box(0.06,dh,0.06,C.woodL,dl-0.03,dh/2,0,ASO_DOOR,{cast:false}); box(dl,0.06,0.06,C.woodL,dl/2,dh-0.03,0,ASO_DOOR,{cast:false}); box(dl,0.12,0.06,C.woodL,dl/2,0.06,0,ASO_DOOR,{cast:false});
+    box(dl-0.1,dh-0.14,0.012,mat('#dfe5e4',{transparent:true,opacity:0.3,depthWrite:false}),dl/2,dh/2,0,ASO_DOOR,{cast:false,recv:false}); ASO_DOOR.rotation.y=Math.PI; } // 導覽：木框玻璃門（鉸鏈在右）往外開，鏡頭從店內推門走出來
   // 深灰金屬平雨遮（薄、平、橫跨整個店面）、窗下深灰石板窗台＋小赤陶盆栽、門前木棧板
   lBox(BLD,F,b.W+0.1,0.06,AS_AWN,0,2.58,AS_AWN/2,C.awn); lBox(BLD,F,b.W+0.1,0.1,0.04,0,2.56,AS_AWN-0.02,C.awn);
   lBox(BLD,F,4.4,0.42,0.42,-0.35,0.21,0.21,C.stone,0.03); lBox(BLD,F,4.48,0.05,0.48,-0.35,0.445,0.23,C.stoneL);
@@ -1345,18 +1348,22 @@ kick();
 sndUI();
 
 // ════════ 2026 回顧導覽模式（只在 ?tour=1 且 cc_tour_clock.js 已接管時間時啟動；平常完全不執行） ════════
-// 第十八輪起：先上帝視角高空遠景往下降，硬切成第一人稱（眼高 1.5 m）從 Aśoka 門口出來、往後退到馬路上拉遠看店面，再沿街斜看店面走到 Coffee Intro、從門口走進店內結束；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
+// 第二十二輪（現行）：先上帝視角高空遠景往下降，硬切成第一人稱（眼高 1.5 m）站在 Aśoka 店內面向店門、推開門（門扇轉開）走出來，沿雨遮邊慢走邊向右轉、讓 Aśoka 招牌與落地窗在畫面右側入鏡，再沿街走到 Coffee Intro 店門外的馬路邊、店面完整入鏡收尾（不進店）；第十八～二十一輪的路線（退到馬路拉遠、走進 Coffee Intro 停吧台）見 git 歷史；時段與天氣由導覽頁用 ?hour=／?wx= 固定；不開環境音；寵物照初始休息點、只呼吸不亂跑，店貓與路人照常（亂數已固定）；不寫任何 key
 if(q.get('tour')==='1' && window.__tourClock){ (function(){
   reduceMotion=false;
   var css=getComputedStyle(document.documentElement);
+  var DOOR_T0=2.0, DOOR_DUR=0.7, DOOR_OPEN=1.75; // 門扇開始時間、轉開秒數、轉開角度（弧度，約 100 度；數值為 Claude 自訂）
   window.__tour=window.__tourClock.rig({ T:T, renderer:renderer, scene:scene, canvas:canvas, ground:groundY, fov:72, far:260,
-    keys:[[0,-2.0,26,-8,-48,36],[1.9,3.0,15.0,-14,-30,11],[1.93,3.0,15.0,-14,-30,11], // 上帝視角：高空遠景由上往下緩緩降到 Aśoka 這一段街區上空（停住）
-      [1.9305,5.86,6.2,-6,-2,1.5],[1.98,5.86,6.2,-6,-2,1.5], // 切到第一人稱：站在 Aśoka 剛走出的玻璃門外、面朝店面（門框在畫面兩側）（第二十輪第三版：看得出從門口出來）；兩個鍵只差 0.0005 秒＝硬切（段長 15.4 秒時第 57／58 格之間（第二十輪由 2.33 秒提前到 1.93 秒））
-      [3.9,5.7,10.5,-10,-2,1.5],[4.49,4.60,10.75,-13,-2,1.5],[5.44,2.80,10.85,-28,-2,1.5],[6.75,0.30,10.90,-28,-2,1.5],[8.16,-2.40,10.80,-32,-2,1.5],[9.22,-4.40,10.50,-45,-2,1.5],[10.40,-6.60,10.00,-40,-2,1.5],[11.83,-8.20,7.80,-35,-2,1.5], // 上帝視角縮短為 1.9 秒（第二十輪，讓出沿街走的時間）；第一人稱出門後面朝店面往後退到馬路上（約 1.7 秒），把整個 Aśoka 店面拉遠露出來（第二十輪第三版：Aśoka 段合計約 3 秒），再往西邊走邊斜看口袋公園與 Coffee Intro 整個店面（視線偏向店面約 30～40 度；yaw 用負值＝往左轉，與後面進門的鍵連續）；第二十輪（使用者：從無憂出來後一路走到 Coffee Intro 的路上要看到整個店面，就像最原本走過的畫面設計）；數值為 Claude 自訂
-      [13.3,-9.25,5.2,-22,-3,1.5],[14.1,-9.6,4.2,-20,-3,1.5],[14.8,-10.1,2.85,-20,-4,1.5],[15.4,-10.3,2.3,-26,-6,1.5]], // 繞過路燈轉進 Single room 騎樓，從開著的木條門正中間（門寬 0.7 m）斜斜往左前方走進店內（第十八輪第三版：行進方向偏左 20 度、穿過門口中線，門框兩側對稱不貼臉；店內右牆與門口同一直線，偏 20 度後不會出現在畫面中間；騎樓柱與路燈都隔開一些），停在店內看吧台與弧形字牆；第十八輪（使用者：咖啡聚落做成沉浸視角——上帝視角遠景由上往下→無憂門口出來往 Coffee Intro 走→進到 Coffee Intro 結束）：段長 15.4 秒（其他五島各讓 0.4 秒）；數值為 Claude 自訂 ｜第十五輪以前的路線見 git 歷史
+    keys:[[0,-2.0,26,-8,-48,36],[1.9,3.0,15.0,-14,-30,11],[1.93,3.0,15.0,-14,-30,11], // 上帝視角：高空遠景由上往下緩緩降到 Aśoka 這一段街區上空（停住）（第十八～二十輪沿用，未動）
+      [1.9305,5.95,3.4,188,0,1.5],[2.0,5.95,3.4,188,0,1.5], // 第二十二輪（使用者：從無憂裡面推開門走出來、一路看到無憂的狀況走到 Coffee Intro、不進 Coffee Intro）：硬切到第一人稱，站在 Aśoka 店內門後、面向店門（兩個鍵只差 0.0005 秒＝硬切）；門扇 2.0～2.9 秒轉開
+      [3.1,5.85,4.4,206,-1,1.5],[3.6,5.8,4.95,217,-2,1.5], // 推開門走出去（約 3.1 秒穿過門口，門已完全打開）
+      [5.0,5.3,5.8,250,-2,1.5],[6.5,4.9,6.1,283,-2,1.5],[8.2,3.7,6.4,312,-2,1.5],[9.8,1.2,7.3,325,-2,1.5], // 出門後貼著雨遮外緣邊慢走邊向右轉（角速度 ≤24 度每秒），Aśoka 招牌、落地窗與店內約 3.5 秒在畫面右側入鏡
+      [11.3,-1.7,9.4,335,0,1.5],[12.8,-4.7,10.9,343,2,1.5],[14.2,-7.3,11.3,348,3,1.5],[15.4,-9.0,11.3,350,3,1.5]], // 沿街往西走向 Coffee Intro，最後停在店門外的馬路邊、店面（招牌、落地窗、門）完整入鏡，不進門；段長 15.4 秒（其他五島各讓 0.4 秒，第十八輪訂）；數值為 Claude 自訂 ｜第二十一輪以前的路線見 git 歷史 // KEYS_END
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
-    pre:function(){ lastInteract=performance.now()-PET_AUTO_MS-500; kick(); },
-    hit:function(x,z){ if(standable(x,z,0.25)) return ''; // 12-26 第六輪：寵物可走範圍只到 z 8.8，但馬路（z 6.25～14）本身沒有障礙物；鏡頭走在馬路上時只檢查障礙物（機車、路燈等），不算出界
+    pre:function(t){ lastInteract=performance.now()-PET_AUTO_MS-500; kick();
+      if(ASO_DOOR){ var tt=t*15.4/window.__tour.duration, k=Math.max(0,Math.min(1,(tt-DOOR_T0)/DOOR_DUR)); ASO_DOOR.rotation.y=Math.PI+DOOR_OPEN*(k*k*(3-2*k)); } }, // 第二十二輪：Aśoka 門扇在 DOOR_T0 秒起用 DOOR_DUR 秒轉開（時間依段長比例換算回 15.4 秒基準）
+    hit:function(x,z){ if(standable(x,z,0.25)) return '';
+      if(x>3.7 && x<6.1 && z>3.38 && z<4.9) return ''; // 第二十二輪：Aśoka 店內走道（吧台、長木桌除外）與門口，鏡頭從店內走出來 // 12-26 第六輪：寵物可走範圍只到 z 8.8，但馬路（z 6.25～14）本身沒有障礙物；鏡頭走在馬路上時只檢查障礙物（機車、路燈等），不算出界
       if(z>WALK.z1-0.6 && z<11.5 && x>WALK.x0 && x<WALK.x1 && !OBST.some(function(o){ return o.k==='c' ? Math.hypot(x-o.x,z-o.z)<o.r+0.25 : (o.x0!=null && x>o.x0-0.25 && x<o.x1+0.25 && z>o.z0-0.25 && z<o.z1+0.25); })) return '';
       return 'block'; } });
   window.__tour.walkers=function(){ return WALKERS.filter(function(w){ return w.active; }).map(function(w){ return [w.pos.x,w.pos.z]; }); }; // 測試用（第十八輪）：路人目前位置（量鏡頭與路人的距離，避免穿過路人）
