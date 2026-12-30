@@ -39,7 +39,10 @@ li{margin:2px 0;font-size:13px;color:var(--sub)}
 section.ph{grid-column:1/-1}
 .et{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .et label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sub);flex:1;min-width:200px}
-.et input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--bstr);border-radius:8px;padding:5px 8px}
+.et input,.et textarea{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--bstr);border-radius:8px;padding:5px 8px}
+.et textarea{resize:vertical;line-height:1.5;min-height:6.6em}
+.et label.wide{flex-basis:100%}
+.et .cnt{align-self:flex-end}
 .et small{font-size:11px;color:var(--sub);white-space:nowrap}
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px} /* 12-29 第十九輪：每月兩格（第 1／2 張），一列三個月 */
 .pg.off{pointer-events:none;opacity:.55}
@@ -110,10 +113,10 @@ section.ph{grid-column:1/-1}
 </section>
 <section class="ph">
   <h2>片尾文字</h2>
-  <p class="lead">影片最後 5 秒的字卡：大標一行、副標一行（可留白），各最多 24 字。預覽與匯出用的是「已儲存」的文字，輸入框裡還沒按儲存的修改不算。文字只存在這台電腦的瀏覽器裡，不會上傳。</p>
+  <p class="lead">影片最後 5 秒的字卡：大標一行（最多 40 字）；副標可寫多行（可留白，最多 200 字，按 Enter 換行，太長會自動換行、最多 8 行）。預覽與匯出用的是「已儲存」的文字，輸入框裡還沒按儲存的修改不算。文字只存在這台電腦的瀏覽器裡，不會上傳。</p>
   <div class="et">
-    <label>大標<input type="text" id="e0" maxlength="24" placeholder="2026" autocomplete="off"></label>
-    <label>副標<input type="text" id="e1" maxlength="24" placeholder="可留白" autocomplete="off"></label>
+    <label class="wide">大標<input type="text" id="e0" maxlength="40" placeholder="2026" autocomplete="off"></label>
+    <label class="wide">副標<textarea id="e1" rows="4" maxlength="200" placeholder="可留白" autocomplete="off"></textarea><small class="cnt" id="eCnt">已輸入 0 / 200 字</small></label>
     <button type="button" class="btn" id="eSave">儲存</button>
     <small id="eNote" role="status" aria-live="polite"></small>
   </div>
@@ -504,14 +507,43 @@ function darkroom(ctx,seg,r){
 }
 /* ── 片尾字卡（文字由「片尾文字」欄位填，存在 IndexedDB photos store 的 key 'end'） ── */
 var END_TXT=['2026',''];
+function endWrap(ctx,t,maxW,fs){ // 副標自動換行：中文逐字、英文（含數字）以單字為單位不切字；單字本身比一行還寬才逐字切；保留手動換行
+  ctx.font='400 '+fs+'px '+FONT;var out=[];
+  String(t).split('\n').forEach(function(par){
+    var tk=par.match(/[A-Za-z0-9\u00c0-\u024f'’\-_.,!?:;%&@#\/()]+|\s+|[\s\S]/g)||[''],line='';
+    tk.forEach(function(w){
+      if(/^\s+$/.test(w)){if(line)line+=' ';return;}
+      if(ctx.measureText(line+w).width<=maxW){line+=w;return;}
+      if(line.trim()&&/^[，。、！？：；」』）》〉,.!?:;)]$/.test(w)){line+=w;return;} // 句讀不放行首，跟在上一行尾（可略超出）
+      if(line.trim()){out.push(line.trim());line='';}
+      if(ctx.measureText(w).width<=maxW){line=w;return;}
+      Array.from(w).forEach(function(c){if(ctx.measureText(line+c).width>maxW&&line){out.push(line);line='';}line+=c;});
+    });
+    out.push(line.trim());
+  });
+  return out;
+}
+function endEll(ctx,s,maxW){var a=Array.from(s);while(a.length&&ctx.measureText(a.join('')+'…').width>maxW)a.pop();return a.join('')+'…';}
 function endCard(ctx,seg,r){
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   var a=Math.min(ez((r-0.4)/0.8),ez((seg.dur-0.3-r)/0.8));
   if(a>0){ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.textBaseline='middle';
     var t0=END_TXT[0]||'2026',t1=END_TXT[1]||'';
     function fit(t,px,wt,fam){var f=px;ctx.font=wt+' '+f+'px '+fam;var w=ctx.measureText(t).width;if(w>W-160)f=Math.max(12,Math.floor(f*(W-160)/w));return wt+' '+f+'px '+fam;} // 字太長自動縮字級，左右各留 80px
-    ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,132,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,t1?H*0.45:H*0.5);
-    if(t1){ctx.fillStyle='#bdb6ac';ctx.font=fit(t1,44,'400',FONT);ctx.fillText(t1,W/2,H*0.45+130);}
+    var L=t1?endWrap(ctx,t1,W-160,44):null;
+    if(!t1||(L.length===1&&t1.indexOf('\n')<0)){ /* 沒有副標或副標一行放得下：與第二十輪以前完全相同 */
+      ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,132,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,t1?H*0.45:H*0.5);
+      if(t1){ctx.fillStyle='#bdb6ac';ctx.font=fit(t1,44,'400',FONT);ctx.fillText(t1,W/2,H*0.45+130);}
+    } else { /* 多行副標（第二十一輪）：逐行排，超過 8 行或高度放不下就整組等比縮字（下限 28px）；大標與副標整組垂直置中 */
+      var fs=44,lh,y0;
+      for(;;){L=endWrap(ctx,t1,W-160,fs);lh=Math.round(fs*1.45);var g=Math.round(130*fs/44),span=g+(L.length-1)*lh,top=H*0.45-(L.length-1)*lh/2-66*fs/44,bot=top+66*fs/44+span+lh/2;
+        if((L.length<=8&&top>=140&&bot<=H-140)||fs<=28)break;fs-=2;}
+      if(L.length>8){fs=44;lh=Math.round(fs*1.45);L=endWrap(ctx,t1,W-160,fs).slice(0,8);L[7]=endEll(ctx,L[7],W-160);} // 縮到下限仍超過 8 行（多半是手動換行太多）：縮字沒有幫助，回到 44px 只排前 8 行、最後一行加「…」
+      g=Math.round(130*fs/44);y0=H*0.45-(L.length-1)*lh/2;
+      var tf=Math.round(132*Math.min(1,fs/44*1.25));
+      ctx.fillStyle='#f4f1ec';ctx.font=fit(t0,tf,'600','Verdana,'+FONT);ctx.fillText(t0,W/2,y0);
+      ctx.fillStyle='#bdb6ac';ctx.font='400 '+fs+'px '+FONT;for(var i=0;i<L.length;i++)ctx.fillText(L[i],W/2,y0+g+i*lh);
+    }
     ctx.restore();}
   if(seg.from!=='#000'){var fa=1-ez(r/0.6);if(fa>0){ctx.save();ctx.globalAlpha=fa;ctx.fillStyle=seg.from;ctx.fillRect(0,0,W,H);ctx.restore();}}
 }
@@ -582,14 +614,21 @@ async function shrinkTo(src,edge,q){ // 縮到最長邊 edge 的 JPEG（白底�
   var b=await c.convertToBlob({type:'image/jpeg',quality:q});return {buf:await b.arrayBuffer(),w:w,h:h};
 }
 /* 片尾文字：key 'end'，值 {v:1,t:[大標,副標],at}；月份清單一律只認 MONTHS（pKeys 已過濾），不會把它當月份 */
-function endClean(x){return String(x==null?'':x).replace(/\s+/g,' ').trim().slice(0,24).trim();}
-async function endLoad(){try{var v=await pGet('end');if(v&&typeof v==='object'&&Array.isArray(v.t)){END_TXT=[endClean(v.t[0])||'2026',endClean(v.t[1])];return;}}catch(e){}END_TXT=['2026',''];}
-async function endShow(){await endLoad();$('e0').value=END_TXT[0]==='2026'&&!(await endHas())?'':END_TXT[0];$('e1').value=END_TXT[1];}
+var END_MAX=[40,200]; // 12-30 第二十一輪：大標 24→40 字、副標 24→200 字（可多行）
+function endCut(s,n){return s.length>n?s.slice(0,n).replace(/[\ud800-\udbff]$/,''):s;}
+function endClean(x){return endCut(String(x==null?'':x).replace(/\s+/g,' ').trim(),END_MAX[0]).trim();}
+function endClean2(x){ /* 副標：保留手動換行；每行內空白收成一格，前後空行去掉，最多連續一個空行 */
+  var t=String(x==null?'':x).replace(/\r\n?/g,'\n').split('\n').map(function(l){return l.replace(/[^\S\n]+/g,' ').trim();}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return endCut(t,END_MAX[1]).trim();
+}
+function endCnt(){var e=$('eCnt');if(e)e.textContent='已輸入 '+$('e1').value.length+' / '+END_MAX[1]+' 字';}
+async function endLoad(){try{var v=await pGet('end');if(v&&typeof v==='object'&&Array.isArray(v.t)){END_TXT=[endClean(v.t[0])||'2026',endClean2(v.t[1])];return;}}catch(e){}END_TXT=['2026',''];}
+async function endShow(){await endLoad();$('e0').value=END_TXT[0]==='2026'&&!(await endHas())?'':END_TXT[0];$('e1').value=END_TXT[1];endCnt();}
 async function endHas(){try{return !!(await pGet('end'));}catch(e){return false;}}
 async function endSave(){
   if(BUSY)return;
-  var a=endClean($('e0').value),b=endClean($('e1').value),n=$('eNote');
-  $('e0').value=a;$('e1').value=b;
+  var a=endClean($('e0').value),b=endClean2($('e1').value),n=$('eNote');
+  $('e0').value=a;$('e1').value=b;endCnt();
   try{await pPut('end',{v:1,t:[a||'2026',b],at:Date.now()});await endLoad();n.textContent='已儲存';setTimeout(function(){if(n.textContent==='已儲存')n.textContent='';},3000);}
   catch(e){n.textContent='儲存失敗，請再試一次';}
 }
@@ -866,7 +905,7 @@ $('seek').addEventListener('input',function(){var j=BUSY;if(j&&j.kind==='play'&&
 $('seek').addEventListener('change',function(){var j=BUSY;if(j&&j.kind==='play'&&j.P){j.drag=false;j.seek=(+this.value)/FPS;}});
 $('bExp').onclick=doExport;
 $('bCancel').onclick=function(){if(BUSY&&BUSY.kind==='exp')BUSY.cancel=true;};
-buildGrid();pLoadAll();endShow();$('eSave').onclick=endSave;
+buildGrid();pLoadAll();endShow();$('eSave').onclick=endSave;$('e1').addEventListener('input',endCnt);
 blank();sync();
 })();
 </script>
