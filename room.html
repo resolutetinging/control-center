@@ -812,30 +812,38 @@ var ITEMS = [
     }
  }},
  {id:'renewable', app:'🌱 Renewable', name:'冰箱', target:'Renewable（renewable-tracker）',
-  line:function(){return '冰箱上貼著太陽能、風力小磁鐵・再生能源追蹤';},
+  line:function(){return '冰箱上貼著大樹、太陽、明信片小磁鐵・再生能源追蹤';},
   build:function(g){
     // v1.2：取代窗戶成為 Renewable 物品；v1.3 在 L 型廚房檯面左端（客廳後牆、玻璃牆旁）
     g.position.set(2.05,0,-5.1);
     box(0.9,2.1,0.75,C.paperW,0,1.05,0,g);
     box(0.86,0.02,0.02,C.metal,0,1.42,0.38,g,{cast:false});
     box(0.04,0.42,0.05,C.metal,-0.36,1.72,0.39,g); box(0.04,0.55,0.05,C.metal,-0.36,0.98,0.39,g);
-    box(0.16,0.12,0.02,C.gold,0.18,1.8,0.385,g,{cast:false}); // 太陽能板磁鐵
-    var wm=new T.Group(); wm.position.set(0.05,1.08,0.39); g.add(wm); // 風車磁鐵
-    box(0.015,0.16,0.01,C.metal,0,-0.08,0,wm,{cast:false});
-    for(var k=0;k<3;k++) box(0.012,0.09,0.01,C.green,Math.cos(k*2.094)*0.04,Math.sin(k*2.094)*0.04,0.004,wm,{cast:false,rz:k*2.094+Math.PI/2});
-    mesh(new T.IcosahedronGeometry(0.05,0),C.leaf,0.24,1.0,0.39,g,{cast:false}); // 葉子磁鐵
+    // 12-30 第二十二輪（使用者：冰箱磁鐵調整成 大樹／太陽／明信片）：三個低多邊形小磁鐵貼在門面（門面 z=0.375，磁鐵 z≥0.385 不陷入也不穿出把手）
+    var sm=new T.Group(); sm.position.set(0.17,1.78,0.39); g.add(sm); // 太陽：圓盤＋8 條放射短條
+    cyl(0.055,0.055,0.014,10,C.gold,0,0,0,sm,{cast:false,rx:Math.PI/2});
+    for(var r=0;r<8;r++){ var ra=r*Math.PI/4; box(0.016,0.05,0.012,C.gold,Math.cos(ra)*0.098,Math.sin(ra)*0.098,0,sm,{cast:false,rz:ra-Math.PI/2}); }
+    var tm=new T.Group(); tm.position.set(0.2,1.04,0.39); g.add(tm); // 大樹：樹幹＋圓冠（低多邊形）
+    box(0.03,0.1,0.014,C.woodD,0,-0.07,0,tm,{cast:false});
+    var cr=mesh(new T.IcosahedronGeometry(0.075,0),C.leaf,0,0.03,0,tm,{cast:false}); cr.scale.z=0.35;
+    var pm=new T.Group(); pm.position.set(-0.08,1.06,0.39); pm.rotation.z=0.12; g.add(pm); // 明信片：小矩形卡片＋藍邊＋郵票色塊＋兩條字行
+    box(0.19,0.13,0.012,C.blue,0,0,0,pm,{cast:false});
+    box(0.176,0.116,0.014,'#fbf7ee',0,0,0.002,pm,{cast:false});
+    box(0.04,0.045,0.016,C.calRed,0.057,0.03,0.004,pm,{cast:false});
+    box(0.07,0.01,0.016,C.metal,-0.035,0.008,0.004,pm,{cast:false}); box(0.07,0.01,0.016,C.metal,-0.035,-0.022,0.004,pm,{cast:false});
  }},
  {id:'overview', app:'✨ Overview', name:'月曆', target:'Overview（首頁內總覽）',
   line:function(){return '今天 '+(+TODAY.slice(5,7))+' 月 '+(+TODAY.slice(8,10))+' 日（週'+WEEK.charAt(NOW.getDay())+'）・總覽在首頁，前往會回首頁';},
   build:function(g){
-    var mo=(+TODAY.slice(5,7))+' 月', dy=String(+TODAY.slice(8,10)), wk='週'+WEEK.charAt(NOW.getDay());
-    if(tourOn()){ mo='DEC'; dy='31'; wk='THU'; } // 第十五輪（使用者：日曆直接掛 12/31）：回顧影片固定 2026-12-31（週四）；第十八輪（使用者：整部影片中文改英文）：導覽時改英文 DEC／THU
+    var mo=(+TODAY.slice(5,7))+' 月', dy=String(+TODAY.slice(8,10)), wk='週'+WEEK.charAt(NOW.getDay()), yr=String(+TODAY.slice(0,4));
+    if(tourOn()){ mo='DEC'; dy='31'; wk='THU'; yr='2026'; } // 第十五輪（使用者：日曆直接掛 12/31）：回顧影片固定 2026-12-31（週四）；第十八輪（使用者：整部影片中文改英文）：導覽時改英文 DEC／THU
     g.position.set(W/2-0.03,2.3,RCAL.z); g.rotation.y=-Math.PI/2; // v1.7.3 客廳右牆（明信片串那面牆、寵物窩上方偏前），上方是數字鐘
     var tex=canvasTex(180,200,function(c,w,h){
       c.fillStyle=C.paperW; c.fillRect(0,0,w,h); c.fillStyle=C.calRed; c.fillRect(0,0,w,46);
       c.fillStyle='#fff'; c.font='600 26px '+FONT; c.textAlign='center'; c.fillText(mo,w/2,33);
-      c.fillStyle=C.calInk; c.font='700 92px '+FONT; c.fillText(dy,w/2,150);
-      c.fillStyle=C.calSub; c.font='22px '+FONT; c.fillText(wk,w/2,186);
+      c.fillStyle=C.calInk; c.font='700 92px '+FONT; c.fillText(dy,w/2,142);
+      c.fillStyle=C.calSub; c.font='600 20px '+FONT; c.fillText(yr,w/2,166); // 12-30 第二十二輪（使用者：日曆加年份 2026）：導覽固定 2026，一般模式當下年份
+      c.font='22px '+FONT; c.fillText(wk,w/2,190);
     });
     box(0.84,0.94,0.04,C.paper,0,0,0,g,{cast:false});
     texPlane(0.8,0.9,tex,0,0,0.025,g);
