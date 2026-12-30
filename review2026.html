@@ -596,8 +596,8 @@ function endCard(ctx,seg,r){
       for(var j=0;j<k;j++)put(TL[j],y0+j*th,TF(tf),'#f4f1ec',0);
       for(var i=0;i<n;i++)put(L[i],y0+(k-1)*th+g+i*lh,'400 '+fs+'px Verdana,'+FONT,'#bdb6ac',1);
     }
-    /* 12-31 第二十三輪：片尾打字效果。版面（換行、縮字、每行位置）已用全文算好，這裡只決定每行露出前幾個字，字一律靠左從該行固定起點寫，位置不跳動；進度只依時間 r（無計時器、無亂數），匯出逐格可重現。大標先打、停 0.25 秒再打副標；打字在片尾前 60% 時間內打完，之後停留；游標打字中常亮、打完後每 0.5 秒閃一次 */
-    var N=[0,0],pz=0.25,TS=0.6,TE=seg.dur*0.6;Q.forEach(function(q){q.n=Array.from(q.t).length;N[q.g]+=q.n;});
+    /* 12-31 第二十三輪：片尾打字效果。版面（換行、縮字、每行位置）已用全文算好，這裡只決定每行露出前幾個字，字一律靠左從該行固定起點寫，位置不跳動；進度只依時間 r（無計時器、無亂數），匯出逐格可重現。大標先打、停 0.25 秒再打副標；打字在片尾前 58% 時間內打完（留餘裕，不超過 60%），之後停留；游標打字中常亮、打完後每 0.5 秒閃一次 */
+    var N=[0,0],pz=0.25,TS=0.6,TE=seg.dur*0.58;Q.forEach(function(q){q.n=Array.from(q.t).length;N[q.g]+=q.n;});
     var pc=Math.min(0.09,(TE-TS-(N[1]?pz:0))/Math.max(1,N[0]+N[1])),c=[seg.full?1e9:Math.floor((r-TS)/pc),seg.full?1e9:Math.floor((r-TS-N[0]*pc-(N[1]?pz:0))/pc)],cur=null,done=!seg.full;
     ctx.textAlign='left';
     Q.forEach(function(q){
