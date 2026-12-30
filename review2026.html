@@ -43,6 +43,20 @@ section.ph{grid-column:1/-1}
 .et textarea{resize:vertical;line-height:1.5;min-height:6.6em}
 .et label.wide{flex-basis:100%}
 .et .cnt{align-self:flex-end}
+.eb{display:flex;gap:12px;align-items:flex-start;margin-top:12px;flex-wrap:wrap}
+.eb canvas{width:108px;height:192px;border-radius:6px;background:#000;flex:none;cursor:pointer}
+.eb .ec{display:flex;flex-direction:column;gap:8px;min-width:200px;flex:1}
+.eb .row{margin:0}
+.eb label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.eb input[type=range]{flex:1;max-width:240px}
+.eb small{font-size:11px;color:var(--sub)}
+#ebD{border:.5px solid var(--bstr);border-radius:14px;background:var(--card);color:var(--ink);padding:16px;width:min(94vw,420px)}
+#ebD::backdrop{background:rgba(40,38,32,.35)}
+#ebBox{position:relative;margin:10px auto;border-radius:8px;background:#000;overflow:hidden;touch-action:none}
+#ebImg{position:absolute;inset:0;background-repeat:no-repeat}
+.pill button.on{background:var(--ink);color:var(--card)}
+#ebD .lk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+#ebD .lk input{flex:1}
 .et small{font-size:11px;color:var(--sub);white-space:nowrap}
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px} /* 12-29 第十九輪：每月兩格（第 1／2 張），一列三個月 */
 .pg.off{pointer-events:none;opacity:.55}
@@ -113,13 +127,29 @@ section.ph{grid-column:1/-1}
 </section>
 <section class="ph">
   <h2>片尾文字</h2>
-  <p class="lead">影片最後 5 秒的字卡：大標一行（最多 40 字）；副標可寫多行（可留白，最多 200 字，按 Enter 換行，太長會自動換行、最多 8 行）。預覽與匯出用的是「已儲存」的文字，輸入框裡還沒按儲存的修改不算。文字只存在這台電腦的瀏覽器裡，不會上傳。</p>
+  <p class="lead">影片最後 5 秒的字卡（可放一張底圖並調透明度）：大標一行（最多 40 字）；副標可寫多行（可留白，最多 200 字，按 Enter 換行，太長會自動換行、最多 8 行）。預覽與匯出用的是「已儲存」的文字，輸入框裡還沒按儲存的修改不算。文字只存在這台電腦的瀏覽器裡，不會上傳。</p>
   <div class="et">
     <label class="wide">大標<input type="text" id="e0" maxlength="40" placeholder="2026" autocomplete="off"></label>
     <label class="wide">副標<textarea id="e1" rows="4" maxlength="200" placeholder="可留白" autocomplete="off"></textarea><small class="cnt" id="eCnt">已輸入 0 / 200 字</small></label>
     <button type="button" class="btn" id="eSave">儲存</button>
     <small id="eNote" role="status" aria-live="polite"></small>
   </div>
+  <div class="eb">
+    <canvas id="ebPv" width="216" height="384" role="img" aria-label="片尾字卡預覽（已儲存的文字與底圖）"></canvas>
+    <div class="ec">
+      <b style="font-size:13px">片尾底圖（可不放）</b>
+      <div class="row"><button type="button" class="btn" id="ebPick">放底圖</button><button type="button" class="btn" id="ebAdj" hidden>調整顯示範圍</button><button type="button" class="btn" id="ebDel" hidden>刪除</button></div>
+      <label>透明度<input type="range" id="ebO" min="0" max="100" step="1" value="40" aria-label="片尾底圖透明度"><span id="ebOv">40%</span></label>
+      <small id="ebNote" role="status" aria-live="polite"></small>
+      <input type="file" id="ebf" accept="image/*" hidden>
+    </div>
+  </div>
+  <dialog id="ebD" aria-labelledby="ebT"><div id="ebT" style="font-weight:700">調整片尾底圖顯示範圍</div><small style="color:var(--sub)">「填滿」模式可拖拉圖片選要顯示的區塊、用滑桿放大；預覽是影片的直式 9:16 畫面</small>
+    <div class="row pill" style="margin-top:8px"><button class="btn" type="button" data-m="cover">填滿（可拖拉）</button><button class="btn" type="button" data-m="contain">完整顯示</button><button class="btn" type="button" data-m="stretch">拉伸</button></div>
+    <div id="ebBox"><div id="ebImg"></div></div>
+    <div class="lk"><span>縮放</span><input type="range" id="ebZ" min="1" max="4" step="0.05" aria-label="縮放"><span id="ebZv"></span></div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" id="ebC" type="button">置中</button><button class="btn" id="ebX" type="button">取消</button><button class="btn" id="ebOk" type="button">套用</button></div>
+  </dialog>
 </section>
 </main>
 <script>
@@ -507,6 +537,13 @@ function darkroom(ctx,seg,r){
 }
 /* ── 片尾字卡（文字由「片尾文字」欄位填，存在 IndexedDB photos store 的 key 'end'） ── */
 var END_TXT=['2026',''];
+var END_BG0={mode:'cover',x:50,y:50,zoom:1,o:0.4},END_BG=JSON.parse(JSON.stringify(END_BG0)),END_IMG=null; // 12-30 第二十一輪：片尾底圖（key 'endbg'）與顯示設定（存在 'end' 的 bg 欄位）；透明度預設 40% 是 Claude 定的，讓白字在大多數照片上讀得清楚
+function okLook(p){var n=function(v,lo,hi){return typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi;};return p&&typeof p==='object'&&['cover','contain','stretch'].indexOf(p.mode)>=0&&n(p.x,0,100)&&n(p.y,0,100)&&n(p.zoom,1,4)&&n(p.o,0,1)?{mode:p.mode,x:p.x,y:p.y,zoom:p.zoom,o:p.o}:null;}
+function fitBg(p,iw,ih,bw,bh){
+  if(p.mode==='stretch')return {w:bw,h:bh,x:0,y:0};
+  var k=p.mode==='contain'?Math.min(bw/iw,bh/ih):Math.max(bw/iw,bh/ih)*p.zoom,w=iw*k,h=ih*k;
+  return p.mode==='contain'?{w:w,h:h,x:(bw-w)/2,y:(bh-h)/2}:{w:w,h:h,x:(bw-w)*p.x/100,y:(bh-h)*p.y/100};
+}
 function endWrap(ctx,t,maxW,fs){ // 副標自動換行：中文逐字、英文（含數字）以單字為單位不切字；單字本身比一行還寬才逐字切；保留手動換行
   ctx.font='400 '+fs+'px '+FONT;var out=[];
   String(t).split('\n').forEach(function(par){
@@ -527,7 +564,10 @@ function endEll(ctx,s,maxW){var a=Array.from(s);while(a.length&&ctx.measureText(
 function endCard(ctx,seg,r){
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   var a=Math.min(ez((r-0.4)/0.8),ez((seg.dur-0.3-r)/0.8));
-  if(a>0){ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.textBaseline='middle';
+  if(a>0){ctx.save();
+    if(END_IMG&&END_BG.o>0){var bf=fitBg(END_BG,END_IMG.width,END_IMG.height,W,H);ctx.globalAlpha=a*END_BG.o;ctx.drawImage(END_IMG,bf.x,bf.y,bf.w,bf.h);} // 底圖：黑底上依顯示範圍畫、乘透明度，與文字一起淡入淡出
+    ctx.globalAlpha=a;ctx.textAlign='center';ctx.textBaseline='middle';
+    if(END_IMG){ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=18;ctx.shadowOffsetY=2;} // 有底圖時字加淡陰影（不加框）
     var t0=END_TXT[0]||'2026',t1=END_TXT[1]||'';
     function fit(t,px,wt,fam){var f=px;ctx.font=wt+' '+f+'px '+fam;var w=ctx.measureText(t).width;if(w>W-160)f=Math.max(12,Math.floor(f*(W-160)/w));return wt+' '+f+'px '+fam;} // 字太長自動縮字級，左右各留 80px
     var L=t1?endWrap(ctx,t1,W-160,44):null;
@@ -622,14 +662,83 @@ function endClean2(x){ /* 副標：保留手動換行；每行內空白收成一
   return endCut(t,END_MAX[1]).trim();
 }
 function endCnt(){var e=$('eCnt');if(e)e.textContent='已輸入 '+$('e1').value.length+' / '+END_MAX[1]+' 字';}
-async function endLoad(){try{var v=await pGet('end');if(v&&typeof v==='object'&&Array.isArray(v.t)){END_TXT=[endClean(v.t[0])||'2026',endClean2(v.t[1])];return;}}catch(e){}END_TXT=['2026',''];}
-async function endShow(){await endLoad();$('e0').value=END_TXT[0]==='2026'&&!(await endHas())?'':END_TXT[0];$('e1').value=END_TXT[1];endCnt();}
+async function endLoad(){try{var v=await pGet('end');if(v&&typeof v==='object'&&Array.isArray(v.t)){END_TXT=[endClean(v.t[0])||'2026',endClean2(v.t[1])];END_BG=okLook(v.bg)||JSON.parse(JSON.stringify(END_BG0));await endImgLoad();return;}}catch(e){}END_TXT=['2026',''];END_BG=JSON.parse(JSON.stringify(END_BG0));await endImgLoad();}
+async function endImgLoad(){ /* 片尾底圖解碼成 ImageBitmap 給 endCard 用；讀不到或格式不對就當沒有底圖 */
+  if(END_IMG){try{END_IMG.close();}catch(e){}END_IMG=null;}
+  try{var v=await pGet('endbg');if(recOk(v))END_IMG=await createImageBitmap(new Blob([v.buf],{type:'image/jpeg'}));}catch(e){END_IMG=null;}
+}
+function endRec(){return pGet('end').then(function(v){return v&&typeof v==='object'&&Array.isArray(v.t)?v:null;},function(){return null;});}
+function endUI(){ /* 底圖區塊：按鈕狀態、透明度、縮圖預覽（用已儲存的文字與底圖畫一張小字卡） */
+  var has=!!END_IMG;$('ebPick').textContent=has?'換底圖':'放底圖';$('ebAdj').hidden=!has;$('ebDel').hidden=!has;
+  if(EBDEL!==1)$('ebDel').textContent='刪除';$('ebO').value=Math.round(END_BG.o*100);$('ebOv').textContent=Math.round(END_BG.o*100)+'%';$('ebO').disabled=!has||!!BUSY||EBBUSY;
+  $('ebPick').disabled=$('ebAdj').disabled=$('ebDel').disabled=!!BUSY||EBBUSY;
+  var c=$('ebPv'),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.scale(c.width/W,c.height/H);endCard(g,{dur:5,from:'#000'},2.5);g.setTransform(1,0,0,1,0,0);
+}
+var EBBUSY=false,EBDEL=0,EBADJ=null;
+async function endBgPut(){ /* 顯示設定寫進 'end' 記錄的 bg 欄位；文字沿用已儲存的（輸入框沒按儲存的不算） */
+  var v=await endRec(),r={v:1,t:v?v.t:['2026',''],bg:okLook(END_BG)||END_BG0,at:Date.now()};await pPut('end',r);
+}
+async function endBgSave(file){
+  if(BUSY||EBBUSY||!file)return;var n=$('ebNote');
+  if(!/^image\//.test(file.type||'')){n.textContent='只能放圖片檔（JPG、PNG 等），這個檔案不是圖片';return;}
+  if(file.size>RVP_MAXF){n.textContent='照片太大（超過 40 MB），請換一張';return;}
+  EBBUSY=true;endUI();n.textContent='處理中…';var bm=null;
+  try{
+    try{bm=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){bm=null;}
+    if(!bm||!bm.width||!bm.height){n.textContent='這張照片讀不出來（可能是 HEIC 或檔案損毀），請換成 JPG 或 PNG';return;}
+    var big=await shrinkTo(bm,RVP_EDGE,RVP_Q),th=await shrinkTo(bm,RVP_TH,0.8);bm.close();bm=null;
+    var rec={v:1,buf:big.buf,type:'image/jpeg',w:big.w,h:big.h,thumb:th.buf,at:Date.now()};
+    await pPut('endbg',rec);var back=await pGet('endbg');if(!recOk(back)||back.at!==rec.at)throw new Error('verify');
+    END_BG=JSON.parse(JSON.stringify(END_BG0));await endBgPut();await endLoad();n.textContent='底圖已儲存';
+  }catch(e){n.textContent='底圖儲存失敗，請再試一次';}
+  finally{if(bm)bm.close();EBBUSY=false;endUI();}
+}
+async function endBgDel(){
+  if(BUSY||EBBUSY)return;var b=$('ebDel');
+  if(EBDEL!==1){EBDEL=1;b.textContent='確定刪除？';setTimeout(function(){if(EBDEL===1){EBDEL=0;b.textContent='刪除';}},3000);return;} // 按兩次才刪
+  EBDEL=0;EBBUSY=true;endUI();
+  try{await pDel('endbg');await endLoad();$('ebNote').textContent='底圖已刪除';}catch(e){$('ebNote').textContent='刪除失敗，請再試一次';}
+  finally{EBBUSY=false;endUI();}
+}
+function ebBox(){var b=$('ebBox'),w=Math.min(300,window.innerWidth*0.7),h=w*16/9,mh=window.innerHeight*0.55;if(h>mh){h=mh;w=h*9/16;}b.style.width=Math.round(w)+'px';b.style.height=Math.round(h)+'px';ebDraw();}
+function ebDraw(){
+  var b=$('ebBox'),i=$('ebImg'),p=EBADJ.p,f=fitBg(p,END_IMG.width,END_IMG.height,b.clientWidth,b.clientHeight);
+  i.style.backgroundSize=f.w+'px '+f.h+'px';i.style.backgroundPosition=f.x+'px '+f.y+'px';i.style.opacity=END_BG.o;b.style.cursor=p.mode==='cover'?'grab':'default';
+  Array.prototype.forEach.call(document.querySelectorAll('#ebD [data-m]'),function(x){x.classList.toggle('on',x.dataset.m===p.mode);});
+  $('ebZ').value=p.zoom;$('ebZ').disabled=p.mode!=='cover';$('ebZv').textContent=p.zoom.toFixed(2)+'×';
+}
+async function ebOpen(){
+  if(BUSY||EBBUSY||!END_IMG)return;var v=await pGet('endbg');if(!recOk(v))return;
+  if(EBADJ&&EBADJ.url)URL.revokeObjectURL(EBADJ.url);
+  EBADJ={p:JSON.parse(JSON.stringify(END_BG)),url:URL.createObjectURL(new Blob([v.buf],{type:'image/jpeg'})),drag:null};
+  $('ebImg').style.backgroundImage='url("'+EBADJ.url+'")';$('ebD').showModal();ebBox();
+}
+function ebWire(){
+  $('ebPick').onclick=function(){if(BUSY||EBBUSY)return;$('ebf').value='';$('ebf').click();};
+  $('ebPv').onclick=function(){if(END_IMG)ebOpen();else $('ebPick').click();};
+  $('ebf').addEventListener('change',function(){var f=this.files&&this.files[0];if(f)endBgSave(f);});
+  $('ebDel').onclick=endBgDel;$('ebAdj').onclick=ebOpen;
+  $('ebO').oninput=function(){if(BUSY||!END_IMG)return;END_BG.o=Math.min(1,Math.max(0,(Number(this.value)||0)/100));endUI();};
+  $('ebO').onchange=async function(){if(BUSY||!END_IMG)return;try{await endBgPut();$('ebNote').textContent='透明度已儲存';}catch(e){$('ebNote').textContent='儲存失敗，請再試一次';}};
+  Array.prototype.forEach.call(document.querySelectorAll('#ebD [data-m]'),function(x){x.onclick=function(){if(EBADJ){EBADJ.p.mode=x.dataset.m;ebDraw();}};});
+  $('ebZ').oninput=function(){if(EBADJ){EBADJ.p.zoom=Math.min(4,Math.max(1,Number(this.value)||1));ebDraw();}};
+  $('ebC').onclick=function(){if(EBADJ){EBADJ.p.x=50;EBADJ.p.y=50;EBADJ.p.zoom=1;ebDraw();}};
+  $('ebX').onclick=function(){$('ebD').close();};
+  $('ebD').addEventListener('close',function(){if(EBADJ&&EBADJ.url)URL.revokeObjectURL(EBADJ.url);EBADJ=null;});
+  $('ebOk').onclick=async function(){if(EBADJ&&!BUSY){var p=EBADJ.p;END_BG={mode:p.mode,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,zoom:Math.round(p.zoom*100)/100,o:END_BG.o};try{await endBgPut();$('ebNote').textContent='顯示範圍已儲存';}catch(e){$('ebNote').textContent='儲存失敗，請再試一次';}endUI();}$('ebD').close();};
+  var bx=$('ebBox');
+  bx.addEventListener('pointerdown',function(e){if(!EBADJ||EBADJ.p.mode!=='cover')return;EBADJ.drag={sx:e.clientX,sy:e.clientY,x:EBADJ.p.x,y:EBADJ.p.y};try{this.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+  bx.addEventListener('pointermove',function(e){if(!EBADJ||!EBADJ.drag)return;var f=fitBg(EBADJ.p,END_IMG.width,END_IMG.height,bx.clientWidth,bx.clientHeight),ox=f.w-bx.clientWidth,oy=f.h-bx.clientHeight,d=EBADJ.drag;
+    if(ox>0)EBADJ.p.x=Math.min(100,Math.max(0,d.x-(e.clientX-d.sx)/ox*100));if(oy>0)EBADJ.p.y=Math.min(100,Math.max(0,d.y-(e.clientY-d.sy)/oy*100));ebDraw();});
+  ['pointerup','pointercancel'].forEach(function(t){bx.addEventListener(t,function(){if(EBADJ)EBADJ.drag=null;});});
+}
+async function endShow(){await endLoad();$('e0').value=END_TXT[0]==='2026'&&!(await endHas())?'':END_TXT[0];$('e1').value=END_TXT[1];endCnt();endUI();}
 async function endHas(){try{return !!(await pGet('end'));}catch(e){return false;}}
 async function endSave(){
   if(BUSY)return;
   var a=endClean($('e0').value),b=endClean2($('e1').value),n=$('eNote');
   $('e0').value=a;$('e1').value=b;endCnt();
-  try{await pPut('end',{v:1,t:[a||'2026',b],at:Date.now()});await endLoad();n.textContent='已儲存';setTimeout(function(){if(n.textContent==='已儲存')n.textContent='';},3000);}
+  try{var ov=await endRec(),rec={v:1,t:[a||'2026',b],at:Date.now()};if(ov&&okLook(ov.bg))rec.bg=okLook(ov.bg);await pPut('end',rec);await endLoad();endUI();n.textContent='已儲存';setTimeout(function(){if(n.textContent==='已儲存')n.textContent='';},3000);}
   catch(e){n.textContent='儲存失敗，請再試一次';}
 }
 function pmsg(s,bad){var e=$('pmsg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
@@ -738,7 +847,7 @@ function buildGrid(){
 
 /* ── 狀態 ── */
 var BUSY=null;
-function sync(){for(var sm in PMON)swUpd(sm);var pl=BUSY&&BUSY.kind==='play'?BUSY:null;$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
+function sync(){for(var sm in PMON)swUpd(sm);if(typeof endUI==='function'&&$('ebPv'))endUI();var pl=BUSY&&BUSY.kind==='play'?BUSY:null;$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
 var pv=$('pv'),pctx=pv.getContext('2d');
 var full=(typeof OffscreenCanvas!=='undefined')?new OffscreenCanvas(W,H):(function(){var c=document.createElement('canvas');c.width=W;c.height=H;return c;})();
 var fctx=full.getContext('2d');
@@ -905,7 +1014,7 @@ $('seek').addEventListener('input',function(){var j=BUSY;if(j&&j.kind==='play'&&
 $('seek').addEventListener('change',function(){var j=BUSY;if(j&&j.kind==='play'&&j.P){j.drag=false;j.seek=(+this.value)/FPS;}});
 $('bExp').onclick=doExport;
 $('bCancel').onclick=function(){if(BUSY&&BUSY.kind==='exp')BUSY.cancel=true;};
-buildGrid();pLoadAll();endShow();$('eSave').onclick=endSave;$('e1').addEventListener('input',endCnt);
+buildGrid();pLoadAll();endShow();$('eSave').onclick=endSave;$('e1').addEventListener('input',endCnt);ebWire();
 blank();sync();
 })();
 </script>
