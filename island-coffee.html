@@ -986,7 +986,7 @@ function walkersSync(){ // 依時段決定在街上的人數；在街上的路�
 var WALKER_YIELD_R=0.46;
 function walkerProxy(w){ if(!w.px) w.px={isWalker:true, w:w, pos:w.pos, R:WALKER_YIELD_R, get st(){ return w.st; }, get active(){ return w.active; }, get spot(){ return null; }}; return w.px; }
 function initWalkers(){
-  for(var i=0;i<WALKER_N;i++){ var w=buildWalker(i), p=WALK_PTS[(i*3+1)%WALK_PTS.length]; walkerPlaceAt(w,p[0],p[1]); w.ry=hash01('wr'+i)*6.28; WALKERS.push(w); }
+  for(var i=0;i<WALKER_N;i++){ var w=buildWalker(i), p=WALK_PTS[(i*3+1)%WALK_PTS.length]; if(TOUR_CF && i===3) p=[-24.0,6.6]; if(TOUR_CF && i===0) p=[-23.6,2.6]; /* 第二十四輪：導覽時第 1、4 位路人改從西側遠端出發，避免與鏡頭沿人行道同向、同路擋到畫面（一般模式不動） */ walkerPlaceAt(w,p[0],p[1]); w.ry=hash01('wr'+i)*6.28; WALKERS.push(w); }
   walkersSync(); WALKERS.forEach(walkerApply); }
 function walkersTick(dt){ if(reduceMotion) return; WALKERS.forEach(function(w){ walkerUpdate(w,dt); }); }
 
@@ -1357,8 +1357,10 @@ if(q.get('tour')==='1' && window.__tourClock){ (function(){
     keys:[[0,-2.0,26,-8,-48,36],[1.9,3.0,15.0,-14,-30,11],[1.93,3.0,15.0,-14,-30,11], // 上帝視角：高空遠景由上往下緩緩降到 Aśoka 這一段街區上空（停住）（第十八～二十輪沿用，未動）
       [1.9305,6.05,3.45,228,0,1.5],[2.2,6.05,3.45,228,0,1.5],[3.7,6.05,3.45,203,0,1.5], // 第二十二輪第二版（使用者：從無憂裡面推開門走出來、一路看到無憂的狀況走到 Coffee Intro、不進 Coffee Intro）：硬切到第一人稱，站在 Aśoka 店內門後、面向西側（白色圓球燈、深色長木桌、高腳凳、窗台盆栽都入鏡，明確是室內），再慢慢轉向店門；門扇 2.5～3.2 秒轉開（兩個鍵只差 0.0005 秒＝硬切）
       [4.2,6.0,4.4,205,6,1.5],[5.2,5.9,5.2,230,6,1.5], // 門開好後推門走出去（約 4.2 秒穿過門口；視線微微上抬，雨遮底面與開著的門扇留在畫面內，出門後立刻向右轉向店面那一側）
-      [6.2,5.6,6.0,254,5,1.5],[7.4,4.4,6.2,284,-2,1.5],[8.6,3.2,6.5,308,-2,1.5],[10.0,0.8,7.4,323,-2,1.5], // 出門後貼著雨遮外緣邊慢走邊向右轉（角速度 ≤30 度每秒），Aśoka 的門、招牌、落地窗與店內持續在畫面右側入鏡
-      [11.3,-2.3,9.8,335,0,1.5],[12.8,-6.2,10.3,343,2,1.5],[14.2,-10.0,10.2,352,2,1.5],[15.4,-12.0,9.2,368,2,1.5]], // 沿街往西走向 Coffee Intro，第二十三輪（使用者：再走近一點）：最後走到人行道邊（離門約 6 m、離騎樓柱線約 4.5 m）、落地窗內吧台與 COFFEE INTRO 字樣看得清楚、窗與開著的門完整入鏡，不進門；為了與沿街路人保持 4 m 以上，往西走得比前版早、稍快；段長 15.4 秒（其他五島各讓 0.4 秒，第十八輪訂）；數值為 Claude 自訂 ｜第二十一輪以前的路線見 git 歷史 // KEYS_END
+      [6.2,5.6,6.0,254,5,1.5],[7.2,4.3,6.3,282,0,1.5],[8.2,2.4,6.4,306,-1,1.5],[9.0,0.0,6.2,322,0,1.5], // 出門後貼著雨遮外緣邊慢走邊向右轉，Aśoka 的門、招牌、落地窗與店內持續在畫面右側入鏡；後半起逐步加快（為了留時間給咖啡店門前，第二十四輪）
+      [9.9,-2.9,5.95,332,1,1.5],[10.8,-5.9,5.95,338,1,1.5],[11.7,-8.9,7.0,343,1,1.5],[12.3,-10.9,7.4,346,1,1.5], // 沿街往西走向 Coffee Intro（第二十四輪起走人行道外緣，不再繞到馬路中央）
+      [13.4,-12.2,7.3,347,1,1.5], // 第二十四輪（使用者：咖啡聚落結尾再往前、至少 cover 到 SINGLE ROOM 招牌那張照片）：12.3～13.4 秒慢速經過「SINGLE ROOM 鏽紅直式招牌完整入鏡＋落地窗 COFFEE INTRO 字樣＋窗前高桌咖啡」的構圖
+      [14.4,-10.9,5.6,352,3,1.5],[14.9,-10.15,4.6,358,4,1.5],[15.4,-9.97,4.2,360,4,1.5]], // 再轉向木門走到門前約 1 m、正對門口，最後 0.5 秒放慢接近、停住，不進門；段長 15.4 秒（其他五島各讓 0.4 秒，第十八輪訂）；數值為 Claude 自訂 ｜第二十三輪以前的路線見 git 歷史 // KEYS_END
     sky:function(){ return [css.getPropertyValue('--skyT').trim(), css.getPropertyValue('--skyH').trim()]; },
     pre:function(t){ lastInteract=performance.now()-PET_AUTO_MS-500; kick();
       if(ASO_DOOR){ var tt=t*15.4/window.__tour.duration, k=Math.max(0,Math.min(1,(tt-DOOR_T0)/DOOR_DUR)); ASO_DOOR.rotation.y=-DOOR_OPEN*(k*k*(3-2*k)); } }, // 第二十二輪：Aśoka 門扇在 DOOR_T0 秒起用 DOOR_DUR 秒轉開（時間依段長比例換算回 15.4 秒基準）
