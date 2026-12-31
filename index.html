@@ -1157,7 +1157,7 @@ async function syncDownload(){
     if(btn)btn.textContent='✓';
     if(skipped.length||incomplete.length){
       let warn='下載完成。';
-      if(skipped.length)warn+='\n\n以下 key 因超過裝置容量上限而略過：\n'+skipped.join('\n');
+      if(skipped.length)warn+='\n\n以下 key 因超過裝置容量上限而略過：\n'+skipped.join('\n')+'\n\n可按 🧹 清除快取騰出空間後再下載一次';
       if(incomplete.length)warn+='\n\n以下大型 key 分塊不完整，未還原（請在來源裝置重新上傳）：\n'+incomplete.join('\n');
       alert(warn);
     }

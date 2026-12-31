@@ -534,7 +534,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
   #lab-btn{display:none!important;}
   /* Dev Dashboard 為 Mac 專屬入口，手機版隱藏，避免與 lto-btn 重疊 */
   #dev-btn{display:none!important;}
-  #storage-btn{display:none!important;}
+  /* 🧹 儲存空間：手機版接在 🔔 右側同列（12-31，供 iPhone 下載略過 key 時清快取） */
+  #storage-btn{top:22px!important;left:154px!important;z-index:110!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(244,241,236,.96)!important;}
   #lto-btn{top:22px!important;left:66px!important;z-index:110!important;}
   /* 房間入口：手機版 header 已是文件流，改排在時鐘上方 */
   #room-btn{position:static;transform:none;margin:0 auto 12px;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(244,241,236,.96)!important;}
