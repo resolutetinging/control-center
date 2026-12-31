@@ -121,6 +121,7 @@ section.ph{grid-column:1/-1}
 <section class="ph">
   <h2>每個月的照片</h2>
   <p class="lead">2025.10～2026.12 每個月最多放兩張（同月兩張會依序拿到眼前看清楚，再夾上曬繩）；沒放的月份影片會跳過。點格子選照片，或把照片拖進格子。照片只存在這台電腦的瀏覽器裡，不會上傳。</p>
+  <p class="msg" id="plock" hidden>匯出進行中，照片暫時不能調整</p>
   <div class="pg" id="pg"></div>
   <input type="file" id="pf" accept="image/*" hidden>
   <p class="msg" id="pmsg" role="status" aria-live="polite"></p>
@@ -596,9 +597,11 @@ function endCard(ctx,seg,r){
       for(var j=0;j<k;j++)put(TL[j],y0+j*th,TF(tf),'#f4f1ec',0);
       for(var i=0;i<n;i++)put(L[i],y0+(k-1)*th+g+i*lh,'400 '+fs+'px Verdana,'+FONT,'#bdb6ac',1);
     }
-    /* 12-31 第二十三輪：片尾打字效果。版面（換行、縮字、每行位置）已用全文算好，這裡只決定每行露出前幾個字，字一律靠左從該行固定起點寫，位置不跳動；進度只依時間 r（無計時器、無亂數），匯出逐格可重現。大標先打、停 0.25 秒再打副標；打字在片尾前 58% 時間內打完（留餘裕，不超過 60%），之後停留；游標打字中常亮、打完後每 0.5 秒閃一次 */
-    var N=[0,0],pz=0.25,TS=0.6,TE=seg.dur*0.58;Q.forEach(function(q){q.n=Array.from(q.t).length;N[q.g]+=q.n;});
-    var pc=Math.min(0.09,(TE-TS-(N[1]?pz:0))/Math.max(1,N[0]+N[1])),c=[seg.full?1e9:Math.floor((r-TS)/pc),seg.full?1e9:Math.floor((r-TS-N[0]*pc-(N[1]?pz:0))/pc)],cur=null,done=!seg.full;
+    /* 12-31 第二十三輪：片尾打字效果。版面（換行、縮字、每行位置）已用全文算好，這裡只決定每行露出前幾個字，字一律靠左從該行固定起點寫，位置不跳動；進度只依時間 r（無計時器、無亂數），匯出逐格可重現。大標先打、停 0.25 秒再打副標；打字在片尾前 72% 時間內打完（12-31 改：大標放慢，見下），之後停留；游標打字中常亮、打完後每 0.5 秒閃一次 */
+    var N=[0,0],pz=0.25,TS=0.6,TE=seg.dur*0.72;Q.forEach(function(q){q.n=Array.from(q.t).length;N[q.g]+=q.n;});
+    // 12-31 使用者：只放慢大標。大標每字最多 0.28 秒、最多用打字時間的 60%（有副標時）；副標用剩下時間、每字最多 0.09 秒；72%（3.6 秒）前打完，片尾 3.9 秒才開始淡出
+    var av=TE-TS-(N[1]?pz:0),p0=Math.min(0.28,av*(N[1]?0.6:1)/Math.max(1,N[0])),p1=Math.min(0.09,Math.max(0.001,av-N[0]*p0)/Math.max(1,N[1]));
+    var c=[seg.full?1e9:Math.floor((r-TS)/p0),seg.full?1e9:Math.floor((r-TS-N[0]*p0-(N[1]?pz:0))/p1)],cur=null,done=!seg.full;
     ctx.textAlign='left';
     Q.forEach(function(q){
       var kk=Math.min(q.n,Math.max(0,c[q.g]));c[q.g]-=q.n;if(kk<q.n)done=false;
@@ -767,6 +770,13 @@ async function endSave(){
 }
 function pmsg(s,bad){var e=$('pmsg');e.textContent=s||'';e.classList.toggle('bad',!!bad);}
 var PCELL={},PBUSY={},PICK=null,PDEL=null,PMON={};
+function pLock(){return !!(BUSY&&BUSY.kind==='exp');} // 12-31：照片區只在匯出中才鎖；預覽（含暫停、播到結尾停住）時可操作
+async function pEnd(){ // 預覽中動照片：先結束預覽並等 BUSY 釋放；匯出中回傳 false
+  if(!BUSY)return true;if(BUSY.kind!=='play')return false;
+  var j=BUSY;pvStop();var t0=Date.now();
+  while(BUSY===j&&Date.now()-t0<8000)await new Promise(function(r){setTimeout(r,30);});
+  if(BUSY)return false;pmsg('已結束預覽');return true;
+}
 function cellSet(k,url,note){
   var c=PCELL[k];if(!c)return;
   if(c.url){URL.revokeObjectURL(c.url);c.url=null;}
@@ -779,7 +789,7 @@ function cellSet(k,url,note){
 }
 function swUpd(k){ /* 12-30 第二十輪：該月兩格都有照片、且兩格都沒在儲存中才可對調 */
   var m=String(k).split('#')[0],b=PMON[m],a=PCELL[m],c=PCELL[m+'#2'];if(!b||!a||!c)return;
-  b.disabled=!!(BUSY||PBUSY[m]||PBUSY[m+'#2']||!a.el.classList.contains('has')||!c.el.classList.contains('has'));
+  b.disabled=!!(pLock()||PBUSY[m]||PBUSY[m+'#2']||!a.el.classList.contains('has')||!c.el.classList.contains('has'));
 }
 function pSwapTx(a,b){ /* 同一個 readwrite transaction 內讀兩筆、互相寫回（整筆記錄原樣，不重新編碼）；任何一步失敗就 abort，兩筆都回到原狀 */
   return rdb().then(function(d){return new Promise(function(ok,bad){
@@ -793,8 +803,9 @@ function pSwapTx(a,b){ /* 同一個 readwrite transaction 內讀兩筆、互相�
 }
 async function pSwap(m){
   var a=m,b=m+'#2';
-  if(BUSY||PBUSY[a]||PBUSY[b])return;
+  if(pLock()||PBUSY[a]||PBUSY[b])return;
   if(!PCELL[a].el.classList.contains('has')||!PCELL[b].el.classList.contains('has'))return;
+  if(!await pEnd()||PBUSY[a]||PBUSY[b])return;
   if(PDEL===a||PDEL===b)PDEL=null;
   PBUSY[a]=PBUSY[b]=1;swUpd(a);
   try{var r=await pSwapTx(a,b);cellSet(a,thumbUrl(r[1]));cellSet(b,thumbUrl(r[0]));pmsg(mLabel(m)+' 已對調');}
@@ -811,10 +822,11 @@ async function pLoadAll(){
   }catch(e){pmsg('這個瀏覽器讀不到照片儲存區（可能是無痕視窗），照片段會略過',true);}
 }
 async function pSave(k,file){
-  if(BUSY||PBUSY[k])return;
+  if(pLock()||PBUSY[k])return;
   if(!file)return;
   if(!/^image\//.test(file.type||'')){pmsg(pName(k)+'：只能放圖片檔（JPG、PNG 等），這個檔案不是圖片',true);return;}
   if(file.size>RVP_MAXF){pmsg(pName(k)+'：照片太大（超過 40 MB），請換一張',true);return;}
+  if(!await pEnd()||PBUSY[k])return;
   PBUSY[k]=1;swUpd(k);var c=PCELL[k];c.note.textContent='處理中…';
   var bm=null;
   try{
@@ -831,10 +843,10 @@ async function pSave(k,file){
   finally{if(bm)bm.close();delete PBUSY[k];swUpd(k);}
 }
 async function pRemove(k){
-  if(BUSY||PBUSY[k])return;
+  if(pLock()||PBUSY[k])return;
   var c=PCELL[k];
   if(PDEL!==k){PDEL=k;c.del.textContent='確定刪除？';setTimeout(function(){if(PDEL===k){PDEL=null;if(c.el.classList.contains('has'))c.del.textContent='刪除';}},3000);return;} // 按兩次才刪，避免誤觸
-  PDEL=null;PBUSY[k]=1;swUpd(k);
+  PDEL=null;if(!await pEnd()||PBUSY[k])return;PBUSY[k]=1;swUpd(k);
   try{await pDel(k);cellSet(k,null,'已刪除');pmsg(pName(k)+'照片已刪除');setTimeout(function(){if(PCELL[k].note.textContent==='已刪除')PCELL[k].note.textContent='';},3000);}
   catch(e){pmsg(pName(k)+'：刪除失敗，請再試一次',true);}
   finally{delete PBUSY[k];swUpd(k);}
@@ -855,7 +867,7 @@ function buildGrid(){
     var del=document.createElement('button');del.type='button';del.className='btn';del.textContent='刪除';del.setAttribute('aria-label','刪除 '+pName(k)+'照片');
     act.appendChild(chg);act.appendChild(del);el.appendChild(hd);el.appendChild(box);el.appendChild(act);row.appendChild(el);
     PCELL[k]={el:el,box:box,chg:chg,del:del,note:note,url:null};
-    function pick(){if(BUSY||PBUSY[k])return;PICK=k;$('pf').value='';$('pf').click();}
+    function pick(){if(pLock()||PBUSY[k])return;PICK=k;$('pf').value='';$('pf').click();}
     box.addEventListener('click',pick);chg.addEventListener('click',pick);
     del.addEventListener('click',function(){pRemove(k);});
     el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drag');});
@@ -871,7 +883,7 @@ function buildGrid(){
 
 /* ── 狀態 ── */
 var BUSY=null;
-function sync(){for(var sm in PMON)swUpd(sm);if(typeof endUI==='function'&&$('ebPv'))endUI();var pl=BUSY&&BUSY.kind==='play'?BUSY:null;$('pg').classList.toggle('off',!!BUSY);$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
+function sync(){for(var sm in PMON)swUpd(sm);if(typeof endUI==='function'&&$('ebPv'))endUI();var pl=BUSY&&BUSY.kind==='play'?BUSY:null;var lk=!!(BUSY&&BUSY.kind==='exp');$('pg').classList.toggle('off',lk);$('plock').hidden=!lk;$('bPlay').textContent=!pl?'預覽播放':!pl.P?'載入中…':pl.playing?'暫停':'繼續';$('bPlay').disabled=!!(BUSY&&BUSY.kind==='exp')||!!(pl&&!pl.P);$('bRe').disabled=!(pl&&pl.P);$('bStop').disabled=!pl;$('bExp').disabled=!!BUSY;$('bCancel').disabled=!(BUSY&&BUSY.kind==='exp');}
 var pv=$('pv'),pctx=pv.getContext('2d');
 var full=(typeof OffscreenCanvas!=='undefined')?new OffscreenCanvas(W,H):(function(){var c=document.createElement('canvas');c.width=W;c.height=H;return c;})();
 var fctx=full.getContext('2d');
