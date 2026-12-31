@@ -208,8 +208,8 @@ function loadRoom(){return loadPage('room.html','房間','room');}
    時段與天氣固定（不讀外部天氣）：山徑日出、露營場上午（雲海）、咖啡聚落午後、沙灘黃昏、劇場（室內）、命理教室傍晚 */
 var ISL_ORDER=['mountain','camp','coffee','beach','theatre','astrology'];
 var ISL_Q={mountain:'hour=6.4&wx=clear',camp:'hour=10&sea=1',coffee:'hour=15&wx=clear',beach:'hour=17.4&wx=clear',theatre:'',astrology:'hour=18&wx=clear'};
-var EXIT=1.3,HOP=0.75,XF=0.4,ISL_MAX=10,ISL_BUDGET=52.1,ENDF=0.7; // 第十八輪：預算 54.5→52.1（六島時每島 7.7→7.3 秒），省下的 2.4 秒給咖啡聚落（見 ISL_PLUS）；出門雲霧＋飛往第一座島 1.3 秒；島間小地圖飛越 0.75 秒（前後各 0.4 秒疊在島上淡入淡出）；小島段合計 ≤ 54.5 秒
-var EXIT0=2.5,HOP0=1.1; // 12-28 第十四輪（使用者：小地圖移動到下一站停留有點久，尤其第一站山徑）：出門 2.5→1.3、島間 1.1→0.75 秒（Claude 自訂）；每座島的長度仍照原本 2.5／1.1 秒的預算算（島長不變，省下的時間直接讓全片變短）
+var EXIT=1.0,HOP=0.5,XF=0.4,ISL_MAX=10,ISL_BUDGET=52.1,ENDF=0.7; // 第十八輪：預算 54.5→52.1（六島時每島 7.7→7.3 秒），省下的 2.4 秒給咖啡聚落（見 ISL_PLUS）；出門雲霧＋飛往第一座島 1.0 秒；島間小地圖飛越 0.5 秒（前後各 0.4 秒疊在島上淡入淡出）；12-31 第二十五輪（使用者：片尾太短，小地圖時間縮一點擠出來）：1.3→1.0、0.75→0.5（Claude 自訂），六島省 1.55 秒全給片尾；小島段合計 ≤ 54.5 秒
+var EXIT0=2.5,HOP0=1.1; // 12-28 第十四輪（使用者：小地圖移動到下一站停留有點久，尤其第一站山徑）：出門 2.5→1.3、島間 1.1→0.75 秒（Claude 自訂；第二十五輪再縮成 1.0／0.5）；每座島的長度仍照原本 2.5／1.1 秒的預算算（島長不變，省下的時間直接讓全片變短或給片尾）
 var ISL_PLUS={coffee:8.1, beach:4.0}; // 12-29 第十八輪（使用者：咖啡聚落改沉浸視角，上帝視角遠景→從 Aśoka 門口走出來→走進 Coffee Intro）：咖啡聚落 13.4→15.4 秒（5.7→8.1），時間來自其他五島各 0.4 秒，全片總長不變；12-29 第十五輪：咖啡聚落再加 1.5 秒（4.2→5.7，來自地球儀段 AI Tracker 字卡）； // 12-26 第四輪：咖啡聚落比其他島多 4.2 秒（時間來自地球儀段 AI 字卡縮短 4.2 秒，房間段 54.2→50.0，全片總長不變）
 // 12-28 第十二輪（使用者：AI Tracker 段精簡 2 張卡片；多看幾秒沙灘海浪的來回）：拿掉「AI 導入第 2 頁」與「雲端資本支出」，地球儀段縮短 4.0 秒（房間 50.0→46.0），省下的 4.0 秒給沙灘坐著看海，全片總長不變
 function islDur(s,L){return Math.round((L+(ISL_PLUS[s.id]||0))*10)/10;}
@@ -444,7 +444,7 @@ function compose(ctx,tour,t){
 }
 /* ── 暗房曬繩段（P4）：紅色安全燈下一條橫拉的繩子，照片用木夾掛著；鏡頭沿繩往右滑，每張照片從右側滑入、放大到眼前看清楚再縮小夾上，下方印月份
    2D 畫布逐格畫（可重現：沒有亂數，背景的低多邊形用固定雜湊）；只解碼畫面附近的照片（目前與前後各一張），離開就 close() */
-var DK_IN=2.0,DK_OUT=1.2,PH_MAX=4,END=5,LIMIT=180,SAFE=0.5; // 暗房開場 2 秒、收尾 1.2 秒；每張最多 4 秒；片尾字卡 5 秒；全片 ≤ 180 秒（留 0.5 秒餘裕）
+var DK_IN=2.0,DK_OUT=1.2,PH_MAX=4,END=6.5,LIMIT=180,SAFE=0.5; // 暗房開場 2 秒、收尾 1.2 秒；每張最多 4 秒；片尾字卡 6.5 秒（12-31 第二十五輪 5→6.5：打字 3.6 秒前打完、貼紙 3.6 秒浮出，多出來的是打完後完整停留，5.4 秒起淡出）；全片 ≤ 180 秒（留 0.5 秒餘裕）
 var PBOX_W=700,PBOX_H=880,PB=26,PB_BOT=140,GAP=120,ROPE_Y=560; // 照片最大框（寬 700、高 880，等比例縮進，不裁切）；白邊 26、下緣 140（印月份）；相鄰兩張間隔 120
 function phPer(n,before){return n?Math.min(PH_MAX,Math.floor((LIMIT-SAFE-before-END-DK_IN-DK_OUT)/n*10)/10):0;}
 async function loadPhotoList(){ // 只讀 key 與長寬（不留住照片位元組）
@@ -587,7 +587,7 @@ function endEll(ctx,s,maxW){var a=Array.from(s);while(a.length&&ctx.measureText(
 var END_STK='none',END_STK_IMG=null;
 function endStk(ctx,seg,r,Q){
   if(END_STK==='none'||!END_STK_IMG)return;
-  var T0=seg.dur*0.72,PD=0.45,p=seg.full?1:cl((r-T0)/PD,0,1);if(p<=0)return; // 文字打完（3.6 秒）才浮出，0.45 秒壓上去
+  var T0=Math.min(3.6,seg.dur*0.72),PD=0.45,p=seg.full?1:cl((r-T0)/PD,0,1);if(p<=0)return; // 文字打完（3.6 秒）才浮出，0.45 秒壓上去
   var fade=seg.full?1:ez((seg.dur-0.3-r)/0.8),al=Math.min(1,p/0.4)*fade;if(al<=0)return;
   var M=Math.round(W*0.06),S0=Math.round(W*0.16),MIN=90,PAD=14,rc=[],lastB=0,lastLh=0,iw=END_STK_IMG.width,ih=END_STK_IMG.height,ar=iw/ih;
   Q.forEach(function(q){ctx.font=q.f;var w=ctx.measureText(q.t).width,fs=parseInt(q.f.match(/(\d+)px/)[1],10),h=fs*1.25;rc.push({x0:W/2-w/2-PAD,x1:W/2+w/2+PAD,y0:q.y-h/2-PAD,y1:q.y+h/2+PAD});lastB=Math.max(lastB,q.y+h/2);lastLh=Math.round(fs*1.45);});
@@ -629,7 +629,7 @@ function endCard(ctx,seg,r){
       for(var i=0;i<n;i++)put(L[i],y0+(k-1)*th+g+i*lh,'400 '+fs+'px Verdana,'+FONT,'#bdb6ac',1);
     }
     /* 12-31 第二十三輪：片尾打字效果。版面（換行、縮字、每行位置）已用全文算好，這裡只決定每行露出前幾個字，字一律靠左從該行固定起點寫，位置不跳動；進度只依時間 r（無計時器、無亂數），匯出逐格可重現。大標先打、停 0.25 秒再打副標；打字在片尾前 72% 時間內打完（12-31 改：大標放慢，見下），之後停留；游標打字中常亮、打完後每 0.5 秒閃一次 */
-    var N=[0,0],pz=0.25,TS=0.6,TE=seg.dur*0.72;Q.forEach(function(q){q.n=Array.from(q.t).length;N[q.g]+=q.n;});
+    var N=[0,0],pz=0.25,TS=0.6,TE=Math.min(3.6,seg.dur*0.72);Q.forEach(function(q){q.n=Array.from(q.t).length;N[q.g]+=q.n;});
     // 12-31 使用者：只放慢大標。大標每字最多 0.28 秒、最多用打字時間的 60%（有副標時）；副標用剩下時間、每字最多 0.09 秒；72%（3.6 秒）前打完，片尾 3.9 秒才開始淡出
     var av=TE-TS-(N[1]?pz:0),p0=Math.min(0.28,av*(N[1]?0.6:1)/Math.max(1,N[0])),p1=Math.min(0.09,Math.max(0.001,av-N[0]*p0)/Math.max(1,N[1]));
     var c=[seg.full?1e9:Math.floor((r-TS)/p0),seg.full?1e9:Math.floor((r-TS-N[0]*p0-(N[1]?pz:0))/p1)],cur=null,done=!seg.full;
