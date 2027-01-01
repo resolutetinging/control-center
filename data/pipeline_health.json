@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-31T07:33:50Z",
+  "checked_at": "2027-01-01T07:46:24Z",
   "items": [
     {
       "name": "睡眠兩週信",
       "status": "stale",
       "href": "https://github.com/resolutetinging/aitracker/actions/workflows/sleep-biweekly-email.yml",
-      "detail": "最近成功 15 天前，預期每月 1、15 日"
+      "detail": "最近成功 16 天前，預期每月 1、15 日"
     }
   ],
   "ok": [
